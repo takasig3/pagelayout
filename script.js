@@ -1,7 +1,8 @@
 let projectState = {
   title: "📖 【極】台割り配置図",
   totalPages: 24,
-  binding: "right",
+  binding: "left", // "left" (左開き・標準) or "right" (右開き)
+  bgImage: "", // 背景画像Base64
   cards: [
     { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", assignee: "山田", memo: "", thumbnail: "" },
     { id: "c2", title: "目次・まえがき", page: "1", category: "記事", assignee: "濱口", memo: "", thumbnail: "" },
@@ -60,27 +61,58 @@ function initEvents() {
     }
   });
 
+  // 背景変更機能
+  const bgBtn = document.getElementById("bgChangeBtn");
+  const bgInput = document.getElementById("bgFileInput");
+  bgBtn.addEventListener("click", () => {
+    if (projectState.bgImage && confirm("背景画像をリセットしますか？\n（キャンセルを押すと新しい画像を選択できます）")) {
+      pushUndo();
+      projectState.bgImage = "";
+      saveAndRender();
+    } else {
+      bgInput.click();
+    }
+  });
+
+  bgInput.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        pushUndo();
+        projectState.bgImage = event.target.result;
+        saveAndRender();
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    }
+  });
+
   document.getElementById("undoBtn").addEventListener("click", () => executeUndo());
   document.getElementById("redoBtn").addEventListener("click", () => executeRedo());
 
-  // モーダル編集イベント
+  // モーダル編集
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
 
-  // サムネイル画像ドラッグ＆ドロップ処理
+  // サムネイルドラッグ＆ドロップ
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
 
   dropzone.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", (e) => {
-    if (e.target.files && e.target.files[0]) handleImageUpload(e.target.files[0]);
+    if (e.target.files && e.target.files[0]) processImageFile(e.target.files[0], (base64) => {
+      tempThumbnailBase64 = base64;
+      updateModalThumbPreview(base64);
+    });
   });
 
   dropzone.addEventListener("dragover", (e) => e.preventDefault());
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageUpload(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) processImageFile(e.dataTransfer.files[0], (base64) => {
+      tempThumbnailBase64 = base64;
+      updateModalThumbPreview(base64);
+    });
   });
 
   document.getElementById("removeThumbBtn").addEventListener("click", () => {
@@ -89,11 +121,10 @@ function initEvents() {
   });
 }
 
-function handleImageUpload(file) {
+function processImageFile(file, callback) {
   if (!file.type.startsWith("image/")) return;
   const reader = new FileReader();
   reader.onload = (e) => {
-    // 画像軽量化リサイズ処理
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
@@ -110,9 +141,7 @@ function handleImageUpload(file) {
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, width, height);
-
-      tempThumbnailBase64 = canvas.toDataURL("image/jpeg", 0.7);
-      updateModalThumbPreview(tempThumbnailBase64);
+      callback(canvas.toDataURL("image/jpeg", 0.7));
     };
     img.src = e.target.result;
   };
@@ -185,7 +214,7 @@ function loadFromLocalStorage() {
     try {
       projectState = JSON.parse(saved);
       document.getElementById("pageSelect").value = projectState.totalPages;
-      document.getElementById("bindingSelect").value = projectState.binding;
+      document.getElementById("bindingSelect").value = projectState.binding || "left";
     } catch (e) {
       console.error("保存データの読み込みに失敗しました", e);
     }
@@ -200,6 +229,14 @@ function saveAndRender() {
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
 
+  // 背景画像の設定
+  const body = document.getElementById("appBody");
+  if (projectState.bgImage) {
+    body.style.backgroundImage = `url(${projectState.bgImage})`;
+  } else {
+    body.style.backgroundImage = "none";
+  }
+
   const grid = document.getElementById("daiwariGrid");
   const wakugaiGrid = document.getElementById("wakugaiGrid");
   const chushiGrid = document.getElementById("chushiGrid");
@@ -209,14 +246,30 @@ function renderGrid() {
   chushiGrid.innerHTML = "";
 
   const total = projectState.totalPages;
+  const isRightBinding = projectState.binding === "right";
 
-  createPairContainer(grid, "裏表紙(H4)", "表紙(H1)", "H4", "H1", "表紙・裏表紙");
+  // 1. 表紙・裏表紙ペアの設定
+  if (isRightBinding) {
+    // 右開き：左＝表紙(H1) / 右＝裏表紙(H4)
+    createPairContainer(grid, "表紙(H1)", "裏表紙(H4)", "H1", "H4", "表紙・裏表紙");
+  } else {
+    // 左開き（標準）：左＝裏表紙(H4) / 右＝表紙(H1)
+    createPairContainer(grid, "裏表紙(H4)", "表紙(H1)", "H4", "H1", "表紙・裏表紙");
+  }
 
+  // 2. 本文見開きペアの設定
   const honbunCount = total - 2;
   for (let i = 1; i <= honbunCount; i += 2) {
-    const leftP = String(i);
-    const rightP = String(i + 1);
-    createPairContainer(grid, `${leftP} P`, `${rightP} P`, leftP, rightP, `${leftP} - ${rightP} P（見開き）`);
+    const pageA = String(i);
+    const pageB = String(i + 1);
+
+    if (isRightBinding) {
+      // 右開き：右＝奇数P(pageA) / 左＝偶数P(pageB) （右から左へ進行）
+      createPairContainer(grid, `${pageB} P`, `${pageA} P`, pageB, pageA, `${pageA} - ${pageB} P（見開き）`);
+    } else {
+      // 左開き：左＝奇数P(pageA) / 右＝偶数P(pageB) （左から右へ進行）
+      createPairContainer(grid, `${pageA} P`, `${pageB} P`, pageA, pageB, `${pageA} - ${pageB} P（見開き）`);
+    }
   }
 
   setupDropZone(wakugaiGrid, "枠外");
@@ -239,14 +292,8 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   const body = document.createElement("div");
   body.className = "pair-body";
 
-  const isRightBinding = projectState.binding === "right";
-  const pLeft = isRightBinding ? pageValR : pageValL;
-  const pRight = isRightBinding ? pageValL : pageValR;
-  const lLeft = isRightBinding ? labelR : labelL;
-  const lRight = isRightBinding ? labelL : labelR;
-
-  body.appendChild(createPageBox(pLeft, lLeft));
-  body.appendChild(createPageBox(pRight, lRight));
+  body.appendChild(createPageBox(pageValL, labelL));
+  body.appendChild(createPageBox(pageValR, labelR));
 
   container.appendChild(header);
   container.appendChild(body);
@@ -284,22 +331,47 @@ function createCardElement(card) {
     e.dataTransfer.setData("text/plain", card.id);
   });
 
-  // カードクリックで編集モーダルを開く
-  el.addEventListener("click", (e) => {
+  el.addEventListener("click", () => {
     openModal(card);
   });
 
   return el;
 }
 
+// ドロップゾーン（カードのドラッグ＆ドロップ ＋ 画像直ドロップ自動カード生成）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
   element.addEventListener("dragenter", () => element.classList.add("drag-over"));
   element.addEventListener("dragleave", () => element.classList.remove("drag-over"));
+  
   element.addEventListener("drop", (e) => {
     e.preventDefault();
     element.classList.remove("drag-over");
+
+    // PCからの直接画像ドロップ判定
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const file = e.dataTransfer.files[0];
+      if (file.type.startsWith("image/")) {
+        processImageFile(file, (base64) => {
+          pushUndo();
+          const newCard = {
+            id: "card_" + Date.now(),
+            title: file.name.replace(/\.[^/.]+$/, ""), // ファイル名をタイトルに
+            page: pageNum,
+            category: "画像",
+            assignee: "",
+            memo: "",
+            thumbnail: base64
+          };
+          projectState.cards.push(newCard);
+          saveAndRender();
+        });
+        return;
+      }
+    }
+
+    // 通常のカード移動判定
     const cardId = e.dataTransfer.getData("text/plain");
     const card = projectState.cards.find(c => c.id === cardId);
     if (card && card.page !== pageNum) {
