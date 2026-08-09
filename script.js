@@ -2,7 +2,6 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
-// 🌐 完全多言語辞書データ (7言語対応)
 const i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
@@ -802,14 +801,7 @@ function createPageBox(pageNum, labelText) {
   const matched = projectState.cards.filter(c => c.page === pageNum);
   matched.forEach(c => {
     // 🌟 見開き（spread）カードは配下の左ページ枠の先頭にレンダリングさせて境界を跨がせる
-    if (c.layoutType === "spread") {
-      const pairBody = box.closest(".pair-body");
-      if (pairBody && !pairBody.querySelector(`[id="${c.id}"]`)) {
-        pairBody.appendChild(createCardElement(c));
-      }
-    } else {
-      box.appendChild(createCardElement(c));
-    }
+    box.appendChild(createCardElement(c));
   });
 
   return box;
