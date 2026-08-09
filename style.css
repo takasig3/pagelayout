@@ -6,220 +6,367 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: #e9ecef;
+  background-color: #aeb6bf;
   color: #333;
 }
 
-.app-header {
+/* ヘッダー */
+.top-bar {
+  background: #f8f9fa;
+  padding: 8px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #ffffff;
-  padding: 10px 20px;
-  border-bottom: 1px solid #ccc;
-  gap: 10px;
+  border-bottom: 2px solid #cbd5e1;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.header-left, .header-center, .header-right {
+.bar-left, .bar-center, .bar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
-input, select, button {
-  padding: 6px 10px;
-  border: 1px solid #ccc;
+.dropdown, .title-input {
+  padding: 5px 8px;
+  border: 1px solid #0066cc;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: 13px;
+  background: white;
+  color: #0066cc;
+  font-weight: bold;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
 }
 
 .btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: bold;
+  border: 1px solid #ccc;
   cursor: pointer;
-  background: #f0f0f0;
 }
 
-.btn.primary {
-  background: #007bff;
-  color: white;
-  border-color: #0056b3;
-}
+.blue-btn { background: #0073e6; color: white; border-color: #005bb5; }
+.green-btn { background: #28a745; color: white; border-color: #1e7e34; }
+.secondary { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+.disabled-btn { background: #e0e0e0; color: #888; border-color: #ccc; cursor: not-allowed; }
+.danger-btn { background: #ff4d4f; color: white; border-color: #d9363e; }
+.primary-btn { background: #0073e6; color: white; border-color: #005bb5; }
 
-.btn.secondary {
-  background: #6c757d;
-  color: white;
-  border-color: #545b62;
-}
-
-.btn.danger {
-  background: #dc3545;
-  color: white;
-  border-color: #bd2130;
-}
-
-.file-label {
+.file-btn {
   display: inline-block;
-  cursor: pointer;
+  line-height: normal;
 }
 
-.layout-board {
+/* メインエリア */
+.board-container {
+  padding: 16px;
+}
+
+.layout-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 15px;
-  padding: 20px;
+  gap: 16px;
 }
 
-.spread-card {
-  background: #fff;
-  border: 2px solid #b0c4de;
+.spread-box {
+  background: #ffffff;
+  border: 2px solid #0066cc;
   border-radius: 6px;
-  min-height: 180px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
   display: flex;
   flex-direction: column;
 }
 
 .spread-header {
-  background: #e6f0fa;
-  padding: 6px;
-  font-weight: bold;
+  background: #eef6ff;
+  color: #0066cc;
   text-align: center;
-  font-size: 12px;
-  color: #004085;
-  border-bottom: 1px solid #b0c4de;
+  font-weight: bold;
+  padding: 4px;
+  font-size: 13px;
+  border-bottom: 1px solid #0066cc;
 }
 
-.spread-body {
+.spread-pages {
   display: flex;
-  flex: 1;
-  position: relative;
+  min-height: 160px;
 }
 
-.page-half {
+.page-col {
   flex: 1;
-  border-right: 1px dashed #ccc;
-  padding: 5px;
-  min-height: 140px;
+  padding: 6px;
+  border-right: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.page-half:last-child {
+.page-col:last-child {
   border-right: none;
 }
 
-.page-num {
+.page-label {
   font-size: 11px;
-  color: #777;
-  margin-bottom: 4px;
+  font-weight: bold;
+  color: #64748b;
 }
 
-.card-item {
-  background: #fff;
-  border: 1px solid #ddd;
+/* カードスタイル */
+.card {
+  background: white;
+  border: 1px solid #cbd5e1;
   border-radius: 4px;
   padding: 4px;
-  margin-bottom: 6px;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  cursor: grab;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
-.card-item img {
+.card-tag {
+  display: inline-block;
+  background: #ff9800;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 1px 4px;
+  border-radius: 2px;
+  margin-bottom: 3px;
+}
+
+.card-thumb {
   width: 100%;
-  height: auto;
-  max-height: 120px;
+  max-height: 100px;
   object-fit: contain;
   display: block;
-  margin-bottom: 4px;
   border-radius: 2px;
+  margin-bottom: 4px;
 }
 
-.card-title {
+.card-title-text {
+  font-size: 11px;
+  font-weight: bold;
+  color: #333;
+  word-break: break-all;
+}
+
+/* ボトムエリア */
+.bottom-section {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-box {
+  background: white;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.section-box h3 {
+  font-size: 14px;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.user-badge {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 4px 10px;
+  border-radius: 12px;
   font-size: 12px;
   font-weight: bold;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-/* モーダル */
-.modal {
+.unassigned-container {
+  display: flex;
+  gap: 8px;
+  min-height: 50px;
+  flex-wrap: wrap;
+}
+
+/* モーダル全般 */
+.modal-overlay {
   position: fixed;
   top: 0; left: 0; width: 100%; height: 100%;
-  background: rgba(0,0,0,0.5);
+  background: rgba(0, 0, 0, 0.4);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
 }
 
-.modal.hidden {
-  display: none;
-}
+.modal-overlay.hidden { display: none; }
 
-.modal-content {
-  background: #fff;
-  padding: 20px;
+.modal-window {
+  background: #f8fafc;
+  width: 900px;
+  max-width: 95vw;
   border-radius: 8px;
-  width: 700px;
-  max-width: 90%;
-  position: relative;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.close-btn {
-  position: absolute;
-  top: 10px; right: 15px;
-  font-size: 24px;
+.modal-window.compact {
+  width: 480px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-header h2 {
+  font-size: 16px;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-badge {
+  background: #0073e6;
+  color: white;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.close-x {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #64748b;
   cursor: pointer;
 }
 
 .modal-body {
   display: flex;
-  gap: 20px;
-  margin-top: 15px;
+  padding: 16px;
+  gap: 16px;
+  align-items: center;
 }
 
-.preview-area {
-  flex: 1;
+.nav-arrow {
+  background: white;
+  border: 1px solid #0073e6;
+  color: #0073e6;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.modal-preview-wrapper {
+  flex: 1.2;
+  border: 2px dashed #0073e6;
+  border-radius: 6px;
+  background: white;
+  height: 360px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  align-items: center;
-}
-
-#modal-preview-container {
-  width: 100%;
-  height: 250px;
-  border: 1px dashed #ccc;
-  display: flex;
   justify-content: center;
   align-items: center;
-  background: #f8f9fa;
+  padding: 10px;
+  position: relative;
+  cursor: pointer;
 }
 
-#modal-preview-container img {
+.preview-display img {
   max-width: 100%;
-  max-height: 100%;
+  max-height: 300px;
   object-fit: contain;
 }
 
-.form-area {
+.text-danger-btn {
+  background: none;
+  border: none;
+  color: #ff4d4f;
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.modal-form-wrapper {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.form-area label {
+.form-group {
   display: flex;
   flex-direction: column;
   font-size: 12px;
   font-weight: bold;
+  color: #334155;
 }
 
-.form-area input, .form-area textarea {
+.form-group input, .form-group select, .form-group textarea {
   margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 13px;
 }
 
-.modal-actions {
+.form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.form-row .form-group {
+  flex: 1;
+}
+
+.modal-footer {
   display: flex;
   justify-content: space-between;
-  margin-top: 10px;
+  padding: 12px 20px;
+  background: white;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* 移動先選択ダイアログ用 */
+.modal-body-compact {
+  padding: 20px;
+}
+
+.conflict-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.conflict-btn {
+  padding: 12px;
+  text-align: left;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.conflict-btn:hover {
+  background: #f1f5f9;
+  border-color: #0073e6;
 }
