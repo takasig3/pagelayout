@@ -3,11 +3,12 @@ let projectState = {
   totalPages: 24,
   binding: "left",
   bgImage: "",
-  customStatuses: ["未設定", "ネーム", "ラフ", "線画", "校了", "責了", "確認中"],
+  collaborators: ["あなた (作成者)"],
+  customStatuses: ["未設定", "素材待ち", "ネーム", "ラフ", "線画", "初校", "再校", "三校", "文字校正中", "校了", "責了", "確認中"],
   cards: [
     { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", assignee: "", memo: "", thumbnail: "", files: [] },
-    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "確認中", assignee: "", memo: "", thumbnail: "", files: [] },
-    { id: "c3", title: "メインコース 1", page: "2", category: "東海", status: "ネーム", assignee: "", memo: "", thumbnail: "", files: [] }
+    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "初校", assignee: "", memo: "", thumbnail: "", files: [] },
+    { id: "c3", title: "メインコース 1", page: "2", category: "東海", status: "素材待ち", assignee: "", memo: "", thumbnail: "", files: [] }
   ]
 };
 
@@ -43,6 +44,16 @@ function initEvents() {
     pushUndo();
     projectState.binding = e.target.value;
     saveAndRender();
+  });
+
+  // メンバー招待（シェア）
+  document.getElementById("shareBtn").addEventListener("click", () => {
+    const name = prompt("追加する共同編集メンバーの名前を入力してください:");
+    if (name && name.trim() !== "") {
+      pushUndo();
+      projectState.collaborators.push(name.trim());
+      saveAndRender();
+    }
   });
 
   document.getElementById("addCardBtn").addEventListener("click", () => {
@@ -93,18 +104,18 @@ function initEvents() {
   document.getElementById("undoBtn").addEventListener("click", () => executeUndo());
   document.getElementById("redoBtn").addEventListener("click", () => executeRedo());
 
-  // モーダル編集 & 矢印ページ送り
+  // モーダル編集 & ページ順送り
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
   
-  document.getElementById("prevPageBtn").addEventListener("click", () => navigateModalCard(-1));
-  document.getElementById("nextPageBtn").addEventListener("click", () => navigateModalCard(1));
+  document.getElementById("prevPageBtn").addEventListener("click", () => navigatePageSequence(-1));
+  document.getElementById("nextPageBtn").addEventListener("click", () => navigatePageSequence(1));
 
-  // ステータスプルダウン選択・カスタム追加
+  // ステータスプルダウン
   document.getElementById("editStatus").addEventListener("change", (e) => {
     if (e.target.value === "__add_new__") {
-      const newStatus = prompt("新しいステータス名を入力してください (例: 印刷中, 修正待ち):");
+      const newStatus = prompt("新しいステータス名を入力してください (例: 最終校正, 印刷中):");
       if (newStatus && newStatus.trim() !== "") {
         const cleanStatus = newStatus.trim();
         if (!projectState.customStatuses.includes(cleanStatus)) {
@@ -182,7 +193,7 @@ function processImageFile(file, callback) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
-      const MAX_WIDTH = 1400; // マンガの細部確認用に拡大
+      const MAX_WIDTH = 1600; // 超拡大確認用
       let width = img.width;
       let height = img.height;
 
@@ -215,17 +226,26 @@ function updateModalThumbPreview(base64) {
   }
 }
 
+// 🌟 添付ファイルの削除機能付き描画
 function renderAttachmentsList() {
   const listEl = document.getElementById("fileAttachmentsList");
   listEl.innerHTML = "";
   if (tempFilesList.length > 0) {
-    tempFilesList.forEach(name => {
-      const item = document.createElement("span");
+    tempFilesList.forEach((name, index) => {
+      const item = document.createElement("div");
       item.className = "file-attachment-item";
-      item.innerText = `📎 ${name}`;
+      item.innerHTML = `
+        <span>📎 ${name}</span>
+        <button type="button" class="remove-file-btn" onclick="removeAttachmentFile(${index})">✕ 削除</button>
+      `;
       listEl.appendChild(item);
     });
   }
+}
+
+function removeAttachmentFile(index) {
+  tempFilesList.splice(index, 1);
+  renderAttachmentsList();
 }
 
 function openModal(card) {
@@ -251,18 +271,46 @@ function openModal(card) {
   document.getElementById("editModal").classList.add("active");
 }
 
-function navigateModalCard(direction) {
+// 🌟 ページ順（H1 -> 1P -> 2P ... -> H4）にしたがってモーダル画面を送り・戻しする機能
+function navigatePageSequence(direction) {
   if (!currentEditingCard) return;
   saveModalCardSilent();
 
-  const currentIndex = projectState.cards.findIndex(c => c.id === currentEditingCard.id);
-  if (currentIndex === -1) return;
+  const total = projectState.totalPages;
+  const pageSequence = ["H1"];
+  for (let i = 1; i <= total - 2; i++) pageSequence.push(String(i));
+  pageSequence.push("H4");
+  pageSequence.push("枠外");
+  pageSequence.push("中止");
 
-  let targetIndex = currentIndex + direction;
-  if (targetIndex < 0) targetIndex = projectState.cards.length - 1;
-  if (targetIndex >= projectState.cards.length) targetIndex = 0;
+  const currentPage = currentEditingCard.page || "枠外";
+  let currentSeqIndex = pageSequence.indexOf(currentPage);
+  if (currentSeqIndex === -1) currentSeqIndex = 0;
 
-  openModal(projectState.cards[targetIndex]);
+  let targetSeqIndex = currentSeqIndex + direction;
+  if (targetSeqIndex < 0) targetSeqIndex = pageSequence.length - 1;
+  if (targetSeqIndex >= pageSequence.length) targetSeqIndex = 0;
+
+  const targetPageVal = pageSequence[targetSeqIndex];
+  
+  // 該当するページのカードを取得（無ければ空カードを新規参照）
+  let targetCard = projectState.cards.find(c => c.page === targetPageVal);
+  if (!targetCard) {
+    targetCard = {
+      id: "card_" + Date.now(),
+      title: `${targetPageVal === "H1" ? "表紙" : targetPageVal === "H4" ? "裏表紙" : targetPageVal + "P"} 企画`,
+      page: targetPageVal,
+      category: "未設定",
+      status: "未設定",
+      assignee: "",
+      memo: "",
+      thumbnail: "",
+      files: []
+    };
+    projectState.cards.push(targetCard);
+  }
+
+  openModal(targetCard);
 }
 
 function closeModal() {
@@ -309,7 +357,10 @@ function loadFromLocalStorage() {
     try {
       projectState = JSON.parse(saved);
       if (!projectState.customStatuses) {
-        projectState.customStatuses = ["未設定", "ネーム", "ラフ", "線画", "校了", "責了", "確認中"];
+        projectState.customStatuses = ["未設定", "素材待ち", "ネーム", "ラフ", "線画", "初校", "再校", "三校", "文字校正中", "校了", "責了", "確認中"];
+      }
+      if (!projectState.collaborators) {
+        projectState.collaborators = ["あなた (作成者)"];
       }
       document.getElementById("pageSelect").value = projectState.totalPages;
       document.getElementById("bindingSelect").value = projectState.binding || "left";
@@ -334,6 +385,16 @@ function renderGrid() {
     body.style.backgroundImage = "none";
   }
 
+  // 共同編集メンバー描画
+  const memberList = document.getElementById("memberList");
+  memberList.innerHTML = "";
+  projectState.collaborators.forEach(mem => {
+    const tag = document.createElement("span");
+    tag.className = "member-tag";
+    tag.innerText = `👤 ${mem}`;
+    memberList.appendChild(tag);
+  });
+
   const grid = document.getElementById("daiwariGrid");
   const wakugaiGrid = document.getElementById("wakugaiGrid");
   const chushiGrid = document.getElementById("chushiGrid");
@@ -349,22 +410,19 @@ function renderGrid() {
   const honbunCount = total - 2;
 
   if (isRightBinding) {
-    // 🌟 右開き完全対応：一番右上（1セット目）に表紙・裏表紙を固定配置
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+    // 🌟 右開き：一番右上（1セット目）に表紙・裏表紙（左＝H1, 右＝H4）を配置
+    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
 
-    // 本文（1-2P, 3-4P...）を追加
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
       const pageB = String(i + 1);
-      // 右開き：右側＝奇数P(pageA) / 左側＝偶数P(pageB)
       pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P（見開き）` });
     }
 
-    // 全体の流れる方向を右から左へ配置
     grid.style.direction = "rtl";
 
   } else {
-    // 左開き（標準）：左上＝「表紙・裏表紙」、そこから1-2P, 3-4P...
+    // 左開き（標準）
     pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
@@ -374,7 +432,6 @@ function renderGrid() {
     grid.style.direction = "ltr";
   }
 
-  // ペアの描画
   pairsData.forEach(pair => {
     createPairContainer(grid, pair.labelL, pair.labelR, pair.pageL, pair.pageR, pair.title);
   });
@@ -429,7 +486,7 @@ function createCardElement(card) {
   el.id = card.id;
 
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
-  let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status">${card.status}</span>` : "";
+  let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status status-${card.status}">${card.status}</span>` : "";
 
   el.innerHTML = `
     ${imgHtml}
