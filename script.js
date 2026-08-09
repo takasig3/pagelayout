@@ -105,7 +105,6 @@ const i18nDict = {
 
 let currentLang = "ja";
 
-// 📂 複数プロジェクトデータストア構造
 let allProjectsStore = {
   currentProjectId: "proj_default",
   projects: [
@@ -155,13 +154,11 @@ function applyLanguage(lang) {
 }
 
 function initEvents() {
-  // 🌐 言語切り替え
   document.getElementById("langSelect").addEventListener("change", (e) => {
     applyLanguage(e.target.value);
     renderGrid();
   });
 
-  // 📂 プロジェクト切り替えプルダウン
   document.getElementById("projectSelect").addEventListener("change", (e) => {
     const val = e.target.value;
     if (val === "__add_new_project__") {
@@ -327,7 +324,6 @@ function initEvents() {
     renderLinksList();
   });
 
-  // 💬 チャットコメント送信イベント
   const sendChatBtn = document.getElementById("sendChatBtn");
   const chatMsgInput = document.getElementById("chatMsgInput");
 
@@ -509,51 +505,63 @@ function populateStatusOptions(selectedVal) {
   select.appendChild(addOpt);
 }
 
+// 🌟 安全なファイル画像変換処理（エラーフォールバック付き）
 function processFileToImage(file, callback) {
-  if (file.type === "application/pdf") {
-    const fileReader = new FileReader();
-    fileReader.onload = function() {
-      const typedarray = new Uint8Array(this.result);
-      pdfjsLib.getDocument(typedarray).promise.then(pdf => {
-        pdf.getPage(1).then(page => {
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = document.createElement('canvas');
-          const context = canvas.getContext('2d');
-          canvas.height = viewport.height;
-          canvas.width = viewport.width;
+  try {
+    if (file.type === "application/pdf") {
+      const fileReader = new FileReader();
+      fileReader.onload = function() {
+        const typedarray = new Uint8Array(this.result);
+        pdfjsLib.getDocument(typedarray).promise.then(pdf => {
+          pdf.getPage(1).then(page => {
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
 
-          page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
-            callback(canvas.toDataURL("image/jpeg", 0.85));
-          });
-        });
-      });
-    };
-    fileReader.readAsArrayBuffer(file);
-
-  } else if (file.type.startsWith("image/")) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 1600;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > MAX_WIDTH) {
-          height *= MAX_WIDTH / width;
-          width = MAX_WIDTH;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-        callback(canvas.toDataURL("image/jpeg", 0.88));
+            page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
+              callback(canvas.toDataURL("image/jpeg", 0.85));
+            }).catch(err => {
+              console.error("PDFレンダリングエラー:", err);
+              callback("");
+            });
+          }).catch(() => callback(""));
+        }).catch(() => callback(""));
       };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+      fileReader.readAsArrayBuffer(file);
+
+    } else if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 1600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL("image/jpeg", 0.88));
+        };
+        img.onerror = () => callback("");
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      callback("");
+    }
+  } catch(err) {
+    console.error("ファイル処理例外:", err);
+    callback("");
   }
 }
 
@@ -1014,42 +1022,59 @@ function canSelectCard(targetCard) {
   });
 }
 
+// 🌟 ドロップ処理の完全堅牢化（子要素ドロップでも確実に親ページを取得）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
-  element.addEventListener("dragenter", () => element.classList.add("drag-over"));
-  element.addEventListener("dragleave", () => element.classList.remove("drag-over"));
+  element.addEventListener("dragenter", (e) => {
+    const targetZone = e.target.closest('[data-page]');
+    if (targetZone) targetZone.classList.add("drag-over");
+  });
+  element.addEventListener("dragleave", (e) => {
+    const targetZone = e.target.closest('[data-page]');
+    if (targetZone) targetZone.classList.remove("drag-over");
+  });
   
   element.addEventListener("drop", (e) => {
     e.preventDefault();
-    element.classList.remove("drag-over");
+    const targetZone = e.target.closest('[data-page]');
+    if (targetZone) targetZone.classList.remove("drag-over");
 
+    const dropPageNum = targetZone ? targetZone.getAttribute("data-page") : pageNum;
+
+    // ファイルドロップ処理
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith("image/") || file.type === "application/pdf") {
+        pushUndo();
+        const newCard = {
+          id: "card_" + Date.now(),
+          title: file.name.replace(/\.[^/.]+$/, ""),
+          page: dropPageNum,
+          category: file.type === "application/pdf" ? "PDF" : "画像",
+          status: "未設定",
+          layoutType: "normal",
+          assignee: "",
+          memo: "",
+          thumbnail: "",
+          files: [],
+          links: [],
+          chats: []
+        };
+        projectState.cards.push(newCard);
+        saveAndRender();
+
         processFileToImage(file, (base64) => {
-          pushUndo();
-          const newCard = {
-            id: "card_" + Date.now(),
-            title: file.name.replace(/\.[^/.]+$/, ""),
-            page: pageNum,
-            category: file.type === "application/pdf" ? "PDF" : "画像",
-            status: "未設定",
-            layoutType: "normal",
-            assignee: "",
-            memo: "",
-            thumbnail: base64,
-            files: [],
-            links: [],
-            chats: []
-          };
-          projectState.cards.push(newCard);
-          saveAndRender();
+          if (base64) {
+            newCard.thumbnail = base64;
+            saveAndRender();
+          }
         });
         return;
       }
     }
 
+    // 通常のカード移動ドラッグ＆ドロップ
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
     try {
@@ -1060,19 +1085,19 @@ function setupDropZone(element, pageNum) {
 
     if (!draggedIds || draggedIds.length === 0) return;
 
-    const existingCards = projectState.cards.filter(c => c.page === pageNum && !draggedIds.includes(c.id));
+    const existingCards = projectState.cards.filter(c => c.page === dropPageNum && !draggedIds.includes(c.id));
 
-    if (existingCards.length > 0 && pageNum !== "枠外" && pageNum !== "中止") {
+    if (existingCards.length > 0 && dropPageNum !== "枠外" && dropPageNum !== "中止") {
       pendingDropAction = {
         draggedCardIds: draggedIds,
-        targetPageNum: pageNum,
+        targetPageNum: dropPageNum,
         existingCards: existingCards
       };
       document.getElementById("conflictModal").classList.add("active");
     } else {
       pushUndo();
       
-      const baseTargetP = parseInt(pageNum, 10);
+      const baseTargetP = parseInt(dropPageNum, 10);
       const draggedCards = draggedIds.map(id => projectState.cards.find(c => c.id === id)).filter(Boolean);
       
       draggedCards.sort((a, b) => parseInt(a.page, 10) - parseInt(b.page, 10));
@@ -1084,7 +1109,7 @@ function setupDropZone(element, pageNum) {
           const offset = currentP - minSourceP;
           card.page = String(baseTargetP + offset);
         } else {
-          card.page = pageNum;
+          card.page = dropPageNum;
         }
       });
 
