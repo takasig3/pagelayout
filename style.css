@@ -11,41 +11,23 @@ body {
 
 /* ヘッダー UI */
 .header-area {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 16px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  padding: 12px 18px;
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  flex-wrap: wrap;
+  display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 16px; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); padding: 12px 18px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); flex-wrap: wrap;
 }
-
 .title-zone { display: flex; align-items: center; gap: 12px; }
-
-.project-title-wrapper {
-  display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: background 0.2s;
-}
+.project-title-wrapper { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: background 0.2s; }
 .project-title-wrapper:hover { background: rgba(0,0,0,0.05); }
 
 h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .edit-icon { font-size: 12px; opacity: 0.6; }
 
-.history-btn {
-  background: #e2e8f0; color: #a0aec0; border: 1px solid #cbd5e0; padding: 6px 12px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: not-allowed; transition: all 0.2s;
-}
+.history-btn { background: #e2e8f0; color: #a0aec0; border: 1px solid #cbd5e0; padding: 6px 12px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: not-allowed; transition: all 0.2s; }
 .history-btn.active { background: #0079bf; color: white; border-color: #0079bf; cursor: pointer; }
 
 .controls-zone { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .control-item { font-size: 13px; font-weight: bold; color: #0079bf; }
 .control-item select { padding: 5px 8px; font-size: 13px; border: 2px solid #0079bf; border-radius: 4px; background: #fff; color: #0079bf; cursor: pointer; }
 
-.action-btn {
-  border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: background 0.2s; font-size: 13px;
-}
+.action-btn { border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: background 0.2s; font-size: 13px; }
 .action-btn.primary { background: #2ed573; color: white; }
 .action-btn.primary:hover { background: #26af5f; }
 .action-btn.secondary { background: #e2e8f0; color: #2d3748; border: 1px solid #cbd5e0; }
@@ -55,32 +37,25 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .main-layout { display: flex; flex-direction: column; gap: 20px; }
 .daiwari-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 
-.pair-container {
-  display: flex; background: rgba(255, 255, 255, 0.95); border: 2px solid #0079bf; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column;
-}
-
+.pair-container { display: flex; background: rgba(255, 255, 255, 0.95); border: 2px solid #0079bf; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; }
 .pair-header { background: #f4f5f7; border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
 .pair-body { display: flex; min-height: 150px; }
 
-.page-box {
-  flex: 1; background: transparent; padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box;
-}
+.page-box { flex: 1; background: transparent; padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; }
 .page-box:first-child { border-right: 1px dashed #cbd5e0; }
 .page-box.drag-over { background: #e6f7ff !important; }
 
 .page-label { width: 100%; font-size: 11px; font-weight: bold; color: #6b778c; border-bottom: 1px solid #f4f5f7; padding-bottom: 2px; margin-bottom: 4px; text-align: center; }
 
-/* カードスタイル */
+/* カードスタイル ＆ 複数選択（マルチセレクト） */
 .layout-card {
-  background: #fff; border: 1px solid #ced4da; border-radius: 4px; width: 100%; padding: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); font-size: 11px; cursor: grab; user-select: none; box-sizing: border-box; transition: box-shadow 0.2s;
+  background: #fff; border: 1px solid #ced4da; border-radius: 4px; width: 100%; padding: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); font-size: 11px; cursor: grab; user-select: none; box-sizing: border-box; transition: all 0.2s;
 }
 .layout-card:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.15); border-color: #0079bf; }
+.layout-card.selected { border: 2px solid #0079bf !important; background: #e6f7ff !important; box-shadow: 0 0 8px rgba(0,121,191,0.4); }
 .layout-card:active { cursor: grabbing; }
 
-.card-thumb-img {
-  width: 100%; max-height: 110px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block;
-}
-
+.card-thumb-img { width: 100%; max-height: 110px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block; }
 .card-badges-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
 .card-badge { display: inline-block; background: #ff9f43; color: #fff; padding: 2px 5px; border-radius: 3px; font-weight: bold; font-size: 10px; }
 .card-badge-status { background: #2ed573; }
@@ -91,11 +66,11 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .card-footer { margin-top: 4px; font-size: 10px; color: #6b778c; display: flex; justify-content: flex-end; }
 
 /* 共同編集メンバー＆枠外・中止エリア */
-.collaborator-box {
-  background: rgba(255, 255, 255, 0.92); padding: 10px 14px; border-radius: 6px; border: 1px solid #ced4da;
-}
+.collaborator-box { background: rgba(255, 255, 255, 0.92); padding: 10px 14px; border-radius: 6px; border: 1px solid #ced4da; }
 .member-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.member-tag { background: #e6f7ff; color: #0079bf; font-weight: bold; font-size: 12px; padding: 4px 10px; border-radius: 12px; border: 1px solid #bae7ff; display: flex; align-items: center; gap: 4px; }
+.member-tag { background: #e6f7ff; color: #0079bf; font-weight: bold; font-size: 12px; padding: 4px 10px; border-radius: 12px; border: 1px solid #bae7ff; display: flex; align-items: center; gap: 6px; }
+.member-remove-btn { color: #ff4757; cursor: pointer; border: none; background: none; font-weight: bold; font-size: 11px; }
+.member-remove-btn:hover { text-decoration: underline; }
 
 .extra-section { display: flex; flex-direction: column; gap: 16px; border-top: 2px dashed #a0aec0; padding-top: 16px; }
 .extra-area-title { font-size: 14px; color: #2d3748; margin: 0 0 8px 0; text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
@@ -104,51 +79,32 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .extra-grid.drag-over { background: #e6f7ff !important; }
 .chushi-grid { background: rgba(255, 235, 230, 0.92); border: 2px dashed #ffbdad; }
 
-/* モーダルスタイル (全画面級 1280px 拡大版) */
-.modal-backdrop {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000;
-}
+/* モーダルスタイル */
+.modal-backdrop { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; }
 .modal-backdrop.active { display: flex; }
 
-.modal-content.modal-maximized {
-  background: #fff; border-radius: 12px; width: 1280px; max-width: 98vw; box-shadow: 0 16px 40px rgba(0,0,0,0.35); overflow: hidden; display: flex; flex-direction: column;
-}
+.modal-content.modal-maximized { background: #fff; border-radius: 12px; width: 1280px; max-width: 98vw; box-shadow: 0 16px 40px rgba(0,0,0,0.35); overflow: hidden; display: flex; flex-direction: column; }
+.modal-content.modal-small { background: #fff; border-radius: 8px; width: 460px; max-width: 90vw; box-shadow: 0 8px 24px rgba(0,0,0,0.25); overflow: hidden; }
 
 .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #f4f5f7; border-bottom: 1px solid #dfe1e6; }
 .modal-title-zone { display: flex; align-items: center; gap: 12px; }
-.modal-header h3 { margin: 0; font-size: 17px; color: #172b4d; }
+.modal-header h3 { margin: 0; font-size: 16px; color: #172b4d; }
 .modal-page-badge { background: #0079bf; color: #fff; padding: 4px 12px; border-radius: 14px; font-size: 13px; font-weight: bold; }
 .modal-close { background: none; border: none; font-size: 26px; cursor: pointer; color: #6b778c; }
 
-/* 2カラム分割エリア */
-.modal-body-split {
-  display: flex; gap: 24px; padding: 20px 24px; max-height: 85vh; overflow-y: auto;
-}
+.modal-body-split { display: flex; gap: 24px; padding: 20px 24px; max-height: 85vh; overflow-y: auto; }
+.modal-body-padding { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 
-.modal-left-col {
-  flex: 1.6; display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
+.modal-left-col { flex: 1.6; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.modal-right-col { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 
-.modal-right-col {
-  flex: 1; display: flex; flex-direction: column; gap: 14px;
-}
-
-/* 巨大プレビュー画像 & ページ送りボタン */
-.preview-nav-wrapper {
-  display: flex; align-items: center; gap: 12px; width: 100%;
-}
-
-.nav-arrow-btn {
-  background: #f4f5f7; border: 2px solid #0079bf; color: #0079bf; width: 46px; height: 46px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-}
+.preview-nav-wrapper { display: flex; align-items: center; gap: 12px; width: 100%; }
+.nav-arrow-btn { background: #f4f5f7; border: 2px solid #0079bf; color: #0079bf; width: 46px; height: 46px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
 .nav-arrow-btn:hover { background: #0079bf; color: #fff; transform: scale(1.1); }
 
-.thumbnail-dropzone {
-  flex: 1; border: 2px dashed #0079bf; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fafbfc; transition: background 0.2s; width: 100%;
-}
+.thumbnail-dropzone { flex: 1; border: 2px dashed #0079bf; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fafbfc; transition: background 0.2s; width: 100%; }
 .thumbnail-dropzone:hover { background: #e6f7ff; }
 
-/* 🌟 プレビュー画像を最大820pxまで超拡大 */
 .thumb-preview-box { display: flex; justify-content: center; align-items: center; min-height: 550px; max-height: 820px; background: #f8f9fa; border-radius: 6px; overflow: hidden; }
 .thumb-preview-box img { max-height: 800px; max-width: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
 .thumb-placeholder { font-size: 13px; color: #6b778c; line-height: 1.6; }
@@ -159,13 +115,18 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .form-row { display: flex; gap: 12px; }
 .flex-1 { flex: 1; }
 
-/* 🌟 添付資料リスト & 削除ボタン */
 .file-attachments-list { font-size: 11px; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .file-attachment-item { background: #e6f7ff; border: 1px solid #bae7ff; color: #0079bf; padding: 4px 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
 .remove-file-btn { color: #ff4757; cursor: pointer; font-weight: bold; margin-left: 8px; font-size: 12px; border: none; background: none; }
 .remove-file-btn:hover { text-decoration: underline; }
 
+/* 衝突オプションボタン */
+.conflict-options { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.conflict-btn { background: #fafbfc; border: 1px solid #ced4da; padding: 10px 14px; text-align: left; border-radius: 6px; font-weight: bold; color: #172b4d; cursor: pointer; transition: all 0.2s; }
+.conflict-btn:hover { background: #0079bf; color: #fff; border-color: #0079bf; }
+
 .modal-footer { display: flex; justify-content: space-between; padding: 14px 24px; background: #f4f5f7; border-top: 1px solid #dfe1e6; }
 .btn-primary { background: #0079bf; color: #fff; border: none; padding: 9px 22px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 .btn-danger { background: #ff4757; color: #fff; border: none; padding: 9px 22px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+.btn-secondary { background: #e2e8f0; color: #2d3748; border: 1px solid #cbd5e0; padding: 9px 22px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 .danger-text { color: #ff4757; background: none; border: none; cursor: pointer; }
