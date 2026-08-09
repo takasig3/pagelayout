@@ -45,7 +45,7 @@
     </div>
   </header>
 
-  <!-- メインレイアウト（台割グリッドエリア） -->
+  <!-- メインレイアウト -->
   <main class="main-layout">
     <div class="daiwari-grid" id="daiwariGrid"></div>
 
@@ -60,6 +60,55 @@
       </div>
     </section>
   </main>
+
+  <!-- ✏️ カード編集モーダル -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>カードの詳細編集</h3>
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editCardId">
+        
+        <div class="form-group">
+          <label>サムネイル画像</label>
+          <div class="thumbnail-dropzone" id="thumbDropzone">
+            <div id="thumbPreviewContainer" class="thumb-preview-box">
+              <span class="thumb-placeholder">画像をドラッグ＆ドロップ<br>またはクリックして選択</span>
+            </div>
+            <input type="file" id="thumbFileInput" accept="image/*" style="display: none;">
+          </div>
+          <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 4px; font-size:11px;">画像を削除</button>
+        </div>
+
+        <div class="form-group">
+          <label for="editTitle">タイトル・コース名</label>
+          <input type="text" id="editTitle" placeholder="例: 5K807_高山祭③_A5">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="editCategory">カテゴリ / エリア</label>
+            <input type="text" id="editCategory" placeholder="例: 東海、カラー">
+          </div>
+          <div class="form-group flex-1">
+            <label for="editAssignee">担当者</label>
+            <input type="text" id="editAssignee" placeholder="例: 濱口">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editMemo">詳細メモ・指示事項</label>
+          <textarea id="editMemo" rows="3" placeholder="注意事項や文字校正などのメモ..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-danger" id="deleteCardBtn">カード削除</button>
+        <button class="btn-primary" id="saveCardBtn">保存する</button>
+      </div>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>
