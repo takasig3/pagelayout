@@ -27,7 +27,6 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .control-item { font-size: 13px; font-weight: bold; color: #0079bf; }
 .control-item select { padding: 5px 8px; font-size: 13px; border: 2px solid #0079bf; border-radius: 4px; background: #fff; color: #0079bf; cursor: pointer; }
 
-/* 🌐 Languageプルダウンを目立たなく右上配置 */
 .lang-control-item select {
   font-size: 11px !important;
   padding: 4px 6px !important;
@@ -67,16 +66,15 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 🌟 見開き（Spread）配置：pair-body 全体にまたがる絶対配置構造 */
+/* 🌟 見開き（Spread）表示：左枠内に配置されたまま右枠へ跨がせる完全安全スタイル */
 .layout-card.layout-spread {
   position: absolute !important;
-  top: 6px;
+  top: 24px;
   left: 6px;
-  right: 6px;
-  width: calc(100% - 12px) !important;
-  z-index: 30 !important;
+  width: calc(200% + 4px) !important;
+  z-index: 50 !important;
   border: 2px solid #0079bf !important;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.25) !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3) !important;
   background: #ffffff !important;
 }
 .layout-card.layout-spread .card-thumb-img { max-height: 140px; }
