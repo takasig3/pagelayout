@@ -9,11 +9,15 @@ body {
   transition: background 0.3s;
 }
 
-/* ヘッダー UI */
+/* ヘッダー UI ＆ プロジェクト切り替え */
 .header-area {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); padding: 12px 18px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); flex-wrap: wrap;
 }
 .title-zone { display: flex; align-items: center; gap: 12px; }
+
+.project-selector-wrapper { display: flex; align-items: center; gap: 8px; }
+.project-dropdown { padding: 4px 8px; font-size: 13px; font-weight: bold; border: 2px solid #0079bf; border-radius: 4px; background: #fff; color: #0079bf; cursor: pointer; }
+
 .project-title-wrapper { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: background 0.2s; }
 .project-title-wrapper:hover { background: rgba(0,0,0,0.05); }
 
@@ -28,12 +32,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .control-item select { padding: 5px 8px; font-size: 13px; border: 2px solid #0079bf; border-radius: 4px; background: #fff; color: #0079bf; cursor: pointer; }
 
 .lang-control-item select {
-  font-size: 11px !important;
-  padding: 4px 6px !important;
-  border: 1px solid #a0aec0 !important;
-  color: #4a5568 !important;
-  background: #f7fafc !important;
-  border-radius: 4px;
+  font-size: 11px !important; padding: 4px 6px !important; border: 1px solid #a0aec0 !important; color: #4a5568 !important; background: #f7fafc !important; border-radius: 4px;
 }
 
 .action-btn { border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: background 0.2s; font-size: 13px; }
@@ -48,9 +47,11 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .pair-container { display: flex; background: rgba(255, 255, 255, 0.95); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; }
 .pair-header { background: #f4f5f7; border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
-.pair-body { display: flex; min-height: 150px; position: relative; width: 100%; }
 
-.page-box { flex: 1; background: transparent; padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; }
+/* 🌟 pair-body を絶対配置の親基準に固定 */
+.pair-body { display: flex; min-height: 150px; position: relative; width: 100%; box-sizing: border-box; }
+
+.page-box { flex: 1; background: transparent; padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; width: 50%; }
 .page-box:first-child { border-right: 1px dashed #cbd5e0; }
 .page-box.drag-over { background: #e6f7ff !important; }
 
@@ -66,15 +67,16 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 🌟 見開き（Spread）表示：左枠内に配置されたまま右枠へ跨がせる完全安全スタイル */
+/* 🌟 見開き（Spread）表示：pair-body 全体にぴったり広がる完璧な枠内スタイル */
 .layout-card.layout-spread {
   position: absolute !important;
-  top: 24px;
-  left: 6px;
-  width: calc(200% + 4px) !important;
+  top: 28px !important;
+  left: 6px !important;
+  right: 6px !important;
+  width: calc(100% - 12px) !important;
   z-index: 50 !important;
   border: 2px solid #0079bf !important;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.3) !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25) !important;
   background: #ffffff !important;
 }
 .layout-card.layout-spread .card-thumb-img { max-height: 140px; }
@@ -90,6 +92,14 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .card-links-row { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
 .card-link-badge { font-size: 10px; color: #0079bf; text-decoration: underline; word-break: break-all; }
 .card-footer { margin-top: 4px; font-size: 10px; color: #6b778c; display: flex; justify-content: flex-end; }
+
+/* 💬 チャットスレッド用スタイル */
+.chat-section { margin-top: 10px; border-top: 1px solid #dfe1e6; padding-top: 10px; }
+.chat-thread-box { background: #fafbfc; border: 1px solid #ced4da; border-radius: 6px; padding: 8px 12px; max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.chat-message-item { background: #fff; border: 1px solid #e2e8f0; padding: 5px 8px; border-radius: 4px; font-size: 11px; line-height: 1.4; }
+.chat-msg-header { display: flex; justify-content: space-between; font-weight: bold; color: #0079bf; margin-bottom: 2px; font-size: 10px; }
+.chat-msg-time { color: #a0aec0; font-weight: normal; }
+.chat-input-row { display: flex; gap: 6px; }
 
 /* 🔗 リンク登録用スタイル */
 .link-input-row { display: flex; gap: 6px; }
@@ -132,7 +142,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .modal-body-padding { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 
 .modal-left-col { flex: 1.6; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.modal-right-col { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.modal-right-col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 
 .preview-nav-wrapper { display: flex; align-items: center; gap: 12px; width: 100%; }
 .nav-arrow-btn { background: #f4f5f7; border: 2px solid #0079bf; color: #0079bf; width: 46px; height: 46px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
@@ -147,7 +157,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .form-group { display: flex; flex-direction: column; gap: 4px; }
 .form-group label { font-size: 12px; font-weight: bold; color: #42526e; }
-.form-group input, .form-group textarea, .form-group select { padding: 9px; border: 1px solid #ced4da; border-radius: 4px; font-size: 13px; }
+.form-group input, .form-group textarea, .form-group select { padding: 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 12px; }
 .form-row { display: flex; gap: 12px; }
 .flex-1 { flex: 1; }
 
