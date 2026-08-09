@@ -84,10 +84,19 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .card-badges-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
 .card-badge { display: inline-block; background: #ff9f43; color: #fff; padding: 2px 5px; border-radius: 3px; font-weight: bold; font-size: 10px; }
 .card-badge-status { background: #2ed573; }
+.card-badge-status.status-校了, .card-badge-status.status-責了 { background: #0079bf; }
+.card-badge-status.status-初校, .card-badge-status.status-再校 { background: #eb3b5a; }
+
 .card-title { font-weight: bold; font-size: 11px; word-break: break-all; line-height: 1.3; }
 .card-footer { margin-top: 4px; font-size: 10px; color: #6b778c; display: flex; justify-content: flex-end; }
 
-/* 枠外・中止エリア */
+/* 共同編集メンバー＆枠外・中止エリア */
+.collaborator-box {
+  background: rgba(255, 255, 255, 0.92); padding: 10px 14px; border-radius: 6px; border: 1px solid #ced4da;
+}
+.member-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.member-tag { background: #e6f7ff; color: #0079bf; font-weight: bold; font-size: 12px; padding: 4px 10px; border-radius: 12px; border: 1px solid #bae7ff; display: flex; align-items: center; gap: 4px; }
+
 .extra-section { display: flex; flex-direction: column; gap: 16px; border-top: 2px dashed #a0aec0; padding-top: 16px; }
 .extra-area-title { font-size: 14px; color: #2d3748; margin: 0 0 8px 0; text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
 
@@ -95,29 +104,29 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .extra-grid.drag-over { background: #e6f7ff !important; }
 .chushi-grid { background: rgba(255, 235, 230, 0.92); border: 2px dashed #ffbdad; }
 
-/* モーダルスタイル (超大型 1100px 拡大版) */
+/* モーダルスタイル (全画面級 1280px 拡大版) */
 .modal-backdrop {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 1000;
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000;
 }
 .modal-backdrop.active { display: flex; }
 
-.modal-content.modal-huge {
-  background: #fff; border-radius: 12px; width: 1100px; max-width: 96vw; box-shadow: 0 16px 40px rgba(0,0,0,0.3); overflow: hidden; display: flex; flex-direction: column;
+.modal-content.modal-maximized {
+  background: #fff; border-radius: 12px; width: 1280px; max-width: 98vw; box-shadow: 0 16px 40px rgba(0,0,0,0.35); overflow: hidden; display: flex; flex-direction: column;
 }
 
 .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #f4f5f7; border-bottom: 1px solid #dfe1e6; }
 .modal-title-zone { display: flex; align-items: center; gap: 12px; }
 .modal-header h3 { margin: 0; font-size: 17px; color: #172b4d; }
-.modal-page-badge { background: #0079bf; color: #fff; padding: 4px 10px; border-radius: 14px; font-size: 13px; font-weight: bold; }
+.modal-page-badge { background: #0079bf; color: #fff; padding: 4px 12px; border-radius: 14px; font-size: 13px; font-weight: bold; }
 .modal-close { background: none; border: none; font-size: 26px; cursor: pointer; color: #6b778c; }
 
 /* 2カラム分割エリア */
 .modal-body-split {
-  display: flex; gap: 24px; padding: 20px 24px; max-height: 82vh; overflow-y: auto;
+  display: flex; gap: 24px; padding: 20px 24px; max-height: 85vh; overflow-y: auto;
 }
 
 .modal-left-col {
-  flex: 1.4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 1.6; display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
 
 .modal-right-col {
@@ -130,7 +139,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 }
 
 .nav-arrow-btn {
-  background: #f4f5f7; border: 2px solid #0079bf; color: #0079bf; width: 44px; height: 44px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  background: #f4f5f7; border: 2px solid #0079bf; color: #0079bf; width: 46px; height: 46px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
 }
 .nav-arrow-btn:hover { background: #0079bf; color: #fff; transform: scale(1.1); }
 
@@ -139,9 +148,9 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 }
 .thumbnail-dropzone:hover { background: #e6f7ff; }
 
-/* 🌟 サムネイルプレビューを最大高680pxまで超大型化 */
-.thumb-preview-box { display: flex; justify-content: center; align-items: center; min-height: 480px; max-height: 680px; background: #f8f9fa; border-radius: 6px; overflow: hidden; }
-.thumb-preview-box img { max-height: 660px; max-width: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+/* 🌟 プレビュー画像を最大820pxまで超拡大 */
+.thumb-preview-box { display: flex; justify-content: center; align-items: center; min-height: 550px; max-height: 820px; background: #f8f9fa; border-radius: 6px; overflow: hidden; }
+.thumb-preview-box img { max-height: 800px; max-width: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
 .thumb-placeholder { font-size: 13px; color: #6b778c; line-height: 1.6; }
 
 .form-group { display: flex; flex-direction: column; gap: 4px; }
@@ -150,8 +159,11 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .form-row { display: flex; gap: 12px; }
 .flex-1 { flex: 1; }
 
-.file-attachments-list { font-size: 11px; color: #0079bf; display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
-.file-attachment-item { background: #e6f7ff; padding: 3px 8px; border-radius: 3px; display: inline-block; word-break: break-all; }
+/* 🌟 添付資料リスト & 削除ボタン */
+.file-attachments-list { font-size: 11px; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.file-attachment-item { background: #e6f7ff; border: 1px solid #bae7ff; color: #0079bf; padding: 4px 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+.remove-file-btn { color: #ff4757; cursor: pointer; font-weight: bold; margin-left: 8px; font-size: 12px; border: none; background: none; }
+.remove-file-btn:hover { text-decoration: underline; }
 
 .modal-footer { display: flex; justify-content: space-between; padding: 14px 24px; background: #f4f5f7; border-top: 1px solid #dfe1e6; }
 .btn-primary { background: #0079bf; color: #fff; border: none; padding: 9px 22px; border-radius: 4px; font-weight: bold; cursor: pointer; }
