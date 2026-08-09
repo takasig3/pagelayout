@@ -6,7 +6,7 @@
   <title>PageLayout - 台割・ページレイアウトツール</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body id="appBody">
   <!-- ヘッダーエリア -->
   <header class="header-area">
     <div class="title-zone">
@@ -22,8 +22,8 @@
       <div class="control-item">
         <label for="bindingSelect">綴じ方向:</label>
         <select id="bindingSelect">
+          <option value="left" selected>左開き (カタログ・パンフ)</option>
           <option value="right">右開き (マンガ・同人誌)</option>
-          <option value="left">左開き (カタログ・パンフ)</option>
         </select>
       </div>
 
@@ -41,6 +41,8 @@
         </select>
       </div>
 
+      <button id="bgChangeBtn" class="action-btn secondary">🖼️ 背景変更</button>
+      <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
       <button id="addCardBtn" class="action-btn primary">+ 新規カード追加</button>
     </div>
   </header>
