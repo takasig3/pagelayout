@@ -12,9 +12,9 @@ let projectState = {
   ],
   customStatuses: ["未設定", "初校", "再校", "三校", "四校", "五校", "校了", "責了", "ネーム", "ラフ", "線画", "素材待ち", "確認中"],
   cards: [
-    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [] },
-    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "初校", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [] },
-    { id: "c3", title: "メインコース 1", page: "2", category: "東海", status: "素材待ち", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [] }
+    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [] },
+    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "初校", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [] },
+    { id: "c3", title: "メインコース 1", page: "2", category: "東海", status: "素材待ち", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [] }
   ]
 };
 
@@ -23,6 +23,7 @@ let redoStack = [];
 let currentEditingCard = null;
 let tempThumbnailBase64 = "";
 let tempFilesList = [];
+let tempLinksList = [];
 let selectedCardIds = new Set();
 let pendingDropAction = null;
 
@@ -97,7 +98,8 @@ function initEvents() {
         assignee: "",
         memo: "",
         thumbnail: "",
-        files: []
+        files: [],
+        links: []
       };
       projectState.cards.push(newCard);
       saveAndRender();
@@ -142,6 +144,25 @@ function initEvents() {
   document.getElementById("nextPageBtn").addEventListener("click", () => {
     const isRightBinding = projectState.binding === "right";
     navigatePageSequence(isRightBinding ? -1 : 1);
+  });
+
+  // 🔗 リンク追加処理
+  document.getElementById("addLinkBtn").addEventListener("click", () => {
+    const nameInput = document.getElementById("linkNameInput");
+    const urlInput = document.getElementById("linkUrlInput");
+
+    const name = nameInput.value.trim();
+    const url = urlInput.value.trim();
+
+    if (!url) {
+      alert("URLを入力してください。");
+      return;
+    }
+
+    tempLinksList.push({ name: name || url, url: url });
+    nameInput.value = "";
+    urlInput.value = "";
+    renderLinksList();
   });
 
   const conflictModal = document.getElementById("conflictModal");
@@ -292,6 +313,28 @@ function updateModalThumbPreview(base64) {
   }
 }
 
+// 🔗 モーダル内リンク一覧描画
+function renderLinksList() {
+  const container = document.getElementById("linksListContainer");
+  container.innerHTML = "";
+  if (tempLinksList.length > 0) {
+    tempLinksList.forEach((lnk, idx) => {
+      const item = document.createElement("div");
+      item.className = "link-item-box";
+      item.innerHTML = `
+        <a href="${lnk.url}" target="_blank" rel="noopener noreferrer">🔗 ${lnk.name}</a>
+        <button type="button" class="remove-link-btn" onclick="removeLinkItem(${idx})">✕ 削除</button>
+      `;
+      container.appendChild(item);
+    });
+  }
+}
+
+function removeLinkItem(idx) {
+  tempLinksList.splice(idx, 1);
+  renderLinksList();
+}
+
 function renderAttachmentsList() {
   const listEl = document.getElementById("fileAttachmentsList");
   listEl.innerHTML = "";
@@ -317,6 +360,7 @@ function openModal(card) {
   currentEditingCard = card;
   tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? [...card.files] : [];
+  tempLinksList = card.links ? [...card.links] : [];
 
   document.getElementById("editCardId").value = card.id;
   document.getElementById("editTitle").value = card.title || "";
@@ -327,6 +371,7 @@ function openModal(card) {
 
   populateStatusOptions(card.status || "未設定");
   renderAttachmentsList();
+  renderLinksList();
 
   const pageBadge = document.getElementById("modalPageBadge");
   if (pageBadge) {
@@ -367,7 +412,8 @@ function navigatePageSequence(direction) {
       assignee: "",
       memo: "",
       thumbnail: "",
-      files: []
+      files: [],
+      links: []
     };
     projectState.cards.push(targetCard);
   }
@@ -390,6 +436,7 @@ function saveModalCardSilent() {
   currentEditingCard.memo = document.getElementById("editMemo").value.trim();
   currentEditingCard.thumbnail = tempThumbnailBase64;
   currentEditingCard.files = tempFilesList;
+  currentEditingCard.links = tempLinksList;
   saveToLocalStorage();
 }
 
@@ -410,7 +457,6 @@ function deleteModalCard() {
   }
 }
 
-// 🌟 1Pずらし処理：移動元より前のページは動かさず、移動先〜移動元直前までのみピンポイントでシフト
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -421,13 +467,11 @@ function executeConflictAction(actionType) {
     const targetP = parseInt(targetPageNum, 10);
 
     if (!isNaN(targetP)) {
-      // ドロップされたカードの移動元のページを取得
       const sourceCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
       let sourceP = sourceCard ? parseInt(sourceCard.page, 10) : NaN;
 
       let maxP = isNaN(sourceP) || sourceP <= targetP ? projectState.totalPages - 3 : sourceP - 1;
 
-      // 範囲（targetP 〜 maxP）のカードを逆順に1Pずつ繰り下げ
       for (let p = maxP; p >= targetP; p--) {
         const pCards = projectState.cards.filter(c => c.page === String(p) && !draggedCardIds.includes(c.id));
         pCards.forEach(c => {
@@ -436,7 +480,6 @@ function executeConflictAction(actionType) {
       }
     }
 
-    // ドラッグしたカードを移動先へ配置
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) card.page = targetPageNum;
@@ -608,7 +651,7 @@ function createPageBox(pageNum, labelText) {
   return box;
 }
 
-// 🌟 カード要素生成＆チェックボックス（☑）機能組み込み
+// 🌟 カード要素描画（登録済みリンクのプレビューバッジ表示）
 function createCardElement(card) {
   const el = document.createElement("div");
   el.className = "layout-card";
@@ -618,12 +661,18 @@ function createCardElement(card) {
   el.draggable = true;
   el.id = card.id;
 
-  // チェックボックス（☑）
   const isChecked = selectedCardIds.has(card.id);
   const checkboxHtml = `<input type="checkbox" class="card-checkbox" ${isChecked ? "checked" : ""}>`;
 
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
   let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status status-${card.status}">${card.status}</span>` : "";
+
+  let linksHtml = "";
+  if (card.links && card.links.length > 0) {
+    linksHtml = `<div class="card-links-row">` + 
+      card.links.map(l => `<a href="${l.url}" target="_blank" onclick="event.stopPropagation();" class="card-link-badge">🔗 ${l.name}</a>`).join("") + 
+      `</div>`;
+  }
 
   el.innerHTML = `
     ${checkboxHtml}
@@ -633,13 +682,13 @@ function createCardElement(card) {
       ${statusHtml}
     </div>
     <div class="card-title">${card.title}</div>
+    ${linksHtml}
     ${card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : ""}
   `;
 
-  // チェックボックス直接操作イベント
   const chk = el.querySelector(".card-checkbox");
   chk.addEventListener("click", (e) => {
-    e.stopPropagation(); // モーダル開くのを防止
+    e.stopPropagation();
     if (chk.checked) {
       selectedCardIds.add(card.id);
     } else {
@@ -657,7 +706,7 @@ function createCardElement(card) {
   });
 
   el.addEventListener("click", (e) => {
-    if (e.target.classList.contains("card-checkbox")) return;
+    if (e.target.classList.contains("card-checkbox") || e.target.tagName === "A") return;
 
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
       if (selectedCardIds.has(card.id)) {
@@ -701,7 +750,8 @@ function setupDropZone(element, pageNum) {
             assignee: "",
             memo: "",
             thumbnail: base64,
-            files: []
+            files: [],
+            links: []
           };
           projectState.cards.push(newCard);
           saveAndRender();
