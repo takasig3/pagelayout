@@ -3,10 +3,11 @@ let projectState = {
   totalPages: 24,
   binding: "left",
   bgImage: "",
+  customStatuses: ["未設定", "ネーム", "ラフ", "線画", "校了", "責了", "確認中"],
   cards: [
-    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", assignee: "", memo: "", thumbnail: "" },
-    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", assignee: "", memo: "", thumbnail: "" },
-    { id: "c3", title: "メインコース 1", page: "2", category: "東海", assignee: "", memo: "", thumbnail: "" }
+    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", assignee: "", memo: "", thumbnail: "", files: [] },
+    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "確認中", assignee: "", memo: "", thumbnail: "", files: [] },
+    { id: "c3", title: "メインコース 1", page: "2", category: "東海", status: "ネーム", assignee: "", memo: "", thumbnail: "", files: [] }
   ]
 };
 
@@ -14,6 +15,7 @@ let undoStack = [];
 let redoStack = [];
 let currentEditingCard = null;
 let tempThumbnailBase64 = "";
+let tempFilesList = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   loadFromLocalStorage();
@@ -52,9 +54,11 @@ function initEvents() {
         title: title,
         page: "枠外",
         category: "未設定",
+        status: "未設定",
         assignee: "",
         memo: "",
-        thumbnail: ""
+        thumbnail: "",
+        files: []
       };
       projectState.cards.push(newCard);
       saveAndRender();
@@ -97,6 +101,35 @@ function initEvents() {
   document.getElementById("prevPageBtn").addEventListener("click", () => navigateModalCard(-1));
   document.getElementById("nextPageBtn").addEventListener("click", () => navigateModalCard(1));
 
+  // ステータスプルダウン選択・カスタム追加
+  document.getElementById("editStatus").addEventListener("change", (e) => {
+    if (e.target.value === "__add_new__") {
+      const newStatus = prompt("新しいステータス名を入力してください (例: 印刷中, 修正待ち):");
+      if (newStatus && newStatus.trim() !== "") {
+        const cleanStatus = newStatus.trim();
+        if (!projectState.customStatuses.includes(cleanStatus)) {
+          projectState.customStatuses.push(cleanStatus);
+        }
+        populateStatusOptions(cleanStatus);
+      } else {
+        e.target.value = currentEditingCard ? currentEditingCard.status || "未設定" : "未設定";
+      }
+    }
+  });
+
+  // 詳細メモ欄への資料ファイルドラッグ＆ドロップ対応
+  const memoTextarea = document.getElementById("editMemo");
+  memoTextarea.addEventListener("dragover", (e) => e.preventDefault());
+  memoTextarea.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      Array.from(e.dataTransfer.files).forEach(file => {
+        tempFilesList.push(file.name);
+      });
+      renderAttachmentsList();
+    }
+  });
+
   // サムネイルドラッグ＆ドロップ
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
@@ -124,6 +157,24 @@ function initEvents() {
   });
 }
 
+function populateStatusOptions(selectedVal) {
+  const select = document.getElementById("editStatus");
+  select.innerHTML = "";
+
+  projectState.customStatuses.forEach(st => {
+    const opt = document.createElement("option");
+    opt.value = st;
+    opt.innerText = st;
+    if (st === selectedVal) opt.selected = true;
+    select.appendChild(opt);
+  });
+
+  const addOpt = document.createElement("option");
+  addOpt.value = "__add_new__";
+  addOpt.innerText = "+ カスタムステータスを追加...";
+  select.appendChild(addOpt);
+}
+
 function processImageFile(file, callback) {
   if (!file.type.startsWith("image/")) return;
   const reader = new FileReader();
@@ -131,7 +182,7 @@ function processImageFile(file, callback) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
-      const MAX_WIDTH = 1200;
+      const MAX_WIDTH = 1400; // マンガの細部確認用に拡大
       let width = img.width;
       let height = img.height;
 
@@ -144,7 +195,7 @@ function processImageFile(file, callback) {
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, width, height);
-      callback(canvas.toDataURL("image/jpeg", 0.85));
+      callback(canvas.toDataURL("image/jpeg", 0.88));
     };
     img.src = e.target.result;
   };
@@ -164,16 +215,33 @@ function updateModalThumbPreview(base64) {
   }
 }
 
+function renderAttachmentsList() {
+  const listEl = document.getElementById("fileAttachmentsList");
+  listEl.innerHTML = "";
+  if (tempFilesList.length > 0) {
+    tempFilesList.forEach(name => {
+      const item = document.createElement("span");
+      item.className = "file-attachment-item";
+      item.innerText = `📎 ${name}`;
+      listEl.appendChild(item);
+    });
+  }
+}
+
 function openModal(card) {
   currentEditingCard = card;
   tempThumbnailBase64 = card.thumbnail || "";
+  tempFilesList = card.files ? [...card.files] : [];
 
   document.getElementById("editCardId").value = card.id;
   document.getElementById("editTitle").value = card.title || "";
   document.getElementById("editCategory").value = card.category || "";
   document.getElementById("editAssignee").value = card.assignee || "";
   document.getElementById("editMemo").value = card.memo || "";
-  
+
+  populateStatusOptions(card.status || "未設定");
+  renderAttachmentsList();
+
   const pageBadge = document.getElementById("modalPageBadge");
   if (pageBadge) {
     pageBadge.innerText = card.page === "H1" ? "表紙(H1)" : card.page === "H4" ? "裏表紙(H4)" : `${card.page} P`;
@@ -183,10 +251,9 @@ function openModal(card) {
   document.getElementById("editModal").classList.add("active");
 }
 
-// 矢印ボタンで前後のカードへ移動
 function navigateModalCard(direction) {
   if (!currentEditingCard) return;
-  saveModalCardSilent(); // 一旦現在の内容を保存
+  saveModalCardSilent();
 
   const currentIndex = projectState.cards.findIndex(c => c.id === currentEditingCard.id);
   if (currentIndex === -1) return;
@@ -207,9 +274,11 @@ function saveModalCardSilent() {
   if (!currentEditingCard) return;
   currentEditingCard.title = document.getElementById("editTitle").value.trim() || "無題";
   currentEditingCard.category = document.getElementById("editCategory").value.trim() || "未設定";
+  currentEditingCard.status = document.getElementById("editStatus").value || "未設定";
   currentEditingCard.assignee = document.getElementById("editAssignee").value.trim() || "";
   currentEditingCard.memo = document.getElementById("editMemo").value.trim();
   currentEditingCard.thumbnail = tempThumbnailBase64;
+  currentEditingCard.files = tempFilesList;
   saveToLocalStorage();
 }
 
@@ -239,6 +308,9 @@ function loadFromLocalStorage() {
   if (saved) {
     try {
       projectState = JSON.parse(saved);
+      if (!projectState.customStatuses) {
+        projectState.customStatuses = ["未設定", "ネーム", "ラフ", "線画", "校了", "責了", "確認中"];
+      }
       document.getElementById("pageSelect").value = projectState.totalPages;
       document.getElementById("bindingSelect").value = projectState.binding || "left";
     } catch (e) {
@@ -274,26 +346,25 @@ function renderGrid() {
   const isRightBinding = projectState.binding === "right";
 
   let pairsData = [];
-
-  // 1. 本文見開きペアの生成
   const honbunCount = total - 2;
-  
+
   if (isRightBinding) {
-    // 🌟 右開き：一番右上に「表紙・裏表紙」が来るよう、本文見開き（1-2P, 3-4P...）を先に配列へ入れ、最後に右上に表紙を配置
+    // 🌟 右開き完全対応：一番右上（1セット目）に表紙・裏表紙を固定配置
+    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+
+    // 本文（1-2P, 3-4P...）を追加
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
       const pageB = String(i + 1);
       // 右開き：右側＝奇数P(pageA) / 左側＝偶数P(pageB)
       pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P（見開き）` });
     }
-    // 表紙・裏表紙ペア（右開き：表紙H1が右、裏表紙H4が左）
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
 
-    // 全体の流れる方向を右から左へ反転
+    // 全体の流れる方向を右から左へ配置
     grid.style.direction = "rtl";
 
   } else {
-    // 左開き（標準）：左上＝「表紙・裏表紙」、そこから1-2P, 3-4P...と左から右へ
+    // 左開き（標準）：左上＝「表紙・裏表紙」、そこから1-2P, 3-4P...
     pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
@@ -358,10 +429,14 @@ function createCardElement(card) {
   el.id = card.id;
 
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
+  let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status">${card.status}</span>` : "";
 
   el.innerHTML = `
     ${imgHtml}
-    <span class="card-badge">${card.category || "未設定"}</span>
+    <div class="card-badges-row">
+      <span class="card-badge">${card.category || "未設定"}</span>
+      ${statusHtml}
+    </div>
     <div class="card-title">${card.title}</div>
     ${card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : ""}
   `;
@@ -397,9 +472,11 @@ function setupDropZone(element, pageNum) {
             title: file.name.replace(/\.[^/.]+$/, ""),
             page: pageNum,
             category: "画像",
+            status: "未設定",
             assignee: "",
             memo: "",
-            thumbnail: base64
+            thumbnail: base64,
+            files: []
           };
           projectState.cards.push(newCard);
           saveAndRender();
