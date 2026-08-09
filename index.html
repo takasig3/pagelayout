@@ -63,9 +63,9 @@
     </section>
   </main>
 
-  <!-- ✏️ カード詳細編集モーダル（大画面・2カラム・矢印送り機能付き） -->
+  <!-- ✏️ 超大型カード詳細編集モーダル -->
   <div class="modal-backdrop" id="editModal">
-    <div class="modal-content modal-large">
+    <div class="modal-content modal-huge">
       <div class="modal-header">
         <div class="modal-title-zone">
           <h3>カードの詳細編集</h3>
@@ -74,7 +74,7 @@
         <button class="modal-close" id="modalCloseBtn">&times;</button>
       </div>
       <div class="modal-body-split">
-        <!-- 左カラム：プレビュー画像 & ページ送りボタン -->
+        <!-- 左カラム：超巨大プレビュー画像 & ページ送りボタン -->
         <div class="modal-left-col">
           <div class="preview-nav-wrapper">
             <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のカードへ">◀</button>
@@ -89,7 +89,7 @@
           <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;">画像を削除</button>
         </div>
 
-        <!-- 右カラム：各編集フィールド -->
+        <!-- 右カラム：各種編集フォーム -->
         <div class="modal-right-col">
           <input type="hidden" id="editCardId">
 
@@ -104,14 +104,22 @@
               <input type="text" id="editCategory" placeholder="例: カラー、漫画">
             </div>
             <div class="form-group flex-1">
-              <label for="editAssignee">担当者</label>
-              <input type="text" id="editAssignee" placeholder="例: 担当者名">
+              <label for="editStatus">ステータス (進行状況)</label>
+              <select id="editStatus">
+                <!-- JSで動的に追加可能 -->
+              </select>
             </div>
           </div>
 
           <div class="form-group">
-            <label for="editMemo">詳細メモ・指示事項</label>
-            <textarea id="editMemo" rows="6" placeholder="注意事項や文字校正などのメモ..."></textarea>
+            <label for="editAssignee">担当者</label>
+            <input type="text" id="editAssignee" placeholder="例: 担当者名">
+          </div>
+
+          <div class="form-group">
+            <label for="editMemo">詳細メモ・指示事項 （※資料ファイルをここに直接ドロップで添付可能）</label>
+            <textarea id="editMemo" rows="7" placeholder="注意事項や文字校正などのメモ..."></textarea>
+            <div id="fileAttachmentsList" class="file-attachments-list"></div>
           </div>
         </div>
       </div>
