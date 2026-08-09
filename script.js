@@ -1,3 +1,8 @@
+// pdfjs のワーカー初期化
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
 let projectState = {
   title: "📖 【極】台割り配置図",
   totalPages: 24,
@@ -50,7 +55,7 @@ function initEvents() {
     saveAndRender();
   });
 
-  // メンバー招待モーダル関連
+  // メンバー招待モーダル
   const shareBtn = document.getElementById("shareBtn");
   const inviteModal = document.getElementById("inviteModal");
   const inviteClose = document.getElementById("inviteModalCloseBtn");
@@ -101,7 +106,7 @@ function initEvents() {
     }
   });
 
-  // 背景変更機能
+  // 背景変更
   const bgBtn = document.getElementById("bgChangeBtn");
   const bgInput = document.getElementById("bgFileInput");
   bgBtn.addEventListener("click", () => {
@@ -134,7 +139,6 @@ function initEvents() {
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
   
-  // 右開き時は矢印の送り方向を自然な見え方へ自動逆転
   document.getElementById("prevPageBtn").addEventListener("click", () => {
     const isRightBinding = projectState.binding === "right";
     navigatePageSequence(isRightBinding ? 1 : -1);
@@ -144,7 +148,7 @@ function initEvents() {
     navigatePageSequence(isRightBinding ? -1 : 1);
   });
 
-  // 衝突コンフリクトモーダルイベント
+  // 衝突コンフリクトモーダル
   const conflictModal = document.getElementById("conflictModal");
   document.getElementById("conflictModalCloseBtn").addEventListener("click", () => conflictModal.classList.remove("active"));
 
@@ -169,7 +173,7 @@ function initEvents() {
     }
   });
 
-  // メモ欄資料ファイルドロップ
+  // 詳細メモ欄資料ファイルドロップ
   const memoTextarea = document.getElementById("editMemo");
   memoTextarea.addEventListener("dragover", (e) => e.preventDefault());
   memoTextarea.addEventListener("drop", (e) => {
@@ -182,13 +186,13 @@ function initEvents() {
     }
   });
 
-  // サムネイルドラッグ＆ドロップ
+  // サムネイルドラッグ＆ドロップ（画像 ＋ PDF対応）
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
 
   dropzone.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", (e) => {
-    if (e.target.files && e.target.files[0]) processImageFile(e.target.files[0], (base64) => {
+    if (e.target.files && e.target.files[0]) processFileToImage(e.target.files[0], (base64) => {
       tempThumbnailBase64 = base64;
       updateModalThumbPreview(base64);
     });
@@ -197,7 +201,7 @@ function initEvents() {
   dropzone.addEventListener("dragover", (e) => e.preventDefault());
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) processImageFile(e.dataTransfer.files[0], (base64) => {
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) processFileToImage(e.dataTransfer.files[0], (base64) => {
       tempThumbnailBase64 = base64;
       updateModalThumbPreview(base64);
     });
@@ -235,31 +239,55 @@ function populateStatusOptions(selectedVal) {
   select.appendChild(addOpt);
 }
 
-function processImageFile(file, callback) {
-  if (!file.type.startsWith("image/")) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const MAX_WIDTH = 1600;
-      let width = img.width;
-      let height = img.height;
+// 🌟 画像およびPDFファイルをサムネイル画像（Base64）に自動レンダリング・圧縮変換
+function processFileToImage(file, callback) {
+  if (file.type === "application/pdf") {
+    // PDFの1ページ目を画像化
+    const fileReader = new FileReader();
+    fileReader.onload = function() {
+      const typedarray = new Uint8Array(this.result);
+      pdfjsLib.getDocument(typedarray).promise.then(pdf => {
+        pdf.getPage(1).then(page => {
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
 
-      if (width > MAX_WIDTH) {
-        height *= MAX_WIDTH / width;
-        width = MAX_WIDTH;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, width, height);
-      callback(canvas.toDataURL("image/jpeg", 0.88));
+          page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
+            callback(canvas.toDataURL("image/jpeg", 0.85));
+          });
+        });
+      });
     };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+    fileReader.readAsArrayBuffer(file);
+
+  } else if (file.type.startsWith("image/")) {
+    // 画像ファイルの処理
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_WIDTH = 1600;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        callback(canvas.toDataURL("image/jpeg", 0.88));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
 }
 
 function updateModalThumbPreview(base64) {
@@ -270,7 +298,7 @@ function updateModalThumbPreview(base64) {
     container.innerHTML = `<img src="${base64}" alt="サムネイル">`;
     removeBtn.style.display = "inline-block";
   } else {
-    container.innerHTML = `<span class="thumb-placeholder">画像をドラッグ＆ドロップ<br>またはクリックして選択</span>`;
+    container.innerHTML = `<span class="thumb-placeholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>`;
     removeBtn.style.display = "none";
   }
 }
@@ -320,7 +348,6 @@ function openModal(card) {
   document.getElementById("editModal").classList.add("active");
 }
 
-// 🌟 H4 -> H1 循環ルートループ対応のページ順送り
 function navigatePageSequence(direction) {
   if (!currentEditingCard) return;
   saveModalCardSilent();
@@ -334,7 +361,6 @@ function navigatePageSequence(direction) {
   let currentSeqIndex = pageSequence.indexOf(currentPage);
   if (currentSeqIndex === -1) currentSeqIndex = 0;
 
-  // 循環ループ計算 (H4から次でH1、H1から前でH4へ)
   let targetSeqIndex = (currentSeqIndex + direction) % pageSequence.length;
   if (targetSeqIndex < 0) targetSeqIndex += pageSequence.length;
 
@@ -395,7 +421,6 @@ function deleteModalCard() {
   }
 }
 
-// 🌟 以降のページを1Pずつ後ろへ正しく押し出す（縦積み回避・逆順処理）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -404,11 +429,10 @@ function executeConflictAction(actionType) {
 
   if (actionType === "shift") {
     const total = projectState.totalPages;
-    const honbunMax = total - 2; // 例: 20P仕様なら18Pが本文の最後
+    const honbunMax = total - 2;
     const targetP = parseInt(targetPageNum, 10);
 
     if (!isNaN(targetP)) {
-      // 一番後ろのページ（例: 18P）から逆順に移動先まで1Pずつシフト（衝突回避）
       for (let p = honbunMax - 1; p >= targetP; p--) {
         const pCards = projectState.cards.filter(c => c.page === String(p));
         pCards.forEach(c => {
@@ -417,14 +441,12 @@ function executeConflictAction(actionType) {
       }
     }
 
-    // ドロップしたカードを目的のページへ配置
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) card.page = targetPageNum;
     });
 
   } else if (actionType === "swap") {
-    // 互いのカード位置を入れ替える
     const targetCard = existingCards[0];
     const sourceCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
     if (sourceCard && targetCard) {
@@ -496,7 +518,6 @@ function renderGrid() {
     body.style.backgroundImage = "none";
   }
 
-  // 共同編集メンバー描画
   const memberList = document.getElementById("memberList");
   memberList.innerHTML = "";
   projectState.collaborators.forEach((mem, idx) => {
@@ -638,6 +659,7 @@ function createCardElement(card) {
   return el;
 }
 
+// ドロップ処理（画像 ＋ PDF対応）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
@@ -648,16 +670,17 @@ function setupDropZone(element, pageNum) {
     e.preventDefault();
     element.classList.remove("drag-over");
 
+    // PC直接ファイルドロップ（画像 または PDF）
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
-      if (file.type.startsWith("image/")) {
-        processImageFile(file, (base64) => {
+      if (file.type.startsWith("image/") || file.type === "application/pdf") {
+        processFileToImage(file, (base64) => {
           pushUndo();
           const newCard = {
             id: "card_" + Date.now(),
             title: file.name.replace(/\.[^/.]+$/, ""),
             page: pageNum,
-            category: "画像",
+            category: file.type === "application/pdf" ? "PDF" : "画像",
             status: "未設定",
             layoutType: "normal",
             assignee: "",
