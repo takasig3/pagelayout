@@ -1,12 +1,12 @@
 let projectState = {
   title: "📖 【極】台割り配置図",
   totalPages: 24,
-  binding: "left", // "left" (左開き・標準) or "right" (右開き)
-  bgImage: "", // 背景画像Base64
+  binding: "left", // "left" (左開き) or "right" (右開き)
+  bgImage: "",
   cards: [
-    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", assignee: "山田", memo: "", thumbnail: "" },
-    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", assignee: "濱口", memo: "", thumbnail: "" },
-    { id: "c3", title: "メインコース 1", page: "2", category: "東海", assignee: "尾田", memo: "", thumbnail: "" }
+    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", assignee: "", memo: "", thumbnail: "" },
+    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", assignee: "", memo: "", thumbnail: "" },
+    { id: "c3", title: "メインコース 1", page: "2", category: "東海", assignee: "", memo: "", thumbnail: "" }
   ]
 };
 
@@ -52,7 +52,7 @@ function initEvents() {
         title: title,
         page: "枠外",
         category: "未設定",
-        assignee: "未割り当て",
+        assignee: "",
         memo: "",
         thumbnail: ""
       };
@@ -128,7 +128,7 @@ function processImageFile(file, callback) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
-      const MAX_WIDTH = 400;
+      const MAX_WIDTH = 1200; // 高画質なマンガのコマやセリフまで拡大確認できるように拡大
       let width = img.width;
       let height = img.height;
 
@@ -141,7 +141,7 @@ function processImageFile(file, callback) {
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, width, height);
-      callback(canvas.toDataURL("image/jpeg", 0.7));
+      callback(canvas.toDataURL("image/jpeg", 0.85));
     };
     img.src = e.target.result;
   };
@@ -229,7 +229,6 @@ function saveAndRender() {
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
 
-  // 背景画像の設定
   const body = document.getElementById("appBody");
   if (projectState.bgImage) {
     body.style.backgroundImage = `url(${projectState.bgImage})`;
@@ -248,29 +247,44 @@ function renderGrid() {
   const total = projectState.totalPages;
   const isRightBinding = projectState.binding === "right";
 
-  // 1. 表紙・裏表紙ペアの設定
+  // 見開きペアデータの生成
+  let pairsData = [];
+
+  // 1. 表紙・裏表紙ペア
   if (isRightBinding) {
-    // 右開き：左＝表紙(H1) / 右＝裏表紙(H4)
-    createPairContainer(grid, "表紙(H1)", "裏表紙(H4)", "H1", "H4", "表紙・裏表紙");
+    // 右開き：表紙(H1)が左、裏表紙(H4)が右
+    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
   } else {
-    // 左開き（標準）：左＝裏表紙(H4) / 右＝表紙(H1)
-    createPairContainer(grid, "裏表紙(H4)", "表紙(H1)", "H4", "H1", "表紙・裏表紙");
+    // 左開き：裏表紙(H4)が左、表紙(H1)が右
+    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
   }
 
-  // 2. 本文見開きペアの設定
+  // 2. 本文見開きペア
   const honbunCount = total - 2;
   for (let i = 1; i <= honbunCount; i += 2) {
     const pageA = String(i);
     const pageB = String(i + 1);
 
     if (isRightBinding) {
-      // 右開き：右＝奇数P(pageA) / 左＝偶数P(pageB) （右から左へ進行）
-      createPairContainer(grid, `${pageB} P`, `${pageA} P`, pageB, pageA, `${pageA} - ${pageB} P（見開き）`);
+      // 右開き：右側＝奇数P(pageA) / 左側＝偶数P(pageB)
+      pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P（見開き）` });
     } else {
-      // 左開き：左＝奇数P(pageA) / 右＝偶数P(pageB) （左から右へ進行）
-      createPairContainer(grid, `${pageA} P`, `${pageB} P`, pageA, pageB, `${pageA} - ${pageB} P（見開き）`);
+      // 左開き：左側＝奇数P(pageA) / 右側＝偶数P(pageB)
+      pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P（見開き）` });
     }
   }
+
+  // 🌟 右開きの時は全体のグリッド配置（見開きセットの順序）を右から左に流す（2枚目画像仕様）
+  if (isRightBinding) {
+    grid.style.direction = "rtl";
+  } else {
+    grid.style.direction = "ltr";
+  }
+
+  // ペアの描画
+  pairsData.forEach(pair => {
+    createPairContainer(grid, pair.labelL, pair.labelR, pair.pageL, pair.pageR, pair.title);
+  });
 
   setupDropZone(wakugaiGrid, "枠外");
   setupDropZone(chushiGrid, "中止");
@@ -291,6 +305,10 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
 
   const body = document.createElement("div");
   body.className = "pair-body";
+
+  // 右開き時の子要素（ltrに戻してテキスト・カードの反転を防ぐ）
+  body.style.direction = "ltr";
+  header.style.direction = "ltr";
 
   body.appendChild(createPageBox(pageValL, labelL));
   body.appendChild(createPageBox(pageValR, labelR));
@@ -338,7 +356,6 @@ function createCardElement(card) {
   return el;
 }
 
-// ドロップゾーン（カードのドラッグ＆ドロップ ＋ 画像直ドロップ自動カード生成）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
@@ -349,7 +366,6 @@ function setupDropZone(element, pageNum) {
     e.preventDefault();
     element.classList.remove("drag-over");
 
-    // PCからの直接画像ドロップ判定
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith("image/")) {
@@ -357,7 +373,7 @@ function setupDropZone(element, pageNum) {
           pushUndo();
           const newCard = {
             id: "card_" + Date.now(),
-            title: file.name.replace(/\.[^/.]+$/, ""), // ファイル名をタイトルに
+            title: file.name.replace(/\.[^/.]+$/, ""),
             page: pageNum,
             category: "画像",
             assignee: "",
@@ -371,7 +387,6 @@ function setupDropZone(element, pageNum) {
       }
     }
 
-    // 通常のカード移動判定
     const cardId = e.dataTransfer.getData("text/plain");
     const card = projectState.cards.find(c => c.id === cardId);
     if (card && card.page !== pageNum) {
