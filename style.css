@@ -27,6 +27,16 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .control-item { font-size: 13px; font-weight: bold; color: #0079bf; }
 .control-item select { padding: 5px 8px; font-size: 13px; border: 2px solid #0079bf; border-radius: 4px; background: #fff; color: #0079bf; cursor: pointer; }
 
+/* 🌐 Languageプルダウンを目立たなく右上配置 */
+.lang-control-item select {
+  font-size: 11px !important;
+  padding: 4px 6px !important;
+  border: 1px solid #a0aec0 !important;
+  color: #4a5568 !important;
+  background: #f7fafc !important;
+  border-radius: 4px;
+}
+
 .action-btn { border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: background 0.2s; font-size: 13px; }
 .action-btn.primary { background: #2ed573; color: white; }
 .action-btn.primary:hover { background: #26af5f; }
@@ -37,7 +47,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .main-layout { display: flex; flex-direction: column; gap: 20px; }
 .daiwari-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 
-.pair-container { display: flex; background: rgba(255, 255, 255, 0.95); border: 2px solid #0079bf; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; }
+.pair-container { display: flex; background: rgba(255, 255, 255, 0.95); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; }
 .pair-header { background: #f4f5f7; border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
 .pair-body { display: flex; min-height: 150px; position: relative; width: 100%; }
 
@@ -57,16 +67,17 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 🌟 見開き（Spread）配置の完璧な2P全幅表示 */
+/* 🌟 見開き（Spread）配置：pair-body 全体にまたがる絶対配置構造 */
 .layout-card.layout-spread {
-  position: absolute;
-  top: 24px;
+  position: absolute !important;
+  top: 6px;
   left: 6px;
-  width: calc(200% - 12px) !important;
-  z-index: 20;
-  border: 2px solid #0079bf;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-  background: #ffffff;
+  right: 6px;
+  width: calc(100% - 12px) !important;
+  z-index: 30 !important;
+  border: 2px solid #0079bf !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25) !important;
+  background: #ffffff !important;
 }
 .layout-card.layout-spread .card-thumb-img { max-height: 140px; }
 
