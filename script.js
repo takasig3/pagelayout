@@ -2,6 +2,7 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
+// 🌐 完全多言語辞書データ (7言語対応)
 const i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
@@ -15,7 +16,8 @@ const i18nDict = {
     inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信", conflictTitle: "🔀 移動先の配置方法を選択",
     conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろに1Pずらす",
     swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)", sideOpt: "⏸️ 並べる (同じページに横並び)",
-    spreadLabel: "（見開き）", coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙"
+    spreadLabel: "（見開き）", coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙",
+    badgeImage: "画像", badgePdf: "PDF", badgeUnset: "未設定", youOwner: "あなた (作成者)"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:", leftBinding: "Left-bound (Catalog/Brochure)", rightBinding: "Right-bound (Manga/Comic)",
@@ -29,7 +31,8 @@ const i18nDict = {
     inviteMsg: "Invitation Message", cancel: "Cancel", sendInvite: "Send Invite", conflictTitle: "🔀 Choose Placement Method",
     conflictMsg: "A card is already present at the destination. How would you like to place it?", shiftOpt: "➡️ Shift subsequent pages back by 1P",
     swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack (Same Page Vertical)", sideOpt: "⏸️ Side-by-Side (Same Page Horizontal)",
-    spreadLabel: " (Spread)", coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover"
+    spreadLabel: " (Spread)", coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover",
+    badgeImage: "Image", badgePdf: "PDF", badgeUnset: "Unset", youOwner: "You (Owner)"
   },
   fr: {
     undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Relie à gauche", rightBinding: "Relie à droite",
@@ -43,7 +46,8 @@ const i18nDict = {
     inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer", conflictTitle: "🔀 Choisir le placement",
     conflictMsg: "Une carte est déjà présente. Que voulez-vous faire ?", shiftOpt: "➡️ Décaler les pages de 1P",
     swapOpt: "🔄 Échanger les positions", stackOpt: "🥞 Empiler", sideOpt: "⏸️ Côte à côte",
-    spreadLabel: " (Double page)", coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture"
+    spreadLabel: " (Double page)", coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture",
+    badgeImage: "Image", badgePdf: "PDF", badgeUnset: "Non défini", youOwner: "Vous (Propriétaire)"
   },
   de: {
     undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
@@ -57,7 +61,8 @@ const i18nDict = {
     inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden", conflictTitle: "🔀 Platzierung wählen",
     conflictMsg: "Eine Karte ist bereits vorhanden. Wie möchten Sie vorgehen?", shiftOpt: "➡️ Folgeseiten um 1P verschieben",
     swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln", sideOpt: "⏸️ Nebeneinander",
-    spreadLabel: " (Doppelseite)", coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite"
+    spreadLabel: " (Doppelseite)", coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite",
+    badgeImage: "Bild", badgePdf: "PDF", badgeUnset: "Nicht festgelegt", youOwner: "Sie (Eigentümer)"
   },
   pt: {
     undo: "Desfazer", redo: "Refazer", binding: "Encadernação:", leftBinding: "À esquerda", rightBinding: "À direita",
@@ -71,7 +76,8 @@ const i18nDict = {
     inviteMsg: "Mensagem", cancel: "Cancelar", sendInvite: "Enviar", conflictTitle: "🔀 Escolha o Posicionamento",
     conflictMsg: "Já existe um cartão no destino. O que deseja fazer?", shiftOpt: "➡️ Mover páginas posteriores em 1P",
     swapOpt: "🔄 Trocar posições", stackOpt: "🥞 Empilhar", sideOpt: "⏸️ Lado a lado",
-    spreadLabel: " (Página Dupla)", coverLabel: "Capa", frontCover: "Capa", backCover: "Contracapa"
+    spreadLabel: " (Página Dupla)", coverLabel: "Capa", frontCover: "Capa", backCover: "Contracapa",
+    badgeImage: "Imagem", badgePdf: "PDF", badgeUnset: "Não definido", youOwner: "Você (Proprietário)"
   },
   "zh-TW": {
     undo: "復原", redo: "重做", binding: "裝訂方向:", leftBinding: "左翻 (目錄/手冊)", rightBinding: "右翻 (漫畫/同人誌)",
@@ -85,7 +91,8 @@ const i18nDict = {
     inviteMsg: "邀請訊息", cancel: "取消", sendInvite: "傳送邀請", conflictTitle: "🔀 選擇放置方式",
     conflictMsg: "目標頁面已有卡片，請選擇處理方式：", shiftOpt: "➡️ 後續頁面依序後移 1P",
     swapOpt: "🔄 對調卡片位置", stackOpt: "🥞 堆疊 (同一頁垂直)", sideOpt: "⏸️ 並排 (同一頁水平)",
-    spreadLabel: "（跨頁）", coverLabel: "封面・封底", frontCover: "封面(H1)", backCover: "封底(H4)"
+    spreadLabel: "（跨頁）", coverLabel: "封面・封底", frontCover: "封面(H1)", backCover: "封底(H4)",
+    badgeImage: "圖片", badgePdf: "PDF", badgeUnset: "未設定", youOwner: "您 (建立者)"
   },
   ko: {
     undo: "실행취소", redo: "다시실행", binding: "제본방향:", leftBinding: "좌측제본 (카탈로그)", rightBinding: "우측제본 (만화/동인지)",
@@ -99,7 +106,8 @@ const i18nDict = {
     inviteMsg: "초대 메시지", cancel: "취소", sendInvite: "발송", conflictTitle: "🔀 이동 위치 배치 방법 선택",
     conflictMsg: "이동 위치에 이미 카드가 존재합니다. 어떻게 배치하시겠습니까?", shiftOpt: "➡️ 이후 페이지를 뒤로 1P씩 밀기",
     swapOpt: "🔄 카드 위치 서로 바꾸기", stackOpt: "포개기 (같은 페이지 세로)", sideOpt: "나란히 (같은 페이지 가로)",
-    spreadLabel: " (펼침면)", coverLabel: "표지・뒷표지", frontCover: "표지(H1)", backCover: "뒷표지(H4)"
+    spreadLabel: " (펼침면)", coverLabel: "표지・뒷표지", frontCover: "표지(H1)", backCover: "뒷표지(H4)",
+    badgeImage: "이미지", badgePdf: "PDF", badgeUnset: "미설정", youOwner: "나 (소유자)"
   }
 };
 
@@ -184,6 +192,22 @@ function initEvents() {
       allProjectsStore.currentProjectId = val;
       projectState = allProjectsStore.projects.find(p => p.id === val) || allProjectsStore.projects[0];
       saveAndRender();
+    }
+  });
+
+  // 🗑️ プロジェクト削除機能
+  document.getElementById("deleteProjectBtn").addEventListener("click", () => {
+    if (allProjectsStore.projects.length <= 1) {
+      alert("プロジェクトは最低1つ必要です。削除できません。");
+      return;
+    }
+
+    if (confirm(`プロジェクト「${projectState.title}」を削除しますか？\n（復元はできません）`)) {
+      allProjectsStore.projects = allProjectsStore.projects.filter(p => p.id !== projectState.id);
+      allProjectsStore.currentProjectId = allProjectsStore.projects[0].id;
+      projectState = allProjectsStore.projects[0];
+      saveAndRender();
+      renderProjectDropdown();
     }
   });
 
@@ -294,6 +318,33 @@ function initEvents() {
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
+  
+  document.getElementById("prevPageBtn").addEventListener("click", () => {
+    const isRightBinding = projectState.binding === "right";
+    navigatePageSequence(isRightBinding ? 1 : -1);
+  });
+  document.getElementById("nextPageBtn").addEventListener("click", () => {
+    const isRightBinding = projectState.binding === "right";
+    navigatePageSequence(isRightBinding ? -1 : 1);
+  });
+
+  document.getElementById("addLinkBtn").addEventListener("click", () => {
+    const nameInput = document.getElementById("linkNameInput");
+    const urlInput = document.getElementById("linkUrlInput");
+
+    const name = nameInput.value.trim();
+    const url = urlInput.value.trim();
+
+    if (!url) {
+      alert("URLを入力してください。");
+      return;
+    }
+
+    tempLinksList.push({ name: name || url, url: url });
+    nameInput.value = "";
+    urlInput.value = "";
+    renderLinksList();
+  });
 
   const sendChatBtn = document.getElementById("sendChatBtn");
   const chatMsgInput = document.getElementById("chatMsgInput");
@@ -321,7 +372,33 @@ function initEvents() {
   document.getElementById("conflictStackBtn").addEventListener("click", () => executeConflictAction("stack"));
   document.getElementById("conflictSideBtn").addEventListener("click", () => executeConflictAction("side"));
 
-  // サムネイル選択
+  document.getElementById("editStatus").addEventListener("change", (e) => {
+    if (e.target.value === "__add_new__") {
+      const newStatus = prompt("新しいステータス名を入力してください (例: 最終校正, 印刷中):");
+      if (newStatus && newStatus.trim() !== "") {
+        const cleanStatus = newStatus.trim();
+        if (!projectState.customStatuses.includes(cleanStatus)) {
+          projectState.customStatuses.push(cleanStatus);
+        }
+        populateStatusOptions(cleanStatus);
+      } else {
+        e.target.value = currentEditingCard ? currentEditingCard.status || "未設定" : "未設定";
+      }
+    }
+  });
+
+  const memoTextarea = document.getElementById("editMemo");
+  memoTextarea.addEventListener("dragover", (e) => e.preventDefault());
+  memoTextarea.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      Array.from(e.dataTransfer.files).forEach(file => {
+        tempFilesList.push(file.name);
+      });
+      renderAttachmentsList();
+    }
+  });
+
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
 
@@ -381,28 +458,28 @@ function renderChatThread() {
   }
 }
 
-// 🌟 容量オーバーで画像保存エラーになるのを防ぐ、超軽量 Base64 圧縮処理
+// 🌟 画像およびPDFファイルを高画質かつ軽量Base64に100%変換するロジック
 function processFileToImage(file, callback) {
   if (!file) {
     callback("");
     return;
   }
 
-  if (file.type === "application/pdf") {
+  if (file.type === "application/pdf" && window.pdfjsLib) {
     try {
       const fileReader = new FileReader();
       fileReader.onload = function() {
         const typedarray = new Uint8Array(this.result);
         pdfjsLib.getDocument(typedarray).promise.then(pdf => {
           pdf.getPage(1).then(page => {
-            const viewport = page.getViewport({ scale: 1.0 });
+            const viewport = page.getViewport({ scale: 1.2 });
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('2d');
             canvas.height = viewport.height;
             canvas.width = viewport.width;
 
             page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
-              callback(canvas.toDataURL("image/jpeg", 0.7));
+              callback(canvas.toDataURL("image/jpeg", 0.8));
             }).catch(() => callback(""));
           }).catch(() => callback(""));
         }).catch(() => callback(""));
@@ -412,13 +489,13 @@ function processFileToImage(file, callback) {
       console.error(err);
       callback("");
     }
-  } else if (file.type.startsWith("image/")) {
+  } else {
     const reader = new FileReader();
     reader.onload = function(e) {
       const img = new Image();
       img.onload = function() {
         const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 600;
+        const MAX_WIDTH = 800;
         let width = img.width;
         let height = img.height;
 
@@ -431,14 +508,12 @@ function processFileToImage(file, callback) {
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
-        callback(canvas.toDataURL("image/jpeg", 0.75));
+        callback(canvas.toDataURL("image/jpeg", 0.8));
       };
       img.onerror = () => callback(e.target.result);
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
-  } else {
-    callback("");
   }
 }
 
@@ -450,8 +525,8 @@ function updateModalThumbPreview(base64) {
     container.innerHTML = `<img src="${base64}" alt="サムネイル">`;
     removeBtn.style.display = "inline-block";
   } else {
-    container.innerHTML = `<span class="thumb-placeholder">画像をドラッグ＆ドロップ<br>またはクリックして選択</span>`;
-    removeBtn.style.display = "none";
+    container.innerHTML = `<span class="thumb-placeholder" data-i18n="dropPlaceholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>`;
+    applyLanguage(currentLang);
   }
 }
 
@@ -483,9 +558,10 @@ function openModal(card) {
   populateStatusOptions(card.status || "未設定");
   renderChatThread();
 
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
   const pageBadge = document.getElementById("modalPageBadge");
   if (pageBadge) {
-    pageBadge.innerText = card.page === "H1" ? "表紙(H1)" : card.page === "H4" ? "裏表紙(H4)" : `${card.page} P`;
+    pageBadge.innerText = card.page === "H1" ? `${dict.frontCover || "表紙"}(H1)` : card.page === "H4" ? `${dict.backCover || "裏表紙"}(H4)` : `${card.page} P`;
   }
 
   updateModalThumbPreview(tempThumbnailBase64);
@@ -594,17 +670,21 @@ function loadFromLocalStorage() {
 function saveAndRender() {
   saveToLocalStorage();
   renderGrid();
+  applyLanguage(currentLang);
 }
 
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
 
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
+
   const memberList = document.getElementById("memberList");
   memberList.innerHTML = "";
-  projectState.collaborators.forEach((mem) => {
+  projectState.collaborators.forEach((mem, idx) => {
     const tag = document.createElement("span");
     tag.className = "member-tag";
-    tag.innerText = `👤 ${mem.name}`;
+    const nameText = idx === 0 ? (dict.youOwner || "あなた (作成者)") : mem.name;
+    tag.innerText = `👤 ${nameText}`;
     memberList.appendChild(tag);
   });
 
@@ -623,22 +703,22 @@ function renderGrid() {
   const honbunCount = total - 2;
 
   if (isRightBinding) {
-    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: `${dict.frontCover || "表紙"}(H1)`, labelR: `${dict.backCover || "裏表紙"}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel || "表紙・裏表紙" });
 
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
       const pageB = String(i + 1);
-      pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P（見開き）` });
+      pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P${dict.spreadLabel || "（見開き）"}` });
     }
 
     grid.style.direction = "rtl";
 
   } else {
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: `${dict.backCover || "裏表紙"}(H4)`, labelR: `${dict.frontCover || "表紙"}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel || "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
       const pageB = String(i + 1);
-      pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P（見開き）` });
+      pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P${dict.spreadLabel || "（見開き）"}` });
     }
     grid.style.direction = "ltr";
   }
@@ -692,7 +772,9 @@ function createPageBox(pageNum, labelText) {
   return box;
 }
 
+// 🌐 カード描画時の言語別バッジ変換
 function createCardElement(card) {
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
   const el = document.createElement("div");
   el.className = "layout-card";
   if (card.layoutType === "spread") el.classList.add("layout-spread");
@@ -705,13 +787,20 @@ function createCardElement(card) {
   const checkboxHtml = `<input type="checkbox" class="card-checkbox" ${isChecked ? "checked" : ""}>`;
 
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
+
+  // カテゴリ多言語変換
+  let catText = card.category || "未設定";
+  if (catText === "画像") catText = dict.badgeImage || "画像";
+  else if (catText === "PDF" || catText === "ファイル") catText = dict.badgePdf || "PDF";
+  else if (catText === "未設定") catText = dict.badgeUnset || "未設定";
+
   let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status">${card.status}</span>` : "";
 
   el.innerHTML = `
     ${checkboxHtml}
     ${imgHtml}
     <div class="card-badges-row">
-      <span class="card-badge">${card.category || "未設定"}</span>
+      <span class="card-badge">${catText}</span>
       ${statusHtml}
     </div>
     <div class="card-title">${card.title}</div>
@@ -745,7 +834,7 @@ function createCardElement(card) {
   return el;
 }
 
-// 🌟 ドロップ＆サムネイル生成の100%安全保証ロジック
+// 🌟 ファイルドロップ時に即座にサムネイル生成を行う修復ロジック
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -768,7 +857,7 @@ function setupDropZone(element, pageNum) {
     e.stopPropagation();
     element.classList.remove("drag-over");
 
-    // 1. PCからのファイル直接ドロップ
+    // PCからのファイル直接ドロップ
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       pushUndo();
@@ -777,7 +866,7 @@ function setupDropZone(element, pageNum) {
         id: "card_" + Date.now(),
         title: file.name.replace(/\.[^/.]+$/, ""),
         page: pageNum,
-        category: file.type.startsWith("image/") ? "画像" : "ファイル",
+        category: file.type.startsWith("image/") ? "画像" : "PDF",
         status: "未設定",
         layoutType: "normal",
         assignee: "",
@@ -790,20 +879,17 @@ function setupDropZone(element, pageNum) {
 
       projectState.cards.push(newCard);
 
-      // 即時描画
-      saveAndRender();
-
-      // 非同期で画像を圧縮生成し、完了後サムネイルを流し込む
-      readFileAsImage(file, (base64) => {
+      // サムネイル変換（高速実行）
+      processFileToImage(file, (base64) => {
         if (base64) {
           newCard.thumbnail = base64;
-          saveAndRender();
         }
+        saveAndRender();
       });
       return;
     }
 
-    // 2. 画面内カードのドラッグ移動
+    // 画面内カードのドラッグ移動
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
     try {
