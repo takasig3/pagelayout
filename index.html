@@ -3,35 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PageLayout - 台割ツール</title>
+  <title>PageLayout - 台割・ページレイアウトツール</title>
+  <!-- PDF変換ライブラリ (pdf.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- PDF/画像エクスポートライブラリ (html2canvas & jspdf) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body id="appBody">
   <!-- ヘッダーエリア -->
   <header class="header-area">
     <div class="title-zone">
+      <!-- 📂 プロジェクト切り替え ＆ タイトル編集 -->
       <div class="project-selector-wrapper">
-        <select id="projectSelect" class="project-dropdown"></select>
-        <div class="project-title-wrapper" id="projectTitleWrapper">
+        <select id="projectSelect" class="project-dropdown" title="プロジェクト切替"></select>
+        <div class="project-title-wrapper" id="projectTitleWrapper" title="クリックしてプロジェクト名を変更">
           <h1 id="projectTitle">📖 PageLayout</h1>
           <span class="edit-icon">✏️</span>
         </div>
       </div>
-      <button id="undoBtn" class="history-btn undo-btn">↩️ 戻る (<span id="undoCount">0</span>)</button>
-      <button id="redoBtn" class="history-btn redo-btn">↪️ 進む (<span id="redoCount">0</span>)</button>
+      <button id="undoBtn" class="history-btn undo-btn">↩️ <span data-i18n="undo">戻る</span> (<span id="undoCount">0</span>)</button>
+      <button id="redoBtn" class="history-btn redo-btn">↪️ <span data-i18n="redo">進む</span> (<span id="redoCount">0</span>)</button>
     </div>
     
     <div class="controls-zone">
       <div class="control-item">
-        <label for="bindingSelect">綴じ方向:</label>
+        <label for="bindingSelect" data-i18n="binding">綴じ方向:</label>
         <select id="bindingSelect">
-          <option value="left" selected>左開き (カタログ・パンフ)</option>
-          <option value="right">右開き (マンガ・同人誌)</option>
+          <option value="left" selected data-i18n="leftBinding">左開き (カタログ・パンフ)</option>
+          <option value="right" data-i18n="rightBinding">右開き (マンガ・同人誌)</option>
         </select>
       </div>
 
       <div class="control-item">
-        <label for="pageSelect">総ページ数:</label>
+        <label for="pageSelect" data-i18n="totalPages">総ページ数:</label>
         <select id="pageSelect">
           <option value="16">16 P</option>
           <option value="20">20 P</option>
@@ -44,9 +50,27 @@
         </select>
       </div>
 
-      <button id="bgChangeBtn" class="action-btn secondary">🖼️ 背景変更</button>
+      <!-- 出力ボタン -->
+      <button id="exportPdfBtn" class="action-btn secondary">📄 <span data-i18n="exportPdf">PDF出力</span></button>
+      <button id="exportJpgBtn" class="action-btn secondary">🖼️ <span data-i18n="exportJpg">JPG出力</span></button>
+      
+      <button id="shareBtn" class="action-btn secondary" data-i18n="invite">✉️ メンバー招待</button>
+      <button id="bgChangeBtn" class="action-btn secondary" data-i18n="bgChange">🖼️ 背景変更</button>
       <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
-      <button id="addCardBtn" class="action-btn primary">+ 新規カード追加</button>
+      <button id="addCardBtn" class="action-btn primary" data-i18n="addCard">+ 新規カード追加</button>
+
+      <!-- 🌐 多言語切り替え（画面右上端） -->
+      <div class="control-item lang-control-item">
+        <select id="langSelect">
+          <option value="ja" selected>🌐 日本語</option>
+          <option value="en">🌐 English</option>
+          <option value="fr">🌐 Français</option>
+          <option value="de">🌐 Deutsch</option>
+          <option value="pt">🌐 Português</option>
+          <option value="zh-TW">🌐 繁體中文</option>
+          <option value="ko">🌐 한국어</option>
+        </select>
+      </div>
     </div>
   </header>
 
@@ -55,120 +79,160 @@
     <div class="daiwari-grid" id="daiwariGrid"></div>
 
     <section class="extra-section">
+      <!-- 👥 共同編集メンバー管理 -->
       <div class="collaborator-box">
-        <h3 class="extra-area-title">👥 共同編集メンバー</h3>
+        <h3 class="extra-area-title" data-i18n="collaborators">👥 共同編集メンバー</h3>
         <div class="member-list" id="memberList"></div>
       </div>
 
       <div>
-        <h3 class="extra-area-title">📦 枠外・未配置カード置き場</h3>
+        <h3 class="extra-area-title" data-i18n="wakugai">📦 枠外・未配置カード置き場</h3>
         <div class="extra-grid" id="wakugaiGrid" data-page="枠外"></div>
       </div>
       <div>
-        <h3 class="extra-area-title">🛑 中止コース / 未使用</h3>
+        <h3 class="extra-area-title" data-i18n="chushi">🛑 中止コース / 未使用</h3>
         <div class="extra-grid chushi-grid" id="chushiGrid" data-page="中止"></div>
       </div>
     </section>
   </main>
 
-  <!-- カード詳細編集モーダル -->
+  <!-- ✏️ 超大型・全画面級カード詳細編集モーダル -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-content modal-maximized">
       <div class="modal-header">
         <div class="modal-title-zone">
-          <h3>カードの詳細編集</h3>
+          <h3 data-i18n="editModalTitle">カードの詳細編集</h3>
           <span id="modalPageBadge" class="modal-page-badge">1 P</span>
         </div>
         <button class="modal-close" id="modalCloseBtn">&times;</button>
       </div>
       <div class="modal-body-split">
+        <!-- 左カラム：超巨大プレビュー画像 & ページ送りボタン -->
         <div class="modal-left-col">
           <div class="preview-nav-wrapper">
-            <button id="prevPageBtn" class="nav-arrow-btn left-arrow">◀</button>
+            <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のページへ">◀</button>
             <div class="thumbnail-dropzone" id="thumbDropzone">
               <div id="thumbPreviewContainer" class="thumb-preview-box">
-                <span class="thumb-placeholder">画像をドラッグ＆ドロップ<br>またはクリックして選択</span>
+                <span class="thumb-placeholder" data-i18n="dropPlaceholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>
               </div>
               <input type="file" id="thumbFileInput" accept="image/*,application/pdf" style="display: none;">
             </div>
-            <button id="nextPageBtn" class="nav-arrow-btn right-arrow">▶</button>
+            <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のページへ">▶</button>
           </div>
-          <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;">画像を削除</button>
+          <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;" data-i18n="deleteImage">画像を削除</button>
         </div>
 
+        <!-- 右カラム：各種編集フォーム -->
         <div class="modal-right-col">
           <input type="hidden" id="editCardId">
 
           <div class="form-group">
-            <label for="editTitle">タイトル・コース名</label>
-            <input type="text" id="editTitle" placeholder="例: 表紙イラスト">
+            <label for="editTitle" data-i18n="cardTitle">タイトル・コース名</label>
+            <input type="text" id="editTitle" placeholder="例: 表紙イラスト、P3本文">
           </div>
 
           <div class="form-row">
             <div class="form-group flex-1">
-              <label for="editCategory">カテゴリ / エリア</label>
-              <input type="text" id="editCategory" placeholder="例: カラー">
+              <label for="editCategory" data-i18n="category">カテゴリ / エリア</label>
+              <input type="text" id="editCategory" placeholder="例: カラー、漫画">
             </div>
             <div class="form-group flex-1">
-              <label for="editStatus">ステータス</label>
+              <label for="editStatus" data-i18n="status">ステータス (進行状況)</label>
               <select id="editStatus"></select>
             </div>
           </div>
 
           <div class="form-row">
             <div class="form-group flex-1">
-              <label for="editLayoutType">配置スタイル</label>
+              <label for="editLayoutType" data-i18n="layoutStyle">配置スタイル (重ね/並べ/見開き)</label>
               <select id="editLayoutType">
-                <option value="normal">通常 (1P 全幅)</option>
-                <option value="spread">見開き (2Pにまたがる)</option>
-                <option value="stack">重ねる (縦積み)</option>
-                <option value="side">並べる (横並び)</option>
+                <option value="normal" data-i18n="styleNormal">通常 (1P 全幅)</option>
+                <option value="spread" data-i18n="styleSpread">見開き (2Pにまたがる)</option>
+                <option value="stack" data-i18n="styleStack">重ねる (縦積み 1段/2段)</option>
+                <option value="side" data-i18n="styleSide">並べる (横並び a/b)</option>
               </select>
             </div>
             <div class="form-group flex-1">
-              <label for="editAssignee">担当者</label>
-              <input type="text" id="editAssignee" placeholder="担当者名">
+              <label for="editAssignee" data-i18n="assignee">担当者</label>
+              <input type="text" id="editAssignee" placeholder="例: 担当者名">
             </div>
           </div>
 
+          <!-- 🔗 関連リンク設定エリア -->
           <div class="form-group">
-            <label for="editMemo">詳細メモ・指示事項</label>
-            <textarea id="editMemo" rows="3" placeholder="メモを入力..."></textarea>
+            <label data-i18n="links">🔗 関連Webリンク・データフォルダ</label>
+            <div class="link-input-row">
+              <input type="text" id="linkNameInput" placeholder="リンク名 (例: Googleドライブ)">
+              <input type="url" id="linkUrlInput" placeholder="URL (https://...)">
+              <button type="button" id="addLinkBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;" data-i18n="addLink">+ 追加</button>
+            </div>
+            <div id="linksListContainer" class="links-list-container"></div>
           </div>
 
+          <div class="form-group">
+            <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※資料ファイルをここに直接ドロップで添付可能）</label>
+            <textarea id="editMemo" rows="3" placeholder="注意事項や文字校正などのメモ..."></textarea>
+            <div id="fileAttachmentsList" class="file-attachments-list"></div>
+          </div>
+
+          <!-- 💬 チャット・コメントエリア -->
           <div class="form-group chat-section">
-            <label>💬 チャット・コメント</label>
+            <label>💬 チャット・コメントスレッド</label>
             <div class="chat-thread-box" id="chatThreadBox"></div>
             <div class="chat-input-row">
-              <input type="text" id="chatUserInput" placeholder="名前" style="width: 80px;">
-              <input type="text" id="chatMsgInput" placeholder="コメントを入力..." style="flex: 1;">
-              <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 12px; font-size: 12px;">送信</button>
+              <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
+              <input type="text" id="chatMsgInput" placeholder="コメントを入力... (Enterで送信)" style="flex: 1;">
+              <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;">送信</button>
             </div>
           </div>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn-danger" id="deleteCardBtn">カード削除</button>
-        <button class="btn-primary" id="saveCardBtn">保存する</button>
+        <button class="btn-danger" id="deleteCardBtn" data-i18n="deleteCard">カード削除</button>
+        <button class="btn-primary" id="saveCardBtn" data-i18n="save">保存する</button>
       </div>
     </div>
   </div>
 
-  <!-- 衝突モーダル -->
+  <!-- ✉️ メンバー招待モーダル -->
+  <div class="modal-backdrop" id="inviteModal">
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h3 data-i18n="inviteTitle">✉️ 共同編集メンバー招待</h3>
+        <button class="modal-close" id="inviteModalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-padding">
+        <div class="form-group">
+          <label for="inviteEmail" data-i18n="inviteEmail">招待するメンバーのメールアドレス</label>
+          <input type="email" id="inviteEmail" placeholder="example@company.com">
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label for="inviteMessage" data-i18n="inviteMsg">挨拶文・招待メッセージ</label>
+          <textarea id="inviteMessage" rows="4" placeholder="台割の共同編集をお願いします！"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="inviteCancelBtn" data-i18n="cancel">キャンセル</button>
+        <button class="btn-primary" id="sendInviteBtn" data-i18n="sendInvite">招待メール送信</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔀 カード移動衝突モーダル -->
   <div class="modal-backdrop" id="conflictModal">
     <div class="modal-content modal-small">
       <div class="modal-header">
-        <h3>🔀 配置方法の選択</h3>
+        <h3 data-i18n="conflictTitle">🔀 移動先の配置方法を選択</h3>
         <button class="modal-close" id="conflictModalCloseBtn">&times;</button>
       </div>
       <div class="modal-body-padding">
-        <p style="font-size:13px; color:#42526e; margin-bottom:12px;">移動先にカードが存在します。</p>
+        <p style="font-size:13px; color:#42526e; margin-bottom:12px;" data-i18n="conflictMsg">移動先には既にカードが配置されています。どのように配置しますか？</p>
         <div class="conflict-options">
-          <button class="conflict-btn" id="conflictShiftBtn">➡️ 1P後ろにずらす</button>
-          <button class="conflict-btn" id="conflictSwapBtn">🔄 カード位置を入れ替える</button>
-          <button class="conflict-btn" id="conflictStackBtn">🥞 重ねる (縦積み)</button>
-          <button class="conflict-btn" id="conflictSideBtn">⏸️ 並べる (横並び)</button>
+          <button class="conflict-btn" id="conflictShiftBtn" data-i18n="shiftOpt">➡️ 以降の各ページを後ろに1Pずらす</button>
+          <button class="conflict-btn" id="conflictSwapBtn" data-i18n="swapOpt">🔄 カードの位置を入れ替える</button>
+          <button class="conflict-btn" id="conflictStackBtn" data-i18n="stackOpt">🥞 重ねる (同じページに縦積み)</button>
+          <button class="conflict-btn" id="conflictSideBtn" data-i18n="sideOpt">⏸️ 並べる (同じページに横並び)</button>
         </div>
       </div>
     </div>
