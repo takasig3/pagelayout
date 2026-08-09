@@ -195,7 +195,6 @@ function initEvents() {
     }
   });
 
-  // 🗑️ プロジェクト削除機能
   document.getElementById("deleteProjectBtn").addEventListener("click", () => {
     if (allProjectsStore.projects.length <= 1) {
       alert("プロジェクトは最低1つ必要です。削除できません。");
@@ -458,63 +457,71 @@ function renderChatThread() {
   }
 }
 
-// 🌟 画像およびPDFファイルを高画質かつ軽量Base64に100%変換するロジック
+// 🌟 サムネイル画像・PDF変換完全修復関数
 function processFileToImage(file, callback) {
   if (!file) {
     callback("");
     return;
   }
 
-  if (file.type === "application/pdf" && window.pdfjsLib) {
-    try {
-      const fileReader = new FileReader();
-      fileReader.onload = function() {
-        const typedarray = new Uint8Array(this.result);
-        pdfjsLib.getDocument(typedarray).promise.then(pdf => {
-          pdf.getPage(1).then(page => {
-            const viewport = page.getViewport({ scale: 1.2 });
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d');
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
+  // 1. PDF ファイル処理
+  if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
+    if (window.pdfjsLib) {
+      try {
+        const fileReader = new FileReader();
+        fileReader.onload = function() {
+          const typedarray = new Uint8Array(this.result);
+          pdfjsLib.getDocument(typedarray).promise.then(pdf => {
+            pdf.getPage(1).then(page => {
+              const viewport = page.getViewport({ scale: 1.0 });
+              const canvas = document.createElement('canvas');
+              const context = canvas.getContext('2d');
+              canvas.height = viewport.height;
+              canvas.width = viewport.width;
 
-            page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
-              callback(canvas.toDataURL("image/jpeg", 0.8));
+              page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
+                callback(canvas.toDataURL("image/jpeg", 0.75));
+              }).catch(() => callback(""));
             }).catch(() => callback(""));
           }).catch(() => callback(""));
-        }).catch(() => callback(""));
-      };
-      fileReader.readAsArrayBuffer(file);
-    } catch(err) {
-      console.error(err);
-      callback("");
+        };
+        fileReader.readAsArrayBuffer(file);
+        return;
+      } catch(e) {
+        console.error("PDF.js render error:", e);
+      }
     }
-  } else {
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement("canvas");
-        const MAX_WIDTH = 800;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > MAX_WIDTH) {
-          height *= MAX_WIDTH / width;
-          width = MAX_WIDTH;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-        callback(canvas.toDataURL("image/jpeg", 0.8));
-      };
-      img.onerror = () => callback(e.target.result);
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+    callback("");
+    return;
   }
+
+  // 2. 画像（JPG/PNG/WebP）処理
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      const MAX_WIDTH = 600;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > MAX_WIDTH) {
+        height *= MAX_WIDTH / width;
+        width = MAX_WIDTH;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      callback(canvas.toDataURL("image/jpeg", 0.75));
+    };
+    img.onerror = function() {
+      callback(e.target.result);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function updateModalThumbPreview(base64) {
@@ -670,7 +677,6 @@ function loadFromLocalStorage() {
 function saveAndRender() {
   saveToLocalStorage();
   renderGrid();
-  applyLanguage(currentLang);
 }
 
 function renderGrid() {
@@ -834,7 +840,7 @@ function createCardElement(card) {
   return el;
 }
 
-// 🌟 ファイルドロップ時に即座にサムネイル生成を行う修復ロジック
+// 🌟 ファイルドロップ時にサムネイル画像を作成する完全修復ロジック
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -862,11 +868,13 @@ function setupDropZone(element, pageNum) {
       const file = e.dataTransfer.files[0];
       pushUndo();
 
+      const isPdf = file.type === "application/pdf" || file.name.endsWith(".pdf");
+
       const newCard = {
         id: "card_" + Date.now(),
         title: file.name.replace(/\.[^/.]+$/, ""),
         page: pageNum,
-        category: file.type.startsWith("image/") ? "画像" : "PDF",
+        category: isPdf ? "PDF" : "画像",
         status: "未設定",
         layoutType: "normal",
         assignee: "",
@@ -879,13 +887,15 @@ function setupDropZone(element, pageNum) {
 
       projectState.cards.push(newCard);
 
-      // サムネイル変換（高速実行）
+      // サムネイル画像の処理とリアルタイム反映
       processFileToImage(file, (base64) => {
         if (base64) {
           newCard.thumbnail = base64;
         }
         saveAndRender();
       });
+      
+      saveAndRender();
       return;
     }
 
