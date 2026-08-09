@@ -105,21 +105,27 @@ const i18nDict = {
 
 let currentLang = "ja";
 
-let projectState = {
-  title: "📖 【極】台割り配置図",
-  totalPages: 24,
-  binding: "left",
-  bgImage: "",
-  collaborators: [
-    { email: "owner@company.com", name: "あなた (作成者)" }
-  ],
-  customStatuses: ["未設定", "初校", "再校", "三校", "四校", "五校", "校了", "責了", "ネーム", "ラフ", "線画", "素材待ち", "確認中"],
-  cards: [
-    { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [] },
-    { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "初校", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [] },
-    { id: "c3", title: "メインコース 1", page: "2", category: "東海", status: "素材待ち", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [] }
+// 📂 複数プロジェクトデータストア構造
+let allProjectsStore = {
+  currentProjectId: "proj_default",
+  projects: [
+    {
+      id: "proj_default",
+      title: "📖 ページテスト",
+      totalPages: 28,
+      binding: "left",
+      bgImage: "",
+      collaborators: [{ email: "owner@company.com", name: "あなた (作成者)" }],
+      customStatuses: ["未設定", "初校", "再校", "三校", "四校", "五校", "校了", "責了", "ネーム", "ラフ", "線画", "素材待ち", "確認中"],
+      cards: [
+        { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] },
+        { id: "c2", title: "目次・まえがき", page: "1", category: "記事", status: "初校", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] }
+      ]
+    }
   ]
 };
+
+let projectState = allProjectsStore.projects[0];
 
 let undoStack = [];
 let redoStack = [];
@@ -127,12 +133,14 @@ let currentEditingCard = null;
 let tempThumbnailBase64 = "";
 let tempFilesList = [];
 let tempLinksList = [];
+let tempChatsList = [];
 let selectedCardIds = new Set();
 let pendingDropAction = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   loadFromLocalStorage();
   initEvents();
+  renderProjectDropdown();
   renderGrid();
   applyLanguage(currentLang);
 });
@@ -147,9 +155,41 @@ function applyLanguage(lang) {
 }
 
 function initEvents() {
+  // 🌐 言語切り替え
   document.getElementById("langSelect").addEventListener("change", (e) => {
     applyLanguage(e.target.value);
     renderGrid();
+  });
+
+  // 📂 プロジェクト切り替えプルダウン
+  document.getElementById("projectSelect").addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (val === "__add_new_project__") {
+      const pTitle = prompt("新しいプロジェクト名を入力してください:", "新冊子企画");
+      if (pTitle && pTitle.trim() !== "") {
+        const newProj = {
+          id: "proj_" + Date.now(),
+          title: pTitle.trim(),
+          totalPages: 24,
+          binding: "left",
+          bgImage: "",
+          collaborators: [{ email: "owner@company.com", name: "あなた (作成者)" }],
+          customStatuses: ["未設定", "初校", "再校", "三校", "四校", "五校", "校了", "責了", "ネーム", "ラフ", "線画", "素材待ち", "確認中"],
+          cards: []
+        };
+        allProjectsStore.projects.push(newProj);
+        allProjectsStore.currentProjectId = newProj.id;
+        projectState = newProj;
+        saveAndRender();
+        renderProjectDropdown();
+      } else {
+        e.target.value = allProjectsStore.currentProjectId;
+      }
+    } else {
+      allProjectsStore.currentProjectId = val;
+      projectState = allProjectsStore.projects.find(p => p.id === val) || allProjectsStore.projects[0];
+      saveAndRender();
+    }
   });
 
   document.getElementById("exportPdfBtn").addEventListener("click", () => exportToFormat("pdf"));
@@ -161,6 +201,7 @@ function initEvents() {
       pushUndo();
       projectState.title = newTitle.trim();
       saveAndRender();
+      renderProjectDropdown();
     }
   });
 
@@ -220,7 +261,8 @@ function initEvents() {
         memo: "",
         thumbnail: "",
         files: [],
-        links: []
+        links: [],
+        chats: []
       };
       projectState.cards.push(newCard);
       saveAndRender();
@@ -285,6 +327,31 @@ function initEvents() {
     renderLinksList();
   });
 
+  // 💬 チャットコメント送信イベント
+  const sendChatBtn = document.getElementById("sendChatBtn");
+  const chatMsgInput = document.getElementById("chatMsgInput");
+
+  const postChatMessage = () => {
+    const user = document.getElementById("chatUserInput").value.trim() || "担当者";
+    const msg = chatMsgInput.value.trim();
+    if (!msg) return;
+
+    const now = new Date();
+    const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    tempChatsList.push({ user: user, msg: msg, time: timeStr });
+    chatMsgInput.value = "";
+    renderChatThread();
+  };
+
+  sendChatBtn.addEventListener("click", postChatMessage);
+  chatMsgInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      postChatMessage();
+    }
+  });
+
   const conflictModal = document.getElementById("conflictModal");
   document.getElementById("conflictModalCloseBtn").addEventListener("click", () => conflictModal.classList.remove("active"));
 
@@ -344,6 +411,46 @@ function initEvents() {
     tempThumbnailBase64 = "";
     updateModalThumbPreview("");
   });
+}
+
+function renderProjectDropdown() {
+  const select = document.getElementById("projectSelect");
+  select.innerHTML = "";
+
+  allProjectsStore.projects.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.innerText = p.title || "無題のプロジェクト";
+    if (p.id === allProjectsStore.currentProjectId) opt.selected = true;
+    select.appendChild(opt);
+  });
+
+  const addOpt = document.createElement("option");
+  addOpt.value = "__add_new_project__";
+  addOpt.innerText = "+ 新規プロジェクト作成...";
+  select.appendChild(addOpt);
+}
+
+function renderChatThread() {
+  const box = document.getElementById("chatThreadBox");
+  box.innerHTML = "";
+  if (tempChatsList.length > 0) {
+    tempChatsList.forEach(c => {
+      const item = document.createElement("div");
+      item.className = "chat-message-item";
+      item.innerHTML = `
+        <div class="chat-msg-header">
+          <span>👤 ${c.user}</span>
+          <span class="chat-msg-time">${c.time}</span>
+        </div>
+        <div>${c.msg}</div>
+      `;
+      box.appendChild(item);
+    });
+    box.scrollTop = box.scrollHeight;
+  } else {
+    box.innerHTML = `<span style="font-size:11px; color:#a0aec0; text-align:center;">コメントはまだありません</span>`;
+  }
 }
 
 function exportToFormat(format) {
@@ -510,6 +617,7 @@ function openModal(card) {
   tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? [...card.files] : [];
   tempLinksList = card.links ? [...card.links] : [];
+  tempChatsList = card.chats ? [...card.chats] : [];
 
   document.getElementById("editCardId").value = card.id;
   document.getElementById("editTitle").value = card.title || "";
@@ -521,6 +629,7 @@ function openModal(card) {
   populateStatusOptions(card.status || "未設定");
   renderAttachmentsList();
   renderLinksList();
+  renderChatThread();
 
   const dict = i18nDict[currentLang] || i18nDict["ja"];
   const pageBadge = document.getElementById("modalPageBadge");
@@ -563,7 +672,8 @@ function navigatePageSequence(direction) {
       memo: "",
       thumbnail: "",
       files: [],
-      links: []
+      links: [],
+      chats: []
     };
     projectState.cards.push(targetCard);
   }
@@ -587,6 +697,7 @@ function saveModalCardSilent() {
   currentEditingCard.thumbnail = tempThumbnailBase64;
   currentEditingCard.files = tempFilesList;
   currentEditingCard.links = tempLinksList;
+  currentEditingCard.chats = tempChatsList;
   saveToLocalStorage();
 }
 
@@ -670,19 +781,20 @@ function executeConflictAction(actionType) {
 }
 
 function saveToLocalStorage() {
-  localStorage.setItem("pagelayout_data", JSON.stringify(projectState));
+  localStorage.setItem("pagelayout_store", JSON.stringify(allProjectsStore));
 }
 
 function loadFromLocalStorage() {
-  const saved = localStorage.getItem("pagelayout_data");
+  const saved = localStorage.getItem("pagelayout_store");
   if (saved) {
     try {
-      projectState = JSON.parse(saved);
-      if (!projectState.customStatuses) {
-        projectState.customStatuses = ["未設定", "初校", "再校", "三校", "四校", "五校", "校了", "責了", "ネーム", "ラフ", "線画", "素材待ち", "確認中"];
-      }
-      if (!projectState.collaborators) {
-        projectState.collaborators = [{ email: "owner@company.com", name: "あなた (作成者)" }];
+      allProjectsStore = JSON.parse(saved);
+      const activeProj = allProjectsStore.projects.find(p => p.id === allProjectsStore.currentProjectId);
+      if (activeProj) {
+        projectState = activeProj;
+      } else {
+        projectState = allProjectsStore.projects[0];
+        allProjectsStore.currentProjectId = projectState.id;
       }
       document.getElementById("pageSelect").value = projectState.totalPages;
       document.getElementById("bindingSelect").value = projectState.binding || "left";
@@ -800,7 +912,6 @@ function createPageBox(pageNum, labelText) {
 
   const matched = projectState.cards.filter(c => c.page === pageNum);
   matched.forEach(c => {
-    // 🌟 見開き（spread）カードは配下の左ページ枠の先頭にレンダリングさせて境界を跨がせる
     box.appendChild(createCardElement(c));
   });
 
@@ -929,7 +1040,8 @@ function setupDropZone(element, pageNum) {
             memo: "",
             thumbnail: base64,
             files: [],
-            links: []
+            links: [],
+            chats: []
           };
           projectState.cards.push(newCard);
           saveAndRender();
