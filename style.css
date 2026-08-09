@@ -55,26 +55,10 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .layout-card.selected { border: 2px solid #0079bf !important; background: #e6f7ff !important; box-shadow: 0 0 8px rgba(0,121,191,0.4); }
 .layout-card:active { cursor: grabbing; }
 
-/* 🌟 チェックボックスの配置 */
-.card-checkbox {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 15px;
-  height: 15px;
-  cursor: pointer;
-  z-index: 5;
-}
+.card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
 .layout-card.layout-spread {
-  position: absolute;
-  top: 24px;
-  left: 6px;
-  width: calc(200% - 12px) !important;
-  z-index: 10;
-  border: 2px solid #0079bf;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.18);
-  background: #ffffff;
+  position: absolute; top: 24px; left: 6px; width: calc(200% - 12px) !important; z-index: 10; border: 2px solid #0079bf; box-shadow: 0 4px 10px rgba(0,0,0,0.18); background: #ffffff;
 }
 .layout-card.layout-spread .card-thumb-img { max-height: 140px; }
 
@@ -86,7 +70,19 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .card-badge-status.status-初校, .card-badge-status.status-再校 { background: #eb3b5a; }
 
 .card-title { font-weight: bold; font-size: 11px; word-break: break-all; line-height: 1.3; }
+.card-links-row { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
+.card-link-badge { font-size: 10px; color: #0079bf; text-decoration: underline; word-break: break-all; }
 .card-footer { margin-top: 4px; font-size: 10px; color: #6b778c; display: flex; justify-content: flex-end; }
+
+/* 🔗 リンク登録用スタイル */
+.link-input-row { display: flex; gap: 6px; }
+.link-input-row input[type="text"] { flex: 1; }
+.link-input-row input[type="url"] { flex: 1.5; }
+
+.links-list-container { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.link-item-box { background: #f4f5f7; border: 1px solid #dfe1e6; padding: 4px 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.link-item-box a { color: #0079bf; text-decoration: underline; font-weight: bold; }
+.remove-link-btn { color: #ff4757; background: none; border: none; font-weight: bold; cursor: pointer; font-size: 11px; }
 
 /* 共同編集メンバー＆枠外・中止エリア */
 .collaborator-box { background: rgba(255, 255, 255, 0.92); padding: 10px 14px; border-radius: 6px; border: 1px solid #ced4da; }
@@ -141,7 +137,6 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .file-attachments-list { font-size: 11px; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .file-attachment-item { background: #e6f7ff; border: 1px solid #bae7ff; color: #0079bf; padding: 4px 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
 .remove-file-btn { color: #ff4757; cursor: pointer; font-weight: bold; margin-left: 8px; font-size: 12px; border: none; background: none; }
-.remove-file-btn:hover { text-decoration: underline; }
 
 .conflict-options { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .conflict-btn { background: #fafbfc; border: 1px solid #ced4da; padding: 10px 14px; text-align: left; border-radius: 6px; font-weight: bold; color: #172b4d; cursor: pointer; transition: all 0.2s; }
