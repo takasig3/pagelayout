@@ -3,28 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PageLayout - ページ割り構成ツール</title>
+  <title>PageLayout</title>
   <link rel="stylesheet" href="style.css">
-  <!-- PDF rendering library (pdf.js) -->
+  <!-- PDF.js ライブラリ (PDFのサムネイル画像化に必要) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-left">
-      <select id="project-select"></select>
-      <input type="text" id="project-title-input" placeholder="プロジェクト名">
-      <button id="delete-project-btn" title="プロジェクトを削除">🗑️</button>
+  <!-- メインヘッダー -->
+  <header class="top-bar">
+    <div class="bar-left">
+      <select id="project-select" class="dropdown"></select>
+      <input type="text" id="project-title-input" class="title-input" value="新冊子企画">
+      <button id="edit-title-btn" class="icon-btn">✏️</button>
+      <button id="delete-project-btn" class="icon-btn">🗑️</button>
+      
+      <button id="undo-btn" class="btn blue-btn">↩️ Undo (<span id="undo-count">0</span>)</button>
+      <button id="redo-btn" class="btn disabled-btn" disabled>↪️ Redo (<span id="redo-count">0</span>)</button>
     </div>
 
-    <div class="header-center">
-      <label>Binding:
-        <select id="binding-select">
-          <option value="left">左綴じ</option>
-          <option value="right">右綴じ</option>
+    <div class="bar-center">
+      <label>Binding: 
+        <select id="binding-select" class="dropdown">
+          <option value="left">Left-bound (Catalog/Brochure)</option>
+          <option value="right">Right-bound (Manga/Book)</option>
         </select>
       </label>
-      <label>Pages:
-        <select id="page-count-select">
+      <label>Total Pages: 
+        <select id="page-count-select" class="dropdown">
           <option value="8">8 P</option>
           <option value="12">12 P</option>
           <option value="16">16 P</option>
@@ -35,49 +40,127 @@
       </label>
     </div>
 
-    <div class="header-right">
-      <button id="add-card-btn" class="btn primary">+ カード追加</button>
-      <button id="export-json-btn" class="btn secondary">📥 バックアップ保存(JSON)</button>
-      <label class="btn secondary file-label">
-        📤 データ復元(JSON)
+    <div class="bar-right">
+      <button id="export-pdf-btn" class="btn secondary">📄 Export PDF</button>
+      <button id="export-jpg-btn" class="btn secondary">🖼️ Export JPG</button>
+      <button id="export-json-btn" class="btn secondary">📥 保存(JSON)</button>
+      <label class="btn secondary file-btn">
+        📤 復元(JSON)
         <input type="file" id="import-json-input" accept=".json" style="display:none;">
       </label>
+      <button id="add-card-btn" class="btn green-btn">+ Add Card</button>
+      <select id="lang-select" class="dropdown">
+        <option value="ja">🌐 日本語</option>
+        <option value="en">🌐 English</option>
+        <option value="de">🌐 Deutsch</option>
+      </select>
     </div>
   </header>
 
-  <main class="layout-board" id="layout-board">
-    <!-- 面付けスプレッドがJavaScriptで動的に生成されます -->
+  <!-- メインレイアウトボード -->
+  <main class="board-container">
+    <div id="layout-grid" class="layout-grid"></div>
+    
+    <!-- Collaborators & 未割り当てカードエリア -->
+    <section class="bottom-section">
+      <div class="section-box">
+        <h3>👥 Collaborators</h3>
+        <div class="user-badge">👤 あなた (作成者)</div>
+      </div>
+      <div class="section-box">
+        <h3>📦 Unassigned Cards</h3>
+        <div id="unassigned-cards" class="unassigned-container"></div>
+      </div>
+    </section>
   </main>
 
-  <!-- カード編集モーダル -->
-  <div id="card-modal" class="modal hidden">
-    <div class="modal-content">
-      <span class="close-btn" id="modal-close">&times;</span>
-      <h2>カード編集</h2>
+  <!-- カード詳細編集モーダル -->
+  <div id="card-modal" class="modal-overlay hidden">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h2>カードの詳細編集 <span id="modal-page-badge" class="page-badge">17 P</span></h2>
+        <button id="modal-close-x" class="close-x">&times;</button>
+      </div>
+
       <div class="modal-body">
-        <div class="preview-area">
-          <div id="modal-preview-container">
-            <span class="no-preview">プレビューなし</span>
+        <button class="nav-arrow left-arrow" id="modal-prev-btn">❮</button>
+
+        <!-- プレビュー／ファイルドロップ領域 -->
+        <div class="modal-preview-wrapper" id="drop-zone">
+          <div id="preview-display" class="preview-display">
+            <!-- プレビュー画像またはドロップ案内が動的に入ります -->
           </div>
-          <input type="file" id="modal-file-input" accept="image/*,application/pdf">
+          <input type="file" id="modal-file-input" accept="image/*,application/pdf" style="display:none;">
+          <button id="delete-image-btn" class="text-danger-btn hidden">画像を削除</button>
         </div>
-        <div class="form-area">
-          <label>タイトル
-            <input type="text" id="modal-title">
+
+        <!-- フォーム入力領域 -->
+        <div class="modal-form-wrapper">
+          <label class="form-group">
+            <span>タイトル・コース名</span>
+            <input type="text" id="form-title">
           </label>
-          <label>割り当てページ
-            <input type="number" id="modal-page" min="0">
-          </label>
-          <label>カテゴリ
-            <input type="text" id="modal-category">
-          </label>
-          <label>メモ
-            <textarea id="modal-notes" rows="4"></textarea>
-          </label>
-          <div class="modal-actions">
-            <button id="modal-delete-btn" class="btn danger">削除</button>
-            <button id="modal-save-btn" class="btn primary">保存</button>
+
+          <div class="form-row">
+            <label class="form-group">
+              <span>カテゴリ / エリア</span>
+              <input type="text" id="form-category">
+            </label>
+            <label class="form-group">
+              <span>ステータス (進行状況)</span>
+              <select id="form-status">
+                <option value="未設定">未設定</option>
+                <option value="作業中">作業中</option>
+                <option value="校正中">校正中</option>
+                <option value="完了">完了</option>
+              </select>
+            </label>
           </div>
+
+          <div class="form-row">
+            <label class="form-group">
+              <span>配置スタイル (重ね/並べ/見開き)</span>
+              <select id="form-layout-style">
+                <option value="normal">Normal</option>
+                <option value="spread">見開き (2Pにまたがる)</option>
+              </select>
+            </label>
+            <label class="form-group">
+              <span>担当者</span>
+              <input type="text" id="form-assignee" placeholder="例: 担当者名">
+            </label>
+          </div>
+
+          <label class="form-group">
+            <span>詳細メモ・指示事項 (※資料ファイルをここに直接ドロップで添付可能)</span>
+            <textarea id="form-notes" rows="4" placeholder="注意事項や文字校正などのメモ..."></textarea>
+          </label>
+        </div>
+
+        <button class="nav-arrow right-arrow" id="modal-next-btn">❯</button>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modal-delete-btn" class="btn danger-btn">カード削除</button>
+        <button id="modal-save-btn" class="btn primary-btn">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 移動先配置モーダル -->
+  <div id="conflict-modal" class="modal-overlay hidden">
+    <div class="modal-window compact">
+      <div class="modal-header">
+        <h2>🔀 移動先の配置方法を選択</h2>
+        <button id="conflict-close-x" class="close-x">&times;</button>
+      </div>
+      <div class="modal-body-compact">
+        <p>移動先には既にカードが配置されています。どのように配置しますか？</p>
+        <div class="conflict-options">
+          <button class="conflict-btn" data-action="shift">➡️ 以降の各ページを後ろに1Pずらす</button>
+          <button class="conflict-btn" data-action="swap">🔄 カードの位置を入れ替える</button>
+          <button class="conflict-btn" data-action="stack">🥞 重ねる (同じページに縦積み)</button>
+          <button class="conflict-btn" data-action="side">⏸️ 並べる (同じページに横並び)</button>
         </div>
       </div>
     </div>
