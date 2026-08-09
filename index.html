@@ -41,6 +41,7 @@
         </select>
       </div>
 
+      <button id="shareBtn" class="action-btn secondary">🔗 メンバー招待</button>
       <button id="bgChangeBtn" class="action-btn secondary">🖼️ 背景変更</button>
       <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
       <button id="addCardBtn" class="action-btn primary">+ 新規カード追加</button>
@@ -52,6 +53,12 @@
     <div class="daiwari-grid" id="daiwariGrid"></div>
 
     <section class="extra-section">
+      <!-- 👥 共同編集者表示枠 -->
+      <div class="collaborator-box">
+        <h3 class="extra-area-title">👥 共同編集メンバー</h3>
+        <div class="member-list" id="memberList"></div>
+      </div>
+
       <div>
         <h3 class="extra-area-title">📦 枠外・未配置カード置き場</h3>
         <div class="extra-grid" id="wakugaiGrid" data-page="枠外"></div>
@@ -63,9 +70,9 @@
     </section>
   </main>
 
-  <!-- ✏️ 超大型カード詳細編集モーダル -->
+  <!-- ✏️ 超大型・全画面級カード詳細編集モーダル -->
   <div class="modal-backdrop" id="editModal">
-    <div class="modal-content modal-huge">
+    <div class="modal-content modal-maximized">
       <div class="modal-header">
         <div class="modal-title-zone">
           <h3>カードの詳細編集</h3>
@@ -74,17 +81,17 @@
         <button class="modal-close" id="modalCloseBtn">&times;</button>
       </div>
       <div class="modal-body-split">
-        <!-- 左カラム：超巨大プレビュー画像 & ページ送りボタン -->
+        <!-- 左カラム：超巨大画像プレビュー & ページ順送りボタン -->
         <div class="modal-left-col">
           <div class="preview-nav-wrapper">
-            <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のカードへ">◀</button>
+            <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のページへ (ページ順)">◀</button>
             <div class="thumbnail-dropzone" id="thumbDropzone">
               <div id="thumbPreviewContainer" class="thumb-preview-box">
                 <span class="thumb-placeholder">画像をドラッグ＆ドロップ<br>またはクリックして選択</span>
               </div>
               <input type="file" id="thumbFileInput" accept="image/*" style="display: none;">
             </div>
-            <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のカードへ">▶</button>
+            <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のページへ (ページ順)">▶</button>
           </div>
           <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;">画像を削除</button>
         </div>
@@ -106,7 +113,7 @@
             <div class="form-group flex-1">
               <label for="editStatus">ステータス (進行状況)</label>
               <select id="editStatus">
-                <!-- JSで動的に追加可能 -->
+                <!-- JSで企業用ステータス（初校、再校など）を動的生成 -->
               </select>
             </div>
           </div>
