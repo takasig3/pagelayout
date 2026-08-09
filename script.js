@@ -98,7 +98,7 @@ const i18nDict = {
     deleteCard: "카드 삭제", save: "저장하기", inviteTitle: "✉️ 공동 편집 멤버 초대", inviteEmail: "초대할 이메일",
     inviteMsg: "초대 메시지", cancel: "취소", sendInvite: "발송", conflictTitle: "🔀 이동 위치 배치 방법 선택",
     conflictMsg: "이동 위치에 이미 카드가 존재합니다. 어떻게 배치하시겠습니까?", shiftOpt: "➡️ 이후 페이지를 뒤로 1P씩 밀기",
-    swapOpt: "🔄 카드 위치 서로 바꾸기", stackOpt: "🥞 포개기 (같은 페이지 세로)", sideOpt: "⏸️ 나란히 (같은 페이지 가로)",
+    swapOpt: "🔄 카드 위치 서로 바꾸기", stackOpt: "포개기 (같은 페이지 세로)", sideOpt: "나란히 (같은 페이지 가로)",
     spreadLabel: " (펼침면)", coverLabel: "표지・뒷표지", frontCover: "표지(H1)", backCover: "뒷표지(H4)"
   }
 };
@@ -505,10 +505,15 @@ function populateStatusOptions(selectedVal) {
   select.appendChild(addOpt);
 }
 
-// 🌟 安全なファイル画像変換処理（エラーフォールバック付き）
+// 🌟 完全堅牢な画像＆PDFサムネイル変換処理
 function processFileToImage(file, callback) {
-  try {
-    if (file.type === "application/pdf") {
+  if (!file) {
+    callback("");
+    return;
+  }
+
+  if (file.type === "application/pdf") {
+    try {
       const fileReader = new FileReader();
       fileReader.onload = function() {
         const typedarray = new Uint8Array(this.result);
@@ -522,46 +527,41 @@ function processFileToImage(file, callback) {
 
             page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
               callback(canvas.toDataURL("image/jpeg", 0.85));
-            }).catch(err => {
-              console.error("PDFレンダリングエラー:", err);
-              callback("");
-            });
+            }).catch(() => callback(""));
           }).catch(() => callback(""));
         }).catch(() => callback(""));
       };
       fileReader.readAsArrayBuffer(file);
-
-    } else if (file.type.startsWith("image/")) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const MAX_WIDTH = 1600;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > MAX_WIDTH) {
-            height *= MAX_WIDTH / width;
-            width = MAX_WIDTH;
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-          callback(canvas.toDataURL("image/jpeg", 0.88));
-        };
-        img.onerror = () => callback("");
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    } else {
+    } catch(err) {
+      console.error(err);
       callback("");
     }
-  } catch(err) {
-    console.error("ファイル処理例外:", err);
-    callback("");
+  } else {
+    // 画像（JPG/PNG/WebP）の変換処理
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_WIDTH = 1200;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        callback(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => callback("");
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
   }
 }
 
@@ -1022,7 +1022,7 @@ function canSelectCard(targetCard) {
   });
 }
 
-// 🌟 ドロップ処理の完全堅牢化（子要素ドロップでも確実に親ページを取得）
+// 🌟 完全堅牢なドラッグ＆ドロップ（要素の親 data-page を正確に補獲）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
@@ -1074,7 +1074,7 @@ function setupDropZone(element, pageNum) {
       }
     }
 
-    // 通常のカード移動ドラッグ＆ドロップ
+    // 通常のカード移動
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
     try {
