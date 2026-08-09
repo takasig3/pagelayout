@@ -19,8 +19,8 @@ let redoStack = [];
 let currentEditingCard = null;
 let tempThumbnailBase64 = "";
 let tempFilesList = [];
-let selectedCardIds = new Set(); // 複数選択（マルチセレクト）管理
-let pendingDropAction = null; // 衝突操作待機用データ
+let selectedCardIds = new Set();
+let pendingDropAction = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   loadFromLocalStorage();
@@ -320,6 +320,7 @@ function openModal(card) {
   document.getElementById("editModal").classList.add("active");
 }
 
+// 🌟 H4 -> H1 循環ルートループ対応のページ順送り
 function navigatePageSequence(direction) {
   if (!currentEditingCard) return;
   saveModalCardSilent();
@@ -328,16 +329,14 @@ function navigatePageSequence(direction) {
   const pageSequence = ["H1"];
   for (let i = 1; i <= total - 2; i++) pageSequence.push(String(i));
   pageSequence.push("H4");
-  pageSequence.push("枠外");
-  pageSequence.push("中止");
 
-  const currentPage = currentEditingCard.page || "枠外";
+  const currentPage = currentEditingCard.page || "H1";
   let currentSeqIndex = pageSequence.indexOf(currentPage);
   if (currentSeqIndex === -1) currentSeqIndex = 0;
 
-  let targetSeqIndex = currentSeqIndex + direction;
-  if (targetSeqIndex < 0) targetSeqIndex = pageSequence.length - 1;
-  if (targetSeqIndex >= pageSequence.length) targetSeqIndex = 0;
+  // 循環ループ計算 (H4から次でH1、H1から前でH4へ)
+  let targetSeqIndex = (currentSeqIndex + direction) % pageSequence.length;
+  if (targetSeqIndex < 0) targetSeqIndex += pageSequence.length;
 
   const targetPageVal = pageSequence[targetSeqIndex];
   
@@ -396,6 +395,7 @@ function deleteModalCard() {
   }
 }
 
+// 🌟 以降のページを1Pずつ後ろへ正しく押し出す（縦積み回避・逆順処理）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -403,22 +403,25 @@ function executeConflictAction(actionType) {
   const { draggedCardIds, targetPageNum, existingCards } = pendingDropAction;
 
   if (actionType === "shift") {
-    // 各ページを後ろにずらす
     const total = projectState.totalPages;
+    const honbunMax = total - 2; // 例: 20P仕様なら18Pが本文の最後
+    const targetP = parseInt(targetPageNum, 10);
+
+    if (!isNaN(targetP)) {
+      // 一番後ろのページ（例: 18P）から逆順に移動先まで1Pずつシフト（衝突回避）
+      for (let p = honbunMax - 1; p >= targetP; p--) {
+        const pCards = projectState.cards.filter(c => c.page === String(p));
+        pCards.forEach(c => {
+          c.page = String(p + 1);
+        });
+      }
+    }
+
+    // ドロップしたカードを目的のページへ配置
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) card.page = targetPageNum;
     });
-
-    let currentP = parseInt(targetPageNum, 10);
-    if (!isNaN(currentP)) {
-      existingCards.forEach(card => {
-        let pNum = parseInt(card.page, 10);
-        if (!isNaN(pNum) && pNum >= currentP && pNum < total - 2) {
-          card.page = String(pNum + 1);
-        }
-      });
-    }
 
   } else if (actionType === "swap") {
     // 互いのカード位置を入れ替える
@@ -431,7 +434,6 @@ function executeConflictAction(actionType) {
     }
 
   } else if (actionType === "stack") {
-    // 重ねる（同じページへ追加・縦積み）
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) {
@@ -441,7 +443,6 @@ function executeConflictAction(actionType) {
     });
 
   } else if (actionType === "side") {
-    // 並べる（同じページへ追加・横並び）
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) {
@@ -619,7 +620,6 @@ function createCardElement(card) {
     e.dataTransfer.setData("text/plain", JSON.stringify(Array.from(selectedCardIds)));
   });
 
-  // 🌟 Shift / Ctrl / Cmd クリックでの複数選択（マルチセレクト）
   el.addEventListener("click", (e) => {
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
       if (selectedCardIds.has(card.id)) {
@@ -648,7 +648,6 @@ function setupDropZone(element, pageNum) {
     e.preventDefault();
     element.classList.remove("drag-over");
 
-    // PC直接画像ドロップ
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith("image/")) {
@@ -673,7 +672,6 @@ function setupDropZone(element, pageNum) {
       }
     }
 
-    // 通常のカードドロップ（複数対応 ＆ 衝突判別モーダル表示）
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
     try {
@@ -686,7 +684,6 @@ function setupDropZone(element, pageNum) {
 
     const existingCards = projectState.cards.filter(c => c.page === pageNum && !draggedIds.includes(c.id));
 
-    // 移動先に既にカードが存在する場合は衝突モーダルを開く
     if (existingCards.length > 0 && pageNum !== "枠外" && pageNum !== "中止") {
       pendingDropAction = {
         draggedCardIds: draggedIds,
