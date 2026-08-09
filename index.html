@@ -15,13 +15,14 @@
   <!-- ヘッダーエリア -->
   <header class="header-area">
     <div class="title-zone">
-      <!-- 📂 プロジェクト切り替え ＆ タイトル編集 -->
+      <!-- 📂 プロジェクト切り替え・削除 ＆ タイトル編集 -->
       <div class="project-selector-wrapper">
         <select id="projectSelect" class="project-dropdown" title="プロジェクト切替"></select>
         <div class="project-title-wrapper" id="projectTitleWrapper" title="クリックしてプロジェクト名を変更">
           <h1 id="projectTitle">📖 PageLayout</h1>
           <span class="edit-icon">✏️</span>
         </div>
+        <button id="deleteProjectBtn" class="delete-project-btn" title="このプロジェクトを削除">🗑️</button>
       </div>
       <button id="undoBtn" class="history-btn undo-btn">↩️ <span data-i18n="undo">戻る</span> (<span id="undoCount">0</span>)</button>
       <button id="redoBtn" class="history-btn redo-btn">↪️ <span data-i18n="redo">進む</span> (<span id="redoCount">0</span>)</button>
@@ -59,7 +60,7 @@
       <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
       <button id="addCardBtn" class="action-btn primary" data-i18n="addCard">+ 新規カード追加</button>
 
-      <!-- 🌐 多言語切り替え（画面右上端） -->
+      <!-- 🌐 多言語切り替え（右上端） -->
       <div class="control-item lang-control-item">
         <select id="langSelect">
           <option value="ja" selected>🌐 日本語</option>
@@ -96,7 +97,7 @@
     </section>
   </main>
 
-  <!-- ✏️ 超大型・全画面級カード詳細編集モーダル -->
+  <!-- ✏️ カード詳細編集モーダル -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-content modal-maximized">
       <div class="modal-header">
@@ -107,7 +108,7 @@
         <button class="modal-close" id="modalCloseBtn">&times;</button>
       </div>
       <div class="modal-body-split">
-        <!-- 左カラム：超巨大プレビュー画像 & ページ送りボタン -->
+        <!-- 左カラム：プレビュー画像 & ページ送りボタン -->
         <div class="modal-left-col">
           <div class="preview-nav-wrapper">
             <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のページへ">◀</button>
