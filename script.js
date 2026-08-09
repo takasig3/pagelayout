@@ -1,7 +1,7 @@
 let projectState = {
   title: "📖 【極】台割り配置図",
   totalPages: 24,
-  binding: "left", // "left" (左開き) or "right" (右開き)
+  binding: "left",
   bgImage: "",
   cards: [
     { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", assignee: "", memo: "", thumbnail: "" },
@@ -89,10 +89,13 @@ function initEvents() {
   document.getElementById("undoBtn").addEventListener("click", () => executeUndo());
   document.getElementById("redoBtn").addEventListener("click", () => executeRedo());
 
-  // モーダル編集
+  // モーダル編集 & 矢印ページ送り
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
+  
+  document.getElementById("prevPageBtn").addEventListener("click", () => navigateModalCard(-1));
+  document.getElementById("nextPageBtn").addEventListener("click", () => navigateModalCard(1));
 
   // サムネイルドラッグ＆ドロップ
   const dropzone = document.getElementById("thumbDropzone");
@@ -128,7 +131,7 @@ function processImageFile(file, callback) {
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement("canvas");
-      const MAX_WIDTH = 1200; // 高画質なマンガのコマやセリフまで拡大確認できるように拡大
+      const MAX_WIDTH = 1200;
       let width = img.width;
       let height = img.height;
 
@@ -170,9 +173,29 @@ function openModal(card) {
   document.getElementById("editCategory").value = card.category || "";
   document.getElementById("editAssignee").value = card.assignee || "";
   document.getElementById("editMemo").value = card.memo || "";
+  
+  const pageBadge = document.getElementById("modalPageBadge");
+  if (pageBadge) {
+    pageBadge.innerText = card.page === "H1" ? "表紙(H1)" : card.page === "H4" ? "裏表紙(H4)" : `${card.page} P`;
+  }
 
   updateModalThumbPreview(tempThumbnailBase64);
   document.getElementById("editModal").classList.add("active");
+}
+
+// 矢印ボタンで前後のカードへ移動
+function navigateModalCard(direction) {
+  if (!currentEditingCard) return;
+  saveModalCardSilent(); // 一旦現在の内容を保存
+
+  const currentIndex = projectState.cards.findIndex(c => c.id === currentEditingCard.id);
+  if (currentIndex === -1) return;
+
+  let targetIndex = currentIndex + direction;
+  if (targetIndex < 0) targetIndex = projectState.cards.length - 1;
+  if (targetIndex >= projectState.cards.length) targetIndex = 0;
+
+  openModal(projectState.cards[targetIndex]);
 }
 
 function closeModal() {
@@ -180,16 +203,19 @@ function closeModal() {
   currentEditingCard = null;
 }
 
-function saveModalCard() {
+function saveModalCardSilent() {
   if (!currentEditingCard) return;
-  pushUndo();
-
   currentEditingCard.title = document.getElementById("editTitle").value.trim() || "無題";
   currentEditingCard.category = document.getElementById("editCategory").value.trim() || "未設定";
   currentEditingCard.assignee = document.getElementById("editAssignee").value.trim() || "";
   currentEditingCard.memo = document.getElementById("editMemo").value.trim();
   currentEditingCard.thumbnail = tempThumbnailBase64;
+  saveToLocalStorage();
+}
 
+function saveModalCard() {
+  saveModalCardSilent();
+  pushUndo();
   closeModal();
   saveAndRender();
 }
@@ -247,37 +273,33 @@ function renderGrid() {
   const total = projectState.totalPages;
   const isRightBinding = projectState.binding === "right";
 
-  // 見開きペアデータの生成
   let pairsData = [];
 
-  // 1. 表紙・裏表紙ペア
-  if (isRightBinding) {
-    // 右開き：表紙(H1)が左、裏表紙(H4)が右
-    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
-  } else {
-    // 左開き：裏表紙(H4)が左、表紙(H1)が右
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
-  }
-
-  // 2. 本文見開きペア
+  // 1. 本文見開きペアの生成
   const honbunCount = total - 2;
-  for (let i = 1; i <= honbunCount; i += 2) {
-    const pageA = String(i);
-    const pageB = String(i + 1);
-
-    if (isRightBinding) {
+  
+  if (isRightBinding) {
+    // 🌟 右開き：一番右上に「表紙・裏表紙」が来るよう、本文見開き（1-2P, 3-4P...）を先に配列へ入れ、最後に右上に表紙を配置
+    for (let i = 1; i <= honbunCount; i += 2) {
+      const pageA = String(i);
+      const pageB = String(i + 1);
       // 右開き：右側＝奇数P(pageA) / 左側＝偶数P(pageB)
       pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P（見開き）` });
-    } else {
-      // 左開き：左側＝奇数P(pageA) / 右側＝偶数P(pageB)
+    }
+    // 表紙・裏表紙ペア（右開き：表紙H1が右、裏表紙H4が左）
+    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+
+    // 全体の流れる方向を右から左へ反転
+    grid.style.direction = "rtl";
+
+  } else {
+    // 左開き（標準）：左上＝「表紙・裏表紙」、そこから1-2P, 3-4P...と左から右へ
+    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+    for (let i = 1; i <= honbunCount; i += 2) {
+      const pageA = String(i);
+      const pageB = String(i + 1);
       pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P（見開き）` });
     }
-  }
-
-  // 🌟 右開きの時は全体のグリッド配置（見開きセットの順序）を右から左に流す（2枚目画像仕様）
-  if (isRightBinding) {
-    grid.style.direction = "rtl";
-  } else {
     grid.style.direction = "ltr";
   }
 
@@ -306,7 +328,6 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   const body = document.createElement("div");
   body.className = "pair-body";
 
-  // 右開き時の子要素（ltrに戻してテキスト・カードの反転を防ぐ）
   body.style.direction = "ltr";
   header.style.direction = "ltr";
 
