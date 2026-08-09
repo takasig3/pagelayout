@@ -15,9 +15,13 @@
   <!-- ヘッダーエリア -->
   <header class="header-area">
     <div class="title-zone">
-      <div class="project-title-wrapper" id="projectTitleWrapper" title="クリックしてプロジェクト名を変更">
-        <h1 id="projectTitle">📖 PageLayout</h1>
-        <span class="edit-icon">✏️</span>
+      <!-- 📂 プロジェクト切り替え ＆ タイトル編集 -->
+      <div class="project-selector-wrapper">
+        <select id="projectSelect" class="project-dropdown" title="プロジェクト切替"></select>
+        <div class="project-title-wrapper" id="projectTitleWrapper" title="クリックしてプロジェクト名を変更">
+          <h1 id="projectTitle">📖 PageLayout</h1>
+          <span class="edit-icon">✏️</span>
+        </div>
       </div>
       <button id="undoBtn" class="history-btn undo-btn">↩️ <span data-i18n="undo">戻る</span> (<span id="undoCount">0</span>)</button>
       <button id="redoBtn" class="history-btn redo-btn">↪️ <span data-i18n="redo">進む</span> (<span id="redoCount">0</span>)</button>
@@ -55,7 +59,7 @@
       <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
       <button id="addCardBtn" class="action-btn primary" data-i18n="addCard">+ 新規カード追加</button>
 
-      <!-- 🌐 多言語切り替え（画面右上端に配置） -->
+      <!-- 🌐 多言語切り替え（画面右上端） -->
       <div class="control-item lang-control-item">
         <select id="langSelect">
           <option value="ja" selected>🌐 日本語</option>
@@ -92,7 +96,7 @@
     </section>
   </main>
 
-  <!-- ✏️ 超大型・全画面級カード詳細編集モーダル -->
+  <!-- ✏️ 超大型・全画面級カード詳細編集モーダル (チャットエリア付き) -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-content modal-maximized">
       <div class="modal-header">
@@ -118,7 +122,7 @@
           <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;" data-i18n="deleteImage">画像を削除</button>
         </div>
 
-        <!-- 右カラム：各種編集フォーム -->
+        <!-- 右カラム：各種編集フォーム ＆ チャットスレッド -->
         <div class="modal-right-col">
           <input type="hidden" id="editCardId">
 
@@ -167,8 +171,19 @@
 
           <div class="form-group">
             <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※資料ファイルをここに直接ドロップで添付可能）</label>
-            <textarea id="editMemo" rows="4" placeholder="注意事項や文字校正などのメモ..."></textarea>
+            <textarea id="editMemo" rows="3" placeholder="注意事項や文字校正などのメモ..."></textarea>
             <div id="fileAttachmentsList" class="file-attachments-list"></div>
+          </div>
+
+          <!-- 💬 チャット・コメントエリア -->
+          <div class="form-group chat-section">
+            <label>💬 チャット・コメントスレッド</label>
+            <div class="chat-thread-box" id="chatThreadBox"></div>
+            <div class="chat-input-row">
+              <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
+              <input type="text" id="chatMsgInput" placeholder="コメントを入力... (Enterで送信)" style="flex: 1;">
+              <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;">送信</button>
+            </div>
           </div>
         </div>
       </div>
