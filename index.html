@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PageLayout - 台割・ページレイアウトツール</title>
+  <!-- PDFドロップ・サムネイル変換用ライブラリ (pdf.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body id="appBody">
@@ -87,9 +89,9 @@
             <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のページへ">◀</button>
             <div class="thumbnail-dropzone" id="thumbDropzone">
               <div id="thumbPreviewContainer" class="thumb-preview-box">
-                <span class="thumb-placeholder">画像をドラッグ＆ドロップ<br>またはクリックして選択</span>
+                <span class="thumb-placeholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>
               </div>
-              <input type="file" id="thumbFileInput" accept="image/*" style="display: none;">
+              <input type="file" id="thumbFileInput" accept="image/*,application/pdf" style="display: none;">
             </div>
             <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のページへ">▶</button>
           </div>
@@ -171,7 +173,7 @@
     </div>
   </div>
 
-  <!-- 🔀 カード移動衝突（コンフリクト）モーダル -->
+  <!-- 🔀 カード移動衝突モーダル -->
   <div class="modal-backdrop" id="conflictModal">
     <div class="modal-content modal-small">
       <div class="modal-header">
