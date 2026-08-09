@@ -2,11 +2,11 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
-// 🌐 多言語辞書辞書データ (7言語対応)
+// 🌐 完全多言語辞書データ (7言語対応)
 const i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
-    totalPages: "総ページ数:", invite: "✉️ メンバー招待", bgChange: "🖼️ 背景変更", addCard: "+ 新規カード追加",
+    totalPages: "総ページ数:", invite: "✉️ メンバー招待", bgChange: "🖼️ 背景変更", addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場", chushi: "🛑 中止コース / 未使用",
     editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除",
     cardTitle: "タイトル・コース名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/並べ/見開き)",
@@ -15,11 +15,12 @@ const i18nDict = {
     deleteCard: "カード削除", save: "保存する", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス",
     inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信", conflictTitle: "🔀 移動先の配置方法を選択",
     conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろに1Pずらす",
-    swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)", sideOpt: "⏸️ 並べる (同じページに横並び)"
+    swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)", sideOpt: "⏸️ 並べる (同じページに横並び)",
+    spreadLabel: "（見開き）", coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:", leftBinding: "Left-bound (Catalog/Brochure)", rightBinding: "Right-bound (Manga/Comic)",
-    totalPages: "Total Pages:", invite: "✉️ Invite Member", bgChange: "🖼️ Change BG", addCard: "+ Add Card",
+    totalPages: "Total Pages:", invite: "✉️ Invite Member", bgChange: "🖼️ Change BG", addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
     collaborators: "👥 Collaborators", wakugai: "📦 Unassigned Cards", chushi: "🛑 Unused / Canceled",
     editModalTitle: "Edit Card Details", dropPlaceholder: "Drag & Drop Image/PDF<br>or click to select", deleteImage: "Delete Image",
     cardTitle: "Title / Page Name", category: "Category", status: "Status", layoutStyle: "Layout Style",
@@ -28,24 +29,26 @@ const i18nDict = {
     deleteCard: "Delete Card", save: "Save", inviteTitle: "✉️ Invite Collaborator", inviteEmail: "Member's Email",
     inviteMsg: "Invitation Message", cancel: "Cancel", sendInvite: "Send Invite", conflictTitle: "🔀 Choose Placement Method",
     conflictMsg: "A card is already present at the destination. How would you like to place it?", shiftOpt: "➡️ Shift subsequent pages back by 1P",
-    swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack (Same Page Vertical)", sideOpt: "⏸️ Side-by-Side (Same Page Horizontal)"
+    swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack (Same Page Vertical)", sideOpt: "⏸️ Side-by-Side (Same Page Horizontal)",
+    spreadLabel: " (Spread)", coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover"
   },
   fr: {
-    undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Relie à gauche (Catalogue)", rightBinding: "Relie à droite (Manga)",
-    totalPages: "Total Pages:", invite: "✉️ Inviter", bgChange: "🖼️ Arrière-plan", addCard: "+ Carte",
+    undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Relie à gauche", rightBinding: "Relie à droite",
+    totalPages: "Total Pages:", invite: "✉️ Inviter", bgChange: "🖼️ Arrière-plan", addCard: "+ Carte", exportPdf: "Exporter PDF", exportJpg: "Exporter JPG",
     collaborators: "👥 Collaborateurs", wakugai: "📦 Cartes non assignées", chushi: "🛑 Annulé",
-    editModalTitle: "Modifier la carte", dropPlaceholder: "Glisser-déposer Image/PDF<br>ou cliquer pour sélectionner", deleteImage: "Supprimer l'image",
+    editModalTitle: "Modifier la carte", dropPlaceholder: "Glisser-déposer Image/PDF<br>ou cliquer", deleteImage: "Supprimer l'image",
     cardTitle: "Titre", category: "Catégorie", status: "Statut", layoutStyle: "Style de mise en page",
     styleNormal: "Normal", styleSpread: "Double page", styleStack: "Empiler", styleSide: "Côte à côte",
     assignee: "Assigné à", links: "🔗 Liens", addLink: "+ Ajouter", memo: "Notes (Déposez des fichiers)",
-    deleteCard: "Supprimer", save: "Enregistrer", inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail du membre",
-    inviteMsg: "Message d'invitation", cancel: "Annuler", sendInvite: "Envoyer", conflictTitle: "🔀 Choisissez le placement",
+    deleteCard: "Supprimer", save: "Enregistrer", inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail",
+    inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer", conflictTitle: "🔀 Choisir le placement",
     conflictMsg: "Une carte est déjà présente. Que voulez-vous faire ?", shiftOpt: "➡️ Décaler les pages de 1P",
-    swapOpt: "🔄 Échanger les positions", stackOpt: "🥞 Empiler", sideOpt: "⏸️ Côte à côte"
+    swapOpt: "🔄 Échanger les positions", stackOpt: "🥞 Empiler", sideOpt: "⏸️ Côte à côte",
+    spreadLabel: " (Double page)", coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture"
   },
   de: {
-    undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden (Katalog)", rightBinding: "Rechtsgebunden (Manga)",
-    totalPages: "Gesamtseiten:", invite: "✉️ Einladen", bgChange: "🖼️ Hintergrund", addCard: "+ Karte",
+    undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
+    totalPages: "Gesamtseiten:", invite: "✉️ Einladen", bgChange: "🖼️ Hintergrund", addCard: "+ Karte", exportPdf: "PDF Export", exportJpg: "JPG Export",
     collaborators: "👥 Mitarbeiter", wakugai: "📦 Nicht zugewiesen", chushi: "🛑 Storniert",
     editModalTitle: "Karte bearbeiten", dropPlaceholder: "Bild/PDF ziehen & ablegen<br>oder klicken", deleteImage: "Bild löschen",
     cardTitle: "Titel", category: "Kategorie", status: "Status", layoutStyle: "Layout-Stil",
@@ -54,24 +57,26 @@ const i18nDict = {
     deleteCard: "Löschen", save: "Speichern", inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail",
     inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden", conflictTitle: "🔀 Platzierung wählen",
     conflictMsg: "Eine Karte ist bereits vorhanden. Wie möchten Sie vorgehen?", shiftOpt: "➡️ Folgeseiten um 1P verschieben",
-    swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln", sideOpt: "⏸️ Nebeneinander"
+    swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln", sideOpt: "⏸️ Nebeneinander",
+    spreadLabel: " (Doppelseite)", coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite"
   },
   pt: {
-    undo: "Desfazer", redo: "Refazer", binding: "Encadernação:", leftBinding: "Encadernação à esquerda", rightBinding: "Encadernação à direita",
-    totalPages: "Total de Páginas:", invite: "✉️ Convidar", bgChange: "🖼️ Fundo", addCard: "+ Cartão",
+    undo: "Desfazer", redo: "Refazer", binding: "Encadernação:", leftBinding: "À esquerda", rightBinding: "À direita",
+    totalPages: "Total de Páginas:", invite: "✉️ Convidar", bgChange: "🖼️ Fundo", addCard: "+ Cartão", exportPdf: "Exportar PDF", exportJpg: "Exportar JPG",
     collaborators: "👥 Colaboradores", wakugai: "📦 Não atribuídos", chushi: "🛑 Cancelados",
     editModalTitle: "Editar Detalhes", dropPlaceholder: "Arraste Imagem/PDF<br>ou clique para selecionar", deleteImage: "Excluir Imagem",
     cardTitle: "Título", category: "Categoria", status: "Status", layoutStyle: "Estilo de Layout",
     styleNormal: "Normal", styleSpread: "Página Dupla", styleStack: "Empilhar", styleSide: "Lado a Lado",
     assignee: "Atribuído a", links: "🔗 Links", addLink: "+ Adicionar", memo: "Notas (Arraste arquivos)",
-    deleteCard: "Excluir", save: "Salvar", inviteTitle: "✉️ Convidar Membro", inviteEmail: "E-mail do Membro",
+    deleteCard: "Excluir", save: "Salvar", inviteTitle: "✉️ Convidar Membro", inviteEmail: "E-mail",
     inviteMsg: "Mensagem", cancel: "Cancelar", sendInvite: "Enviar", conflictTitle: "🔀 Escolha o Posicionamento",
     conflictMsg: "Já existe um cartão no destino. O que deseja fazer?", shiftOpt: "➡️ Mover páginas posteriores em 1P",
-    swapOpt: "🔄 Trocar posições", stackOpt: "🥞 Empilhar", sideOpt: "⏸️ Lado a lado"
+    swapOpt: "🔄 Trocar posições", stackOpt: "🥞 Empilhar", sideOpt: "⏸️ Lado a lado",
+    spreadLabel: " (Página Dupla)", coverLabel: "Capa", frontCover: "Capa", backCover: "Contracapa"
   },
   "zh-TW": {
     undo: "復原", redo: "重做", binding: "裝訂方向:", leftBinding: "左翻 (目錄/手冊)", rightBinding: "右翻 (漫畫/同人誌)",
-    totalPages: "總頁數:", invite: "✉️ 邀請成員", bgChange: "🖼️ 更換背景", addCard: "+ 新增卡片",
+    totalPages: "總頁數:", invite: "✉️ 邀請成員", bgChange: "🖼️ 更換背景", addCard: "+ 新增卡片", exportPdf: "匯出 PDF", exportJpg: "匯出 JPG",
     collaborators: "👥 協同編輯成員", wakugai: "📦 頁外/未分配區", chushi: "🛑 停用/未放置",
     editModalTitle: "編輯卡片詳細資料", dropPlaceholder: "拖放 圖片/PDF<br>或點擊選擇檔案", deleteImage: "刪除圖片",
     cardTitle: "標題/頁面名稱", category: "分類/區域", status: "進度狀態", layoutStyle: "版面樣式",
@@ -80,20 +85,22 @@ const i18nDict = {
     deleteCard: "刪除卡片", save: "儲存", inviteTitle: "✉️ 邀請協同編輯成員", inviteEmail: "成員電子郵件",
     inviteMsg: "邀請訊息", cancel: "取消", sendInvite: "傳送邀請", conflictTitle: "🔀 選擇放置方式",
     conflictMsg: "目標頁面已有卡片，請選擇處理方式：", shiftOpt: "➡️ 後續頁面依序後移 1P",
-    swapOpt: "🔄 對調卡片位置", stackOpt: "🥞 堆疊 (同一頁垂直)", sideOpt: "⏸️ 並排 (同一頁水平)"
+    swapOpt: "🔄 對調卡片位置", stackOpt: "🥞 堆疊 (同一頁垂直)", sideOpt: "⏸️ 並排 (同一頁水平)",
+    spreadLabel: "（跨頁）", coverLabel: "封面・封底", frontCover: "封面(H1)", backCover: "封底(H4)"
   },
   ko: {
-    undo: "実行취소", redo: "다시실행", binding: "제본방향:", leftBinding: "좌측제본 (카탈로그/브로슈어)", rightBinding: "우측제본 (만화/동인지)",
-    totalPages: "총 페이지 수:", invite: "✉️ 멤버 초대", bgChange: "🖼️ 배경 변경", addCard: "+ 카드리스트 추가",
+    undo: "실행취소", redo: "다시실행", binding: "제본방향:", leftBinding: "좌측제본 (카탈로그)", rightBinding: "우측제본 (만화/동인지)",
+    totalPages: "총 페이지 수:", invite: "✉️ 멤버 초대", bgChange: "🖼️ 배경 변경", addCard: "+ 카드 추가", exportPdf: "PDF 내보내기", exportJpg: "JPG 내보내기",
     collaborators: "👥 공동 편집 멤버", wakugai: "📦 미배치 카드 보관함", chushi: "🛑 중단/미사용",
     editModalTitle: "카드 상세 편집", dropPlaceholder: "이미지/PDF를 드래그&드롭<br>또는 클릭하여 선택", deleteImage: "이미지 삭제",
     cardTitle: "제목/코스명", category: "카테고리/영역", status: "진행 상태", layoutStyle: "배치 스타일",
     styleNormal: "일반 (1P 전체)", styleSpread: "펼침면 (2P 양면)", styleStack: "포개기 (세로 중첩)", styleSide: "나란히 (가로 배치)",
     assignee: "담당자", links: "🔗 관련 링크", addLink: "+ 추가", memo: "상세 메모 (첨부파일 직접 드롭 가능)",
-    deleteCard: "카드 삭제", save: "저장하기", inviteTitle: "✉️ 공동 편집 멤버 초대", inviteEmail: "초대할 멤버 이메일",
-    inviteMsg: "초대 메시지", cancel: "취소", sendInvite: "초대장 발송", conflictTitle: "🔀 이동 위치 배치 방법 선택",
+    deleteCard: "카드 삭제", save: "저장하기", inviteTitle: "✉️ 공동 편집 멤버 초대", inviteEmail: "초대할 이메일",
+    inviteMsg: "초대 메시지", cancel: "취소", sendInvite: "발송", conflictTitle: "🔀 이동 위치 배치 방법 선택",
     conflictMsg: "이동 위치에 이미 카드가 존재합니다. 어떻게 배치하시겠습니까?", shiftOpt: "➡️ 이후 페이지를 뒤로 1P씩 밀기",
-    swapOpt: "🔄 카드 위치 서로 바꾸기", stackOpt: "🥞 포개기 (같은 페이지 세로)", sideOpt: "⏸️ 나란히 (같은 페이지 가로)"
+    swapOpt: "🔄 카드 위치 서로 바꾸기", stackOpt: "🥞 포개기 (같은 페이지 세로)", sideOpt: "⏸️ 나란히 (같은 페이지 가로)",
+    spreadLabel: " (펼침면)", coverLabel: "표지・뒷표지", frontCover: "표지(H1)", backCover: "뒷표지(H4)"
   }
 };
 
@@ -141,20 +148,13 @@ function applyLanguage(lang) {
 }
 
 function initEvents() {
-  // 🌐 言語切り替え
   document.getElementById("langSelect").addEventListener("change", (e) => {
     applyLanguage(e.target.value);
+    renderGrid();
   });
 
-  // 📄 PDF 出力
-  document.getElementById("exportPdfBtn").addEventListener("click", () => {
-    exportToFormat("pdf");
-  });
-
-  // 🖼️ JPG 出力
-  document.getElementById("exportJpgBtn").addEventListener("click", () => {
-    exportToFormat("jpg");
-  });
+  document.getElementById("exportPdfBtn").addEventListener("click", () => exportToFormat("pdf"));
+  document.getElementById("exportJpgBtn").addEventListener("click", () => exportToFormat("jpg"));
 
   document.getElementById("projectTitleWrapper").addEventListener("click", () => {
     const newTitle = prompt("新しいプロジェクト名を入力してください:", projectState.title);
@@ -347,7 +347,6 @@ function initEvents() {
   });
 }
 
-// 📄 / 🖼️ PDF・JPG書き出し出力機能
 function exportToFormat(format) {
   const exportArea = document.getElementById("exportArea");
   if (!exportArea) return;
@@ -460,8 +459,8 @@ function updateModalThumbPreview(base64) {
     container.innerHTML = `<img src="${base64}" alt="サムネイル">`;
     removeBtn.style.display = "inline-block";
   } else {
-    container.innerHTML = `<span class="thumb-placeholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>`;
-    removeBtn.style.display = "none";
+    container.innerHTML = `<span class="thumb-placeholder" data-i18n="dropPlaceholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>`;
+    applyLanguage(currentLang);
   }
 }
 
@@ -524,9 +523,10 @@ function openModal(card) {
   renderAttachmentsList();
   renderLinksList();
 
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
   const pageBadge = document.getElementById("modalPageBadge");
   if (pageBadge) {
-    pageBadge.innerText = card.page === "H1" ? "表紙(H1)" : card.page === "H4" ? "裏表紙(H4)" : `${card.page} P`;
+    pageBadge.innerText = card.page === "H1" ? `${dict.frontCover || "表紙"}(H1)` : card.page === "H4" ? `${dict.backCover || "裏表紙"}(H4)` : `${card.page} P`;
   }
 
   updateModalThumbPreview(tempThumbnailBase64);
@@ -709,6 +709,8 @@ function renderGrid() {
     body.style.backgroundImage = "none";
   }
 
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
+
   const memberList = document.getElementById("memberList");
   memberList.innerHTML = "";
   projectState.collaborators.forEach((mem, idx) => {
@@ -736,22 +738,22 @@ function renderGrid() {
   const honbunCount = total - 2;
 
   if (isRightBinding) {
-    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: `${dict.frontCover || "表紙"}(H1)`, labelR: `${dict.backCover || "裏表紙"}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel || "表紙・裏表紙" });
 
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
       const pageB = String(i + 1);
-      pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P（見開き）` });
+      pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P${dict.spreadLabel || "（見開き）"}` });
     }
 
     grid.style.direction = "rtl";
 
   } else {
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: `${dict.backCover || "裏表紙"}(H4)`, labelR: `${dict.frontCover || "表紙"}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel || "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
       const pageA = String(i);
       const pageB = String(i + 1);
-      pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P（見開き）` });
+      pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P${dict.spreadLabel || "（見開き）"}` });
     }
     grid.style.direction = "ltr";
   }
@@ -798,7 +800,17 @@ function createPageBox(pageNum, labelText) {
   setupDropZone(box, pageNum);
 
   const matched = projectState.cards.filter(c => c.page === pageNum);
-  matched.forEach(c => box.appendChild(createCardElement(c)));
+  matched.forEach(c => {
+    // 🌟 見開き（spread）カードは配下の左ページ枠の先頭にレンダリングさせて境界を跨がせる
+    if (c.layoutType === "spread") {
+      const pairBody = box.closest(".pair-body");
+      if (pairBody && !pairBody.querySelector(`[id="${c.id}"]`)) {
+        pairBody.appendChild(createCardElement(c));
+      }
+    } else {
+      box.appendChild(createCardElement(c));
+    }
+  });
 
   return box;
 }
@@ -837,7 +849,6 @@ function createCardElement(card) {
     ${card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : ""}
   `;
 
-  // 🌟 隣り合う連続ページのみチェック可能にする判定ロジック
   const chk = el.querySelector(".card-checkbox");
   chk.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -886,7 +897,6 @@ function createCardElement(card) {
   return el;
 }
 
-// 隣接ページチェック判定
 function canSelectCard(targetCard) {
   if (selectedCardIds.size === 0) return true;
   
@@ -901,7 +911,6 @@ function canSelectCard(targetCard) {
   });
 }
 
-// 🌟 複数選択ドロップ時の「相対位置（ページ差分）を維持した一括移動」
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
@@ -959,11 +968,9 @@ function setupDropZone(element, pageNum) {
     } else {
       pushUndo();
       
-      // 相対ページ位置を保って順繰りに一括移動
       const baseTargetP = parseInt(pageNum, 10);
       const draggedCards = draggedIds.map(id => projectState.cards.find(c => c.id === id)).filter(Boolean);
       
-      // ページ順にソート
       draggedCards.sort((a, b) => parseInt(a.page, 10) - parseInt(b.page, 10));
       const minSourceP = parseInt(draggedCards[0].page, 10);
 
