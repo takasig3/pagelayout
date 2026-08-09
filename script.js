@@ -1,4 +1,3 @@
-// pdfjs のワーカー初期化
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
@@ -55,7 +54,6 @@ function initEvents() {
     saveAndRender();
   });
 
-  // メンバー招待モーダル
   const shareBtn = document.getElementById("shareBtn");
   const inviteModal = document.getElementById("inviteModal");
   const inviteClose = document.getElementById("inviteModalCloseBtn");
@@ -106,7 +104,6 @@ function initEvents() {
     }
   });
 
-  // 背景変更
   const bgBtn = document.getElementById("bgChangeBtn");
   const bgInput = document.getElementById("bgFileInput");
   bgBtn.addEventListener("click", () => {
@@ -134,7 +131,6 @@ function initEvents() {
   document.getElementById("undoBtn").addEventListener("click", () => executeUndo());
   document.getElementById("redoBtn").addEventListener("click", () => executeRedo());
 
-  // モーダル編集 & 矢印ページ送り
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
@@ -148,7 +144,6 @@ function initEvents() {
     navigatePageSequence(isRightBinding ? -1 : 1);
   });
 
-  // 衝突コンフリクトモーダル
   const conflictModal = document.getElementById("conflictModal");
   document.getElementById("conflictModalCloseBtn").addEventListener("click", () => conflictModal.classList.remove("active"));
 
@@ -157,7 +152,6 @@ function initEvents() {
   document.getElementById("conflictStackBtn").addEventListener("click", () => executeConflictAction("stack"));
   document.getElementById("conflictSideBtn").addEventListener("click", () => executeConflictAction("side"));
 
-  // ステータスプルダウン
   document.getElementById("editStatus").addEventListener("change", (e) => {
     if (e.target.value === "__add_new__") {
       const newStatus = prompt("新しいステータス名を入力してください (例: 最終校正, 印刷中):");
@@ -173,7 +167,6 @@ function initEvents() {
     }
   });
 
-  // 詳細メモ欄資料ファイルドロップ
   const memoTextarea = document.getElementById("editMemo");
   memoTextarea.addEventListener("dragover", (e) => e.preventDefault());
   memoTextarea.addEventListener("drop", (e) => {
@@ -186,7 +179,6 @@ function initEvents() {
     }
   });
 
-  // サムネイルドラッグ＆ドロップ（画像 ＋ PDF対応）
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
 
@@ -239,10 +231,8 @@ function populateStatusOptions(selectedVal) {
   select.appendChild(addOpt);
 }
 
-// 🌟 画像およびPDFファイルをサムネイル画像（Base64）に自動レンダリング・圧縮変換
 function processFileToImage(file, callback) {
   if (file.type === "application/pdf") {
-    // PDFの1ページ目を画像化
     const fileReader = new FileReader();
     fileReader.onload = function() {
       const typedarray = new Uint8Array(this.result);
@@ -263,7 +253,6 @@ function processFileToImage(file, callback) {
     fileReader.readAsArrayBuffer(file);
 
   } else if (file.type.startsWith("image/")) {
-    // 画像ファイルの処理
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
@@ -421,6 +410,7 @@ function deleteModalCard() {
   }
 }
 
+// 🌟 1Pずらし処理：移動元より前のページは動かさず、移動先〜移動元直前までのみピンポイントでシフト
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -428,19 +418,25 @@ function executeConflictAction(actionType) {
   const { draggedCardIds, targetPageNum, existingCards } = pendingDropAction;
 
   if (actionType === "shift") {
-    const total = projectState.totalPages;
-    const honbunMax = total - 2;
     const targetP = parseInt(targetPageNum, 10);
 
     if (!isNaN(targetP)) {
-      for (let p = honbunMax - 1; p >= targetP; p--) {
-        const pCards = projectState.cards.filter(c => c.page === String(p));
+      // ドロップされたカードの移動元のページを取得
+      const sourceCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
+      let sourceP = sourceCard ? parseInt(sourceCard.page, 10) : NaN;
+
+      let maxP = isNaN(sourceP) || sourceP <= targetP ? projectState.totalPages - 3 : sourceP - 1;
+
+      // 範囲（targetP 〜 maxP）のカードを逆順に1Pずつ繰り下げ
+      for (let p = maxP; p >= targetP; p--) {
+        const pCards = projectState.cards.filter(c => c.page === String(p) && !draggedCardIds.includes(c.id));
         pCards.forEach(c => {
           c.page = String(p + 1);
         });
       }
     }
 
+    // ドラッグしたカードを移動先へ配置
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) card.page = targetPageNum;
@@ -612,18 +608,25 @@ function createPageBox(pageNum, labelText) {
   return box;
 }
 
+// 🌟 カード要素生成＆チェックボックス（☑）機能組み込み
 function createCardElement(card) {
   const el = document.createElement("div");
   el.className = "layout-card";
+  if (card.layoutType === "spread") el.classList.add("layout-spread");
   if (selectedCardIds.has(card.id)) el.classList.add("selected");
 
   el.draggable = true;
   el.id = card.id;
 
+  // チェックボックス（☑）
+  const isChecked = selectedCardIds.has(card.id);
+  const checkboxHtml = `<input type="checkbox" class="card-checkbox" ${isChecked ? "checked" : ""}>`;
+
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
   let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status status-${card.status}">${card.status}</span>` : "";
 
   el.innerHTML = `
+    ${checkboxHtml}
     ${imgHtml}
     <div class="card-badges-row">
       <span class="card-badge">${card.category || "未設定"}</span>
@@ -632,6 +635,18 @@ function createCardElement(card) {
     <div class="card-title">${card.title}</div>
     ${card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : ""}
   `;
+
+  // チェックボックス直接操作イベント
+  const chk = el.querySelector(".card-checkbox");
+  chk.addEventListener("click", (e) => {
+    e.stopPropagation(); // モーダル開くのを防止
+    if (chk.checked) {
+      selectedCardIds.add(card.id);
+    } else {
+      selectedCardIds.delete(card.id);
+    }
+    renderGrid();
+  });
 
   el.addEventListener("dragstart", (e) => {
     if (!selectedCardIds.has(card.id)) {
@@ -642,6 +657,8 @@ function createCardElement(card) {
   });
 
   el.addEventListener("click", (e) => {
+    if (e.target.classList.contains("card-checkbox")) return;
+
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
       if (selectedCardIds.has(card.id)) {
         selectedCardIds.delete(card.id);
@@ -659,7 +676,6 @@ function createCardElement(card) {
   return el;
 }
 
-// ドロップ処理（画像 ＋ PDF対応）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
   element.addEventListener("dragover", (e) => e.preventDefault());
@@ -670,7 +686,6 @@ function setupDropZone(element, pageNum) {
     e.preventDefault();
     element.classList.remove("drag-over");
 
-    // PC直接ファイルドロップ（画像 または PDF）
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith("image/") || file.type === "application/pdf") {
