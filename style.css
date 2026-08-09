@@ -1,8 +1,12 @@
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #b0b3b8;
+  background-color: #b0b3b8;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   margin: 16px 24px;
   color: #172b4d;
+  transition: background 0.3s;
 }
 
 /* ヘッダー UI */
@@ -12,7 +16,8 @@ body {
   align-items: center;
   gap: 15px;
   margin-bottom: 16px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
   padding: 12px 18px;
   border-radius: 6px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
@@ -24,7 +29,7 @@ body {
 .project-title-wrapper {
   display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: background 0.2s;
 }
-.project-title-wrapper:hover { background: #f4f5f7; }
+.project-title-wrapper:hover { background: rgba(0,0,0,0.05); }
 
 h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .edit-icon { font-size: 12px; opacity: 0.6; }
@@ -34,28 +39,31 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 }
 .history-btn.active { background: #0079bf; color: white; border-color: #0079bf; cursor: pointer; }
 
-.controls-zone { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.controls-zone { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .control-item { font-size: 13px; font-weight: bold; color: #0079bf; }
 .control-item select { padding: 5px 8px; font-size: 13px; border: 2px solid #0079bf; border-radius: 4px; background: #fff; color: #0079bf; cursor: pointer; }
 
-.action-btn.primary {
-  background: #2ed573; color: white; border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: background 0.2s;
+.action-btn {
+  border: none; padding: 7px 14px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: background 0.2s; font-size: 13px;
 }
+.action-btn.primary { background: #2ed573; color: white; }
 .action-btn.primary:hover { background: #26af5f; }
+.action-btn.secondary { background: #e2e8f0; color: #2d3748; border: 1px solid #cbd5e0; }
+.action-btn.secondary:hover { background: #cbd5e0; }
 
 /* 台割グリッド */
 .main-layout { display: flex; flex-direction: column; gap: 20px; }
 .daiwari-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 
 .pair-container {
-  display: flex; background: #fff; border: 2px solid #0079bf; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column;
+  display: flex; background: rgba(255, 255, 255, 0.95); border: 2px solid #0079bf; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column;
 }
 
 .pair-header { background: #f4f5f7; border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
 .pair-body { display: flex; min-height: 150px; }
 
 .page-box {
-  flex: 1; background: #fff; padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box;
+  flex: 1; background: transparent; padding: 6px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box;
 }
 .page-box:first-child { border-right: 1px dashed #cbd5e0; }
 .page-box.drag-over { background: #e6f7ff !important; }
@@ -79,10 +87,11 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 /* 枠外・中止エリア */
 .extra-section { display: flex; flex-direction: column; gap: 16px; border-top: 2px dashed #a0aec0; padding-top: 16px; }
-.extra-area-title { font-size: 14px; color: #2d3748; margin: 0 0 8px 0; }
+.extra-area-title { font-size: 14px; color: #2d3748; margin: 0 0 8px 0; text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
 
-.extra-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; background: #ebecf0; padding: 12px; border-radius: 6px; min-height: 80px; }
-.chushi-grid { background: #ffebe6; border: 2px dashed #ffbdad; }
+.extra-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; background: rgba(235, 236, 240, 0.92); padding: 12px; border-radius: 6px; min-height: 80px; }
+.extra-grid.drag-over { background: #e6f7ff !important; }
+.chushi-grid { background: rgba(255, 235, 230, 0.92); border: 2px dashed #ffbdad; }
 
 /* モーダルスタイル */
 .modal-backdrop {
