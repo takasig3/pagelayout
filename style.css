@@ -70,7 +70,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .page-label { width: 100%; font-size: 11px; font-weight: bold; color: #6b778c; border-bottom: 1px solid #f4f5f7; padding-bottom: 2px; margin-bottom: 4px; text-align: center; }
 
-/* 🌟 カード上のサムネイル：切れずに全体を表示（contain） */
+/* カードスタイル */
 .layout-card {
   background: #fff; border: 1px solid #ced4da; border-radius: 4px; width: 100%; padding: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); font-size: 11px; cursor: grab; user-select: none; box-sizing: border-box; transition: box-shadow 0.2s;
 }
@@ -93,35 +93,61 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .extra-grid.drag-over { background: #e6f7ff !important; }
 .chushi-grid { background: rgba(255, 235, 230, 0.92); border: 2px dashed #ffbdad; }
 
-/* モーダルスタイル */
+/* モーダルスタイル (2カラム拡大版) */
 .modal-backdrop {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000;
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000;
 }
 .modal-backdrop.active { display: flex; }
 
-.modal-content { background: #fff; border-radius: 8px; width: 560px; max-width: 92%; box-shadow: 0 8px 24px rgba(0,0,0,0.2); overflow: hidden; display: flex; flex-direction: column; }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: #f4f5f7; border-bottom: 1px solid #dfe1e6; }
-.modal-header h3 { margin: 0; font-size: 15px; color: #172b4d; }
-.modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #6b778c; }
+.modal-content.modal-large {
+  background: #fff; border-radius: 10px; width: 920px; max-width: 95vw; box-shadow: 0 12px 32px rgba(0,0,0,0.25); overflow: hidden; display: flex; flex-direction: column;
+}
 
-.modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; max-height: 80vh; overflow-y: auto; }
-.form-group { display: flex; flex-direction: column; gap: 4px; }
-.form-group label { font-size: 12px; font-weight: bold; color: #42526e; }
-.form-group input, .form-group textarea { padding: 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 13px; }
-.form-row { display: flex; gap: 12px; }
-.flex-1 { flex: 1; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #f4f5f7; border-bottom: 1px solid #dfe1e6; }
+.modal-title-zone { display: flex; align-items: center; gap: 10px; }
+.modal-header h3 { margin: 0; font-size: 16px; color: #172b4d; }
+.modal-page-badge { background: #0079bf; color: #fff; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+.modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #6b778c; }
 
-/* 🌟 モーダル内のサムネイル画像プレビューエリアを大きく表示 */
+/* 2カラム分割エリア */
+.modal-body-split {
+  display: flex; gap: 20px; padding: 20px; max-height: 78vh; overflow-y: auto;
+}
+
+.modal-left-col {
+  flex: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+
+.modal-right-col {
+  flex: 1; display: flex; flex-direction: column; gap: 14px;
+}
+
+/* プレビュー画像 & ページ送りボタン */
+.preview-nav-wrapper {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+}
+
+.nav-arrow-btn {
+  background: rgba(0, 121, 191, 0.1); border: 1px solid #0079bf; color: #0079bf; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s;
+}
+.nav-arrow-btn:hover { background: #0079bf; color: #fff; transform: scale(1.08); }
+
 .thumbnail-dropzone {
-  border: 2px dashed #0079bf; border-radius: 6px; padding: 12px; text-align: center; cursor: pointer; background: #fafbfc; transition: background 0.2s;
+  flex: 1; border: 2px dashed #0079bf; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fafbfc; transition: background 0.2s; width: 100%;
 }
 .thumbnail-dropzone:hover { background: #e6f7ff; }
 
-.thumb-preview-box { display: flex; justify-content: center; align-items: center; min-height: 220px; background: #f8f9fa; border-radius: 4px; }
-.thumb-preview-box img { max-height: 380px; max-width: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-.thumb-placeholder { font-size: 12px; color: #6b778c; line-height: 1.5; }
+.thumb-preview-box { display: flex; justify-content: center; align-items: center; min-height: 380px; background: #f8f9fa; border-radius: 6px; }
+.thumb-preview-box img { max-height: 520px; max-width: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+.thumb-placeholder { font-size: 13px; color: #6b778c; line-height: 1.6; }
 
-.modal-footer { display: flex; justify-content: space-between; padding: 12px 18px; background: #f4f5f7; border-top: 1px solid #dfe1e6; }
-.btn-primary { background: #0079bf; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; }
-.btn-danger { background: #ff4757; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 12px; font-weight: bold; color: #42526e; }
+.form-group input, .form-group textarea { padding: 9px; border: 1px solid #ced4da; border-radius: 4px; font-size: 13px; }
+.form-row { display: flex; gap: 12px; }
+.flex-1 { flex: 1; }
+
+.modal-footer { display: flex; justify-content: space-between; padding: 14px 20px; background: #f4f5f7; border-top: 1px solid #dfe1e6; }
+.btn-primary { background: #0079bf; color: #fff; border: none; padding: 9px 20px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+.btn-danger { background: #ff4757; color: #fff; border: none; padding: 9px 20px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 .danger-text { color: #ff4757; background: none; border: none; cursor: pointer; }
