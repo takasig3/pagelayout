@@ -31,8 +31,8 @@
       <div class="control-item">
         <label for="bindingSelect" data-i18n="binding">綴じ方向:</label>
         <select id="bindingSelect">
-          <option value="left" selected data-i18n="leftBinding">左開き (カタログ・パンフ)</option>
-          <option value="right" data-i18n="rightBinding">右開き (マンガ・同人誌)</option>
+          <option value="left" data-i18n="leftBinding">左開き (カタログ・パンフ)</option>
+          <option value="right" selected data-i18n="rightBinding">右開き (マンガ・同人誌)</option>
         </select>
       </div>
 
@@ -126,14 +126,14 @@
           <input type="hidden" id="editCardId">
 
           <div class="form-group">
-            <label for="editTitle" data-i18n="cardTitle">タイトル・コース名</label>
-            <input type="text" id="editTitle" placeholder="例: 表紙イラスト、P3本文">
+            <label for="editTitle">タイトル・ファイル名</label>
+            <input type="text" id="editTitle" placeholder="例: p1, 表紙イラスト">
           </div>
 
           <div class="form-row">
             <div class="form-group flex-1">
               <label for="editCategory" data-i18n="category">カテゴリ / エリア</label>
-              <input type="text" id="editCategory" placeholder="例: カラー、画像">
+              <input type="text" id="editCategory" placeholder="例: 画像, PDF">
             </div>
             <div class="form-group flex-1">
               <label for="editStatus" data-i18n="status">ステータス (進行状況)</label>
@@ -143,12 +143,11 @@
 
           <div class="form-row">
             <div class="form-group flex-1">
-              <label for="editLayoutType" data-i18n="layoutStyle">配置スタイル (重ね/並べ/見開き)</label>
+              <label for="editLayoutType" data-i18n="layoutStyle">配置スタイル (重ね/見開き)</label>
               <select id="editLayoutType">
                 <option value="normal" data-i18n="styleNormal">通常 (1P 全幅)</option>
                 <option value="spread" data-i18n="styleSpread">見開き (2Pにまたがる)</option>
-                <option value="stack" data-i18n="styleStack">重ねる (縦積み 1段/2段)</option>
-                <option value="side" data-i18n="styleSide">並べる (横並び a/b)</option>
+                <option value="stack" data-i18n="styleStack">重ねる (縦積み)</option>
               </select>
             </div>
             <div class="form-group flex-1">
@@ -231,7 +230,6 @@
           <button class="conflict-btn" id="conflictShiftBtn" data-i18n="shiftOpt">➡️ 以降の各ページを後ろに1Pずらす</button>
           <button class="conflict-btn" id="conflictSwapBtn" data-i18n="swapOpt">🔄 カードの位置を入れ替える</button>
           <button class="conflict-btn" id="conflictStackBtn" data-i18n="stackOpt">🥞 重ねる (同じページに縦積み)</button>
-          <button class="conflict-btn" id="conflictSideBtn" data-i18n="sideOpt">⏸️ 並べる (同じページに横並び)</button>
         </div>
       </div>
     </div>
