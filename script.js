@@ -35,86 +35,6 @@ const i18nDict = {
     swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack (Same Page Vertical)", sideOpt: "⏸️ Side-by-Side (Same Page Horizontal)",
     spreadLabel: " (Spread)", coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover",
     badgeImage: "Image", badgePdf: "PDF", badgeUnset: "Unset", youOwner: "You (Owner)"
-  },
-  fr: {
-    undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Relie à gauche", rightBinding: "Relie à droite",
-    totalPages: "Total Pages:", invite: "✉️ Inviter", bgChange: "🖼️ Arrière-plan", addCard: "+ Carte", exportPdf: "Exporter PDF", exportJpg: "Exporter JPG",
-    exportJson: "Sauvegarder", importJson: "Restaurer",
-    collaborators: "👥 Collaborateurs", wakugai: "📦 Cartes non assignées", chushi: "🛑 Annulé",
-    editModalTitle: "Modifier la carte", dropPlaceholder: "Glisser-déposer Image/PDF<br>ou cliquer", deleteImage: "Supprimer l'image",
-    cardTitle: "Titre", category: "Catégorie", status: "Statut", layoutStyle: "Style de mise en page",
-    styleNormal: "Normal", styleSpread: "Double page", styleStack: "Empiler", styleSide: "Côte à côte",
-    assignee: "Assigné à", links: "🔗 Liens", addLink: "+ Ajouter", memo: "Notes (Déposez des fichiers)",
-    deleteCard: "Supprimer", save: "Enregistrer", inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail",
-    inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer", conflictTitle: "🔀 Choisir le placement",
-    conflictMsg: "Une carte est déjà présente. Que voulez-vous faire ?", shiftOpt: "➡️ Décaler les pages de 1P",
-    swapOpt: "🔄 Échanger les positions", stackOpt: "🥞 Empiler", sideOpt: "⏸️ Côte à côte",
-    spreadLabel: " (Double page)", coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture",
-    badgeImage: "Image", badgePdf: "PDF", badgeUnset: "Non défini", youOwner: "Vous (Propriétaire)"
-  },
-  de: {
-    undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
-    totalPages: "Gesamtseiten:", invite: "✉️ Einladen", bgChange: "🖼️ Hintergrund", addCard: "+ Karte", exportPdf: "PDF Export", exportJpg: "JPG Export",
-    exportJson: "Sichern", importJson: "Wiederherstellen",
-    collaborators: "👥 Mitarbeiter", wakugai: "📦 Nicht zugewiesen", chushi: "🛑 Storniert",
-    editModalTitle: "Karte bearbeiten", dropPlaceholder: "Bild/PDF ziehen & ablegen<br>oder klicken", deleteImage: "Bild löschen",
-    cardTitle: "Titel", category: "Kategorie", status: "Status", layoutStyle: "Layout-Stil",
-    styleNormal: "Normal", styleSpread: "Doppelseite", styleStack: "Stapeln", styleSide: "Nebeneinander",
-    assignee: "Zugewiesen an", links: "🔗 Links", addLink: "+ Hinzufügen", memo: "Notizen (Dateien ablegen)",
-    deleteCard: "Löschen", save: "Speichern", inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail",
-    inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden", conflictTitle: "🔀 Platzierung wählen",
-    conflictMsg: "Eine Karte ist bereits vorhanden. Wie möchten Sie vorgehen?", shiftOpt: "➡️ Folgeseiten um 1P verschieben",
-    swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln", sideOpt: "⏸️ Nebeneinander",
-    spreadLabel: " (Doppelseite)", coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite",
-    badgeImage: "Bild", badgePdf: "PDF", badgeUnset: "Nicht festgelegt", youOwner: "Sie (Eigentümer)"
-  },
-  pt: {
-    undo: "Desfazer", redo: "Refazer", binding: "Encadernação:", leftBinding: "À esquerda", rightBinding: "À direita",
-    totalPages: "Total de Páginas:", invite: "✉️ Convidar", bgChange: "🖼️ Fundo", addCard: "+ Cartão", exportPdf: "Exportar PDF", exportJpg: "Exportar JPG",
-    exportJson: "Salvar JSON", importJson: "Restaurar",
-    collaborators: "👥 Colaboradores", wakugai: "📦 Não atribuídos", chushi: "🛑 Cancelados",
-    editModalTitle: "Editar Detalhes", dropPlaceholder: "Arraste Imagem/PDF<br>ou clique para selecionar", deleteImage: "Excluir Imagem",
-    cardTitle: "Título", category: "Categoria", status: "Status", layoutStyle: "Estilo de Layout",
-    styleNormal: "Normal", styleSpread: "Página Dupla", styleStack: "Empilhar", styleSide: "Lado a Lado",
-    assignee: "Atribuído a", links: "🔗 Links", addLink: "+ Adicionar", memo: "Notas (Arraste arquivos)",
-    deleteCard: "Excluir", save: "Salvar", inviteTitle: "✉️ Convidar Membro", inviteEmail: "E-mail",
-    inviteMsg: "Mensagem", cancel: "Cancelar", sendInvite: "Enviar", conflictTitle: "🔀 Escolha o Posicionamento",
-    conflictMsg: "Já existe um cartão no destino. O que deseja fazer?", shiftOpt: "➡️ Mover páginas posteriores em 1P",
-    swapOpt: "🔄 Trocar posições", stackOpt: "🥞 Empilhar", sideOpt: "⏸️ Lado a lado",
-    spreadLabel: " (Página Dupla)", coverLabel: "Capa", frontCover: "Capa", backCover: "Contracapa",
-    badgeImage: "Imagem", badgePdf: "PDF", badgeUnset: "Não definido", youOwner: "Você (Proprietário)"
-  },
-  "zh-TW": {
-    undo: "復原", redo: "重做", binding: "裝訂方向:", leftBinding: "左翻 (目錄/手冊)", rightBinding: "右翻 (漫畫/同人誌)",
-    totalPages: "總頁數:", invite: "✉️ 邀請成員", bgChange: "🖼️ 更換背景", addCard: "+ 新增卡片", exportPdf: "匯出 PDF", exportJpg: "匯出 JPG",
-    exportJson: "備份(JSON)", importJson: "還原(JSON)",
-    collaborators: "👥 協同編輯成員", wakugai: "📦 頁外/未分配區", chushi: "🛑 停用/未放置",
-    editModalTitle: "編輯卡片詳細資料", dropPlaceholder: "拖放 圖片/PDF<br>或點擊選擇檔案", deleteImage: "刪除圖片",
-    cardTitle: "標題/頁面名稱", category: "分類/區域", status: "進度狀態", layoutStyle: "版面樣式",
-    styleNormal: "一般 (單頁全幅)", styleSpread: "跨頁 (跨雙頁)", styleStack: "堆疊 (垂直放置)", styleSide: "並排 (水平放置)",
-    assignee: "負責人", links: "🔗 相關連結", addLink: "+ 新增", memo: "詳細備註 (可直接拖放附件檔案)",
-    deleteCard: "刪除卡片", save: "儲存", inviteTitle: "✉️ 邀請協同編輯成員", inviteEmail: "成員電子郵件",
-    inviteMsg: "邀請訊息", cancel: "取消", sendInvite: "傳送邀請", conflictTitle: "🔀 選擇放置方式",
-    conflictMsg: "目標頁面已有卡片，請選擇處理方式：", shiftOpt: "➡️ 後續頁面依序後移 1P",
-    swapOpt: "🔄 對調卡片位置", stackOpt: "🥞 堆疊 (同一頁垂直)", sideOpt: "⏸️ 並排 (同一頁水平)",
-    spreadLabel: "（跨頁）", coverLabel: "封面・封底", frontCover: "封面(H1)", backCover: "封底(H4)",
-    badgeImage: "圖片", badgePdf: "PDF", badgeUnset: "未設定", youOwner: "您 (建立者)"
-  },
-  ko: {
-    undo: "실행취소", redo: "다시실행", binding: "제본방향:", leftBinding: "좌측제본 (카탈로그)", rightBinding: "우측제본 (만화/동인지)",
-    totalPages: "총 페이지 수:", invite: "✉️ 멤버 초대", bgChange: "🖼️ 배경 변경", addCard: "+ 카드 추가", exportPdf: "PDF 내보내기", exportJpg: "JPG 내보내기",
-    exportJson: "저장(JSON)", importJson: "복원(JSON)",
-    collaborators: "👥 공동 편집 멤버", wakugai: "📦 미배치 카드 보관함", chushi: "🛑 중단/미사용",
-    editModalTitle: "카드 상세 편집", dropPlaceholder: "이미지/PDF를 드래그&드롭<br>또는 클릭하여 선택", deleteImage: "이미지 삭제",
-    cardTitle: "제목/코스명", category: "카테고리/영역", status: "진행 상태", layoutStyle: "배치 스타일",
-    styleNormal: "일반 (1P 전체)", styleSpread: "펼침면 (2P 양면)", styleStack: "포개기 (세로 중첩)", sideOpt: "나란히 (가로 배치)",
-    assignee: "담당자", links: "🔗 관련 링크", addLink: "+ 추가", memo: "상세 메모 (첨부파일 직접 드롭 가능)",
-    deleteCard: "카드 삭제", save: "저장하기", inviteTitle: "✉️ 공동 편집 멤버 초대", inviteEmail: "초대할 이메일",
-    inviteMsg: "초대 메시지", cancel: "취소", sendInvite: "발송", conflictTitle: "🔀 이동 위치 배치 방법 선택",
-    conflictMsg: "이동 위치에 이미 카드가 존재합니다. 어떻게 배치하시겠습니까?", shiftOpt: "➡️ 이후 페이지를 뒤로 1P씩 밀기",
-    swapOpt: "🔄 카드 위치 서로 바꾸기", stackOpt: "포개기 (같은 페이지 세로)", sideOpt: "나란히 (같은 페이지 가로)",
-    spreadLabel: " (펼침면)", coverLabel: "표지・뒷표지", frontCover: "표지(H1)", backCover: "뒷표지(H4)",
-    badgeImage: "이미지", badgePdf: "PDF", badgeUnset: "미설정", youOwner: "나 (소유자)"
   }
 };
 
@@ -131,9 +51,7 @@ let allProjectsStore = {
       bgImage: "",
       collaborators: [{ email: "owner@company.com", name: "あなた (作成者)" }],
       customStatuses: ["未設定", "初校", "再校", "三校", "四校", "五校", "校了", "責了", "ネーム", "ラフ", "線画", "素材待ち", "確認中"],
-      cards: [
-        { id: "c1", title: "表紙イラスト", page: "H1", category: "カラー", status: "校了", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] }
-      ]
+      cards: []
     }
   ]
 };
@@ -202,7 +120,6 @@ function initEvents() {
     }
   });
 
-  // プロジェクト削除機能修復
   document.getElementById("deleteProjectBtn").addEventListener("click", () => {
     if (confirm(`プロジェクト「${projectState.title}」を削除しますか？`)) {
       pushUndo();
@@ -227,9 +144,18 @@ function initEvents() {
     }
   });
 
-  // バックアップ保存・復元イベント
+  // モーダル背景（枠外）クリックで閉じる処理を追加
+  document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) {
+        backdrop.classList.remove("active");
+        currentEditingCard = null;
+      }
+    });
+  });
+
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
-    const jsonStr = JSON.stringify(allProjectsStore, null, 2);
+    const jsonStr = JSON.stringify(allProjectsStore);
     const blob = new Blob([jsonStr], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -252,8 +178,6 @@ function initEvents() {
           saveAndRender();
           renderProjectDropdown();
           alert("データを正常に復元しました。");
-        } else {
-          alert("無効なデータ形式です。");
         }
       } catch (err) {
         alert("JSONファイルの読み込みに失敗しました。");
@@ -284,35 +208,6 @@ function initEvents() {
     saveAndRender();
   });
 
-  const shareBtn = document.getElementById("shareBtn");
-  const inviteModal = document.getElementById("inviteModal");
-  const inviteClose = document.getElementById("inviteModalCloseBtn");
-  const inviteCancel = document.getElementById("inviteCancelBtn");
-  const sendInviteBtn = document.getElementById("sendInviteBtn");
-
-  shareBtn.addEventListener("click", () => {
-    document.getElementById("inviteEmail").value = "";
-    document.getElementById("inviteMessage").value = "";
-    inviteModal.classList.add("active");
-  });
-
-  const closeInviteModal = () => inviteModal.classList.remove("active");
-  inviteClose.addEventListener("click", closeInviteModal);
-  inviteCancel.addEventListener("click", closeInviteModal);
-
-  sendInviteBtn.addEventListener("click", () => {
-    const email = document.getElementById("inviteEmail").value.trim();
-    if (!email) {
-      alert("メールアドレスを入力してください。");
-      return;
-    }
-    pushUndo();
-    projectState.collaborators.push({ email: email, name: email.split("@")[0] });
-    closeInviteModal();
-    saveAndRender();
-    alert(`「${email}」宛に招待メールを送信しました！`);
-  });
-
   document.getElementById("addCardBtn").addEventListener("click", () => {
     const title = prompt("追加するコース・カード名を入力してください:", "新規コース");
     if (title) {
@@ -336,94 +231,12 @@ function initEvents() {
     }
   });
 
-  const bgBtn = document.getElementById("bgChangeBtn");
-  const bgInput = document.getElementById("bgFileInput");
-  bgBtn.addEventListener("click", () => {
-    if (projectState.bgImage && confirm("背景画像をリセットしますか？\n（キャンセルを押すと新しい画像を選択できます）")) {
-      pushUndo();
-      projectState.bgImage = "";
-      saveAndRender();
-    } else {
-      bgInput.click();
-    }
-  });
-
-  bgInput.addEventListener("change", (e) => {
-    if (e.target.files && e.target.files[0]) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        pushUndo();
-        projectState.bgImage = event.target.result;
-        saveAndRender();
-      };
-      reader.readAsDataURL(e.target.files[0]);
-    }
-  });
-
   document.getElementById("undoBtn").addEventListener("click", () => executeUndo());
   document.getElementById("redoBtn").addEventListener("click", () => executeRedo());
 
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
-
-  document.getElementById("addLinkBtn").addEventListener("click", () => {
-    const nameInput = document.getElementById("linkNameInput");
-    const urlInput = document.getElementById("linkUrlInput");
-    const name = nameInput.value.trim();
-    const url = urlInput.value.trim();
-
-    if (!url) {
-      alert("URLを入力してください。");
-      return;
-    }
-
-    tempLinksList.push({ name: name || url, url: url });
-    nameInput.value = "";
-    urlInput.value = "";
-    renderLinksList();
-  });
-
-  const sendChatBtn = document.getElementById("sendChatBtn");
-  const chatMsgInput = document.getElementById("chatMsgInput");
-
-  const postChatMessage = () => {
-    const user = document.getElementById("chatUserInput").value.trim() || "担当者";
-    const msg = chatMsgInput.value.trim();
-    if (!msg) return;
-
-    const now = new Date();
-    const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-    tempChatsList.push({ user: user, msg: msg, time: timeStr });
-    chatMsgInput.value = "";
-    renderChatThread();
-  };
-
-  sendChatBtn.addEventListener("click", postChatMessage);
-
-  const conflictModal = document.getElementById("conflictModal");
-  document.getElementById("conflictModalCloseBtn").addEventListener("click", () => conflictModal.classList.remove("active"));
-
-  document.getElementById("conflictShiftBtn").addEventListener("click", () => executeConflictAction("shift"));
-  document.getElementById("conflictSwapBtn").addEventListener("click", () => executeConflictAction("swap"));
-  document.getElementById("conflictStackBtn").addEventListener("click", () => executeConflictAction("stack"));
-  document.getElementById("conflictSideBtn").addEventListener("click", () => executeConflictAction("side"));
-
-  document.getElementById("editStatus").addEventListener("change", (e) => {
-    if (e.target.value === "__add_new__") {
-      const newStatus = prompt("新しいステータス名を入力してください (例: 最終校正, 印刷中):");
-      if (newStatus && newStatus.trim() !== "") {
-        const cleanStatus = newStatus.trim();
-        if (!projectState.customStatuses.includes(cleanStatus)) {
-          projectState.customStatuses.push(cleanStatus);
-        }
-        populateStatusOptions(cleanStatus);
-      } else {
-        e.target.value = currentEditingCard ? currentEditingCard.status || "未設定" : "未設定";
-      }
-    }
-  });
 
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
@@ -473,82 +286,42 @@ function renderProjectDropdown() {
   select.appendChild(addOpt);
 }
 
-function renderChatThread() {
-  const box = document.getElementById("chatThreadBox");
-  box.innerHTML = "";
-  if (tempChatsList.length > 0) {
-    tempChatsList.forEach(c => {
-      const item = document.createElement("div");
-      item.className = "chat-message-item";
-      item.innerHTML = `
-        <div class="chat-msg-header">
-          <span>👤 ${c.user}</span>
-          <span class="chat-msg-time">${c.time}</span>
-        </div>
-        <div>${c.msg}</div>
-      `;
-      box.appendChild(item);
-    });
-    box.scrollTop = box.scrollHeight;
-  } else {
-    box.innerHTML = `<span style="font-size:11px; color:#a0aec0; text-align:center;">コメントはまだありません</span>`;
-  }
-}
-
-// サムネイル画像・PDF変換関数
+// 🌟 軽量サムネイル生成処理（動作軽量化）
 function processFileToImage(file, callback) {
-  if (!file) {
-    callback("");
-    return;
-  }
+  if (!file) { callback(""); return; }
 
-  // 1. PDF ファイル処理
+  // PDF処理
   if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
     if (window.pdfjsLib) {
-      try {
-        const fileReader = new FileReader();
-        fileReader.onload = function() {
-          const typedarray = new Uint8Array(this.result);
-          pdfjsLib.getDocument(typedarray).promise.then(pdf => {
-            pdf.getPage(1).then(page => {
-              const viewport = page.getViewport({ scale: 1.5 });
-              const canvas = document.createElement('canvas');
-              const context = canvas.getContext('2d');
-              canvas.height = viewport.height;
-              canvas.width = viewport.width;
+      const fileReader = new FileReader();
+      fileReader.onload = function() {
+        const typedarray = new Uint8Array(this.result);
+        pdfjsLib.getDocument(typedarray).promise.then(pdf => {
+          pdf.getPage(1).then(page => {
+            const viewport = page.getViewport({ scale: 0.6 }); // スケールを落として高速・軽量化
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
 
-              page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
-                callback(canvas.toDataURL("image/jpeg", 0.85));
-              }).catch((e) => {
-                console.error("PDF page render error:", e);
-                callback("");
-              });
-            }).catch((e) => {
-              console.error("PDF getPage error:", e);
-              callback("");
+            page.render({ canvasContext: context, viewport: viewport }).promise.then(() => {
+              callback(canvas.toDataURL("image/jpeg", 0.6));
             });
-          }).catch((e) => {
-            console.error("PDF getDocument error:", e);
-            callback("");
           });
-        };
-        fileReader.readAsArrayBuffer(file);
-        return;
-      } catch(e) {
-        console.error("PDF.js processing error:", e);
-      }
+        });
+      };
+      fileReader.readAsArrayBuffer(file);
+      return;
     }
-    callback("");
-    return;
   }
 
-  // 2. 画像（JPG/PNG/WebP）処理
+  // 画像処理（軽量リサイズ）
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
       const canvas = document.createElement("canvas");
-      const MAX_WIDTH = 800;
+      const MAX_WIDTH = 320; // 320pxに縮小してメモリ削減
       let width = img.width;
       let height = img.height;
 
@@ -561,10 +334,7 @@ function processFileToImage(file, callback) {
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, width, height);
-      callback(canvas.toDataURL("image/jpeg", 0.85));
-    };
-    img.onerror = function() {
-      callback(e.target.result);
+      callback(canvas.toDataURL("image/jpeg", 0.6)); // 画質0.6で容量圧縮
     };
     img.src = e.target.result;
   };
@@ -584,24 +354,9 @@ function updateModalThumbPreview(base64) {
   }
 }
 
-function populateStatusOptions(selectedVal) {
-  const select = document.getElementById("editStatus");
-  select.innerHTML = "";
-
-  projectState.customStatuses.forEach(st => {
-    const opt = document.createElement("option");
-    opt.value = st;
-    opt.innerText = st;
-    if (st === selectedVal) opt.selected = true;
-    select.appendChild(opt);
-  });
-}
-
 function openModal(card) {
   currentEditingCard = card;
   tempThumbnailBase64 = card.thumbnail || "";
-  tempChatsList = card.chats ? [...card.chats] : [];
-  tempLinksList = card.links ? [...card.links] : [];
 
   document.getElementById("editCardId").value = card.id;
   document.getElementById("editTitle").value = card.title || "";
@@ -609,10 +364,6 @@ function openModal(card) {
   document.getElementById("editAssignee").value = card.assignee || "";
   document.getElementById("editMemo").value = card.memo || "";
   document.getElementById("editLayoutType").value = card.layoutType || "normal";
-
-  populateStatusOptions(card.status || "未設定");
-  renderChatThread();
-  renderLinksList();
 
   const dict = i18nDict[currentLang] || i18nDict["ja"];
   const pageBadge = document.getElementById("modalPageBadge");
@@ -623,25 +374,6 @@ function openModal(card) {
   updateModalThumbPreview(tempThumbnailBase64);
   document.getElementById("editModal").classList.add("active");
 }
-
-function renderLinksList() {
-  const container = document.getElementById("linksListContainer");
-  container.innerHTML = "";
-  tempLinksList.forEach((lnk, idx) => {
-    const div = document.createElement("div");
-    div.className = "link-item-box";
-    div.innerHTML = `
-      <a href="${lnk.url}" target="_blank">${lnk.name}</a>
-      <button type="button" class="remove-link-btn" onclick="removeTempLink(${idx})">✕</button>
-    `;
-    container.appendChild(div);
-  });
-}
-
-window.removeTempLink = function(idx) {
-  tempLinksList.splice(idx, 1);
-  renderLinksList();
-};
 
 function closeModal() {
   document.getElementById("editModal").classList.remove("active");
@@ -657,9 +389,7 @@ function saveModalCard() {
   currentEditingCard.layoutType = document.getElementById("editLayoutType").value || "normal";
   currentEditingCard.assignee = document.getElementById("editAssignee").value.trim() || "";
   currentEditingCard.memo = document.getElementById("editMemo").value.trim();
-  currentEditingCard.thumbnail = tempThumbnailBase64;
-  currentEditingCard.chats = tempChatsList;
-  currentEditingCard.links = tempLinksList;
+  currentEditingCard.thumbnail = tempThumbnailBase64; // サムネイル更新
   closeModal();
   saveAndRender();
 }
@@ -674,51 +404,6 @@ function deleteModalCard() {
   }
 }
 
-function executeConflictAction(actionType) {
-  if (!pendingDropAction) return;
-  pushUndo();
-
-  const { draggedCardIds, targetPageNum, existingCards } = pendingDropAction;
-
-  if (actionType === "shift") {
-    const targetP = parseInt(targetPageNum, 10);
-    if (!isNaN(targetP)) {
-      for (let p = projectState.totalPages - 3; p >= targetP; p--) {
-        const pCards = projectState.cards.filter(c => c.page === String(p) && !draggedCardIds.includes(c.id));
-        pCards.forEach(c => {
-          c.page = String(p + 1);
-        });
-      }
-    }
-    draggedCardIds.forEach(id => {
-      const card = projectState.cards.find(c => c.id === id);
-      if (card) card.page = targetPageNum;
-    });
-
-  } else if (actionType === "swap") {
-    const targetCard = existingCards[0];
-    const sourceCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
-    if (sourceCard && targetCard) {
-      const tempPage = sourceCard.page;
-      sourceCard.page = targetPageNum;
-      targetCard.page = tempPage;
-    }
-  } else if (actionType === "stack" || actionType === "side") {
-    draggedCardIds.forEach(id => {
-      const card = projectState.cards.find(c => c.id === id);
-      if (card) {
-        card.page = targetPageNum;
-        card.layoutType = actionType;
-      }
-    });
-  }
-
-  document.getElementById("conflictModal").classList.remove("active");
-  pendingDropAction = null;
-  selectedCardIds.clear();
-  saveAndRender();
-}
-
 function saveToLocalStorage() {
   localStorage.setItem("pagelayout_store", JSON.stringify(allProjectsStore));
 }
@@ -729,17 +414,9 @@ function loadFromLocalStorage() {
     try {
       allProjectsStore = JSON.parse(saved);
       const activeProj = allProjectsStore.projects.find(p => p.id === allProjectsStore.currentProjectId);
-      if (activeProj) {
-        projectState = activeProj;
-      } else {
-        projectState = allProjectsStore.projects[0];
-        allProjectsStore.currentProjectId = projectState.id;
-      }
-      document.getElementById("pageSelect").value = projectState.totalPages;
-      document.getElementById("bindingSelect").value = projectState.binding || "left";
-    } catch (e) {
-      console.error(e);
-    }
+      if (activeProj) projectState = activeProj;
+      else projectState = allProjectsStore.projects[0];
+    } catch (e) { console.error(e); }
   }
 }
 
@@ -750,18 +427,7 @@ function saveAndRender() {
 
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
-
   const dict = i18nDict[currentLang] || i18nDict["ja"];
-
-  const memberList = document.getElementById("memberList");
-  memberList.innerHTML = "";
-  projectState.collaborators.forEach((mem, idx) => {
-    const tag = document.createElement("span");
-    tag.className = "member-tag";
-    const nameText = idx === 0 ? (dict.youOwner || "あなた (作成者)") : mem.name;
-    tag.innerText = `👤 ${nameText}`;
-    memberList.appendChild(tag);
-  });
 
   const grid = document.getElementById("daiwariGrid");
   const wakugaiGrid = document.getElementById("wakugaiGrid");
@@ -779,23 +445,14 @@ function renderGrid() {
 
   if (isRightBinding) {
     pairsData.push({ labelL: `${dict.frontCover || "表紙"}(H1)`, labelR: `${dict.backCover || "裏表紙"}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel || "表紙・裏表紙" });
-
     for (let i = 1; i <= honbunCount; i += 2) {
-      const pageA = String(i);
-      const pageB = String(i + 1);
-      pairsData.push({ labelL: `${pageB} P`, labelR: `${pageA} P`, pageL: pageB, pageR: pageA, title: `${pageA} - ${pageB} P${dict.spreadLabel || "（見開き）"}` });
+      pairsData.push({ labelL: `${i+1} P`, labelR: `${i} P`, pageL: String(i+1), pageR: String(i), title: `${i} - ${i+1} P${dict.spreadLabel || "（見開き）"}` });
     }
-
-    grid.style.direction = "rtl";
-
   } else {
     pairsData.push({ labelL: `${dict.backCover || "裏表紙"}(H4)`, labelR: `${dict.frontCover || "表紙"}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel || "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
-      const pageA = String(i);
-      const pageB = String(i + 1);
-      pairsData.push({ labelL: `${pageA} P`, labelR: `${pageB} P`, pageL: pageA, pageR: pageB, title: `${pageA} - ${pageB} P${dict.spreadLabel || "（見開き）"}` });
+      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel || "（見開き）"}` });
     }
-    grid.style.direction = "ltr";
   }
 
   pairsData.forEach(pair => {
@@ -821,9 +478,6 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
 
   const body = document.createElement("div");
   body.className = "pair-body";
-
-  body.style.direction = "ltr";
-  header.style.direction = "ltr";
 
   body.appendChild(createPageBox(pageValL, labelL));
   body.appendChild(createPageBox(pageValR, labelR));
@@ -860,12 +514,12 @@ function createCardElement(card) {
   const isChecked = selectedCardIds.has(card.id);
   const checkboxHtml = `<input type="checkbox" class="card-checkbox" ${isChecked ? "checked" : ""}>`;
 
+  // カードサムネイル表示
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
 
   let catText = card.category || "未設定";
   if (catText === "画像") catText = dict.badgeImage || "画像";
   else if (catText === "PDF" || catText === "ファイル") catText = dict.badgePdf || "PDF";
-  else if (catText === "未設定") catText = dict.badgeUnset || "未設定";
 
   let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status">${card.status}</span>` : "";
 
@@ -877,17 +531,13 @@ function createCardElement(card) {
       ${statusHtml}
     </div>
     <div class="card-title">${card.title}</div>
-    ${card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : ""}
   `;
 
   const chk = el.querySelector(".card-checkbox");
   chk.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (chk.checked) {
-      selectedCardIds.add(card.id);
-    } else {
-      selectedCardIds.delete(card.id);
-    }
+    if (chk.checked) selectedCardIds.add(card.id);
+    else selectedCardIds.delete(card.id);
     renderGrid();
   });
 
@@ -907,7 +557,6 @@ function createCardElement(card) {
   return el;
 }
 
-// ファイルドロップ時のサムネイル生成
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -916,21 +565,10 @@ function setupDropZone(element, pageNum) {
     e.stopPropagation();
   });
 
-  element.addEventListener("dragenter", (e) => {
-    e.preventDefault();
-    element.classList.add("drag-over");
-  });
-
-  element.addEventListener("dragleave", () => {
-    element.classList.remove("drag-over");
-  });
-
   element.addEventListener("drop", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    element.classList.remove("drag-over");
 
-    // PCからのファイル直接ドロップ時
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       pushUndo();
@@ -954,11 +592,8 @@ function setupDropZone(element, pageNum) {
 
       projectState.cards.push(newCard);
 
-      // 非同期サムネイル生成
       processFileToImage(file, (base64) => {
-        if (base64) {
-          newCard.thumbnail = base64;
-        }
+        newCard.thumbnail = base64;
         saveAndRender();
       });
 
@@ -966,35 +601,19 @@ function setupDropZone(element, pageNum) {
       return;
     }
 
-    // 画面内カードのドラッグ移動時
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
-    try {
-      draggedIds = JSON.parse(rawData);
-    } catch(err) {
-      if (rawData) draggedIds = [rawData];
-    }
+    try { draggedIds = JSON.parse(rawData); } catch(err) { if (rawData) draggedIds = [rawData]; }
 
     if (!draggedIds || draggedIds.length === 0) return;
 
-    const existingCards = projectState.cards.filter(c => c.page === pageNum && !draggedIds.includes(c.id));
-
-    if (existingCards.length > 0 && pageNum !== "枠外" && pageNum !== "中止") {
-      pendingDropAction = {
-        draggedCardIds: draggedIds,
-        targetPageNum: pageNum,
-        existingCards: existingCards
-      };
-      document.getElementById("conflictModal").classList.add("active");
-    } else {
-      pushUndo();
-      draggedIds.forEach(id => {
-        const card = projectState.cards.find(c => c.id === id);
-        if (card) card.page = pageNum;
-      });
-      selectedCardIds.clear();
-      saveAndRender();
-    }
+    pushUndo();
+    draggedIds.forEach(id => {
+      const card = projectState.cards.find(c => c.id === id);
+      if (card) card.page = pageNum;
+    });
+    selectedCardIds.clear();
+    saveAndRender();
   });
 }
 
@@ -1008,16 +627,14 @@ function pushUndo() {
 function executeUndo() {
   if (undoStack.length === 0) return;
   redoStack.push(JSON.stringify(projectState));
-  const previous = undoStack.pop();
-  projectState = JSON.parse(previous);
+  projectState = JSON.parse(undoStack.pop());
   saveAndRender();
 }
 
 function executeRedo() {
   if (redoStack.length === 0) return;
   undoStack.push(JSON.stringify(projectState));
-  const next = redoStack.pop();
-  projectState = JSON.parse(next);
+  projectState = JSON.parse(redoStack.pop());
   saveAndRender();
 }
 
