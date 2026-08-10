@@ -678,6 +678,14 @@ function deleteModalCard() {
   }
 }
 
+// 相方ページ番号の計算ヘルパー（スプレッドの対ページ特定）
+function getPartnerPageNum(pageNum) {
+  const p = parseInt(pageNum, 10);
+  if (isNaN(p)) return null;
+  return p % 2 === 1 ? String(p + 1) : String(p - 1);
+}
+
+// 移動衝突アクション処理
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -808,7 +816,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* ページ構成描画（右開き: 右＝奇数 / 左＝偶数） */
+/* ページ構成描画 */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -848,12 +856,11 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // 右開き: 右側＝奇数P(1P) / 左側＝偶数P(2P)
   if (isRightBinding) {
     grid.classList.add("rtl-grid");
     pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      pairsData.push({ labelL: `${i+1} P`, labelR: `${i} P`, pageL: String(i+1), pageR: String(i), title: `${i} - ${i+1} P${dict.spreadLabel}` });
+      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   } else {
     grid.classList.remove("rtl-grid");
@@ -970,13 +977,7 @@ function createCardElement(card) {
   return el;
 }
 
-function getPartnerPageNum(pageNum) {
-  const p = parseInt(pageNum, 10);
-  if (isNaN(p)) return null;
-  return p % 2 === 1 ? String(p + 1) : String(p - 1);
-}
-
-// ドロップゾーン（相方ページに置かれた見開きカードを確実に漏れなく検索）
+// ✨ 修復ドロップゾーン（直接ドロップページ、およびスプレッド内見開きカードを正確に判定）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -1039,12 +1040,19 @@ function setupDropZone(element, pageNum) {
       });
 
     const partnerPage = getPartnerPageNum(pageNum);
+
+    // ドロップ対象ページに直接置かれたカード群
+    const directCards = projectState.cards.filter(c => c.page === pageNum && !draggedIds.includes(c.id));
     
-    // ドロップ先ページ、またはペア相方ページに存在する全カード（見開き含む）を漏れなく検索
-    const existingCards = projectState.cards.filter(c => 
-      (c.page === pageNum || c.page === partnerPage || (partnerPage && c.page === partnerPage && c.layoutType === "spread")) && 
+    // スプレッド内（自ページまたは相方ページ）に置かれた「見開きカード」
+    const spreadCardInPair = projectState.cards.filter(c => 
+      (c.page === pageNum || c.page === partnerPage) && 
+      c.layoutType === "spread" && 
       !draggedIds.includes(c.id)
     );
+
+    // 衝突カードの全リストを集約
+    const existingCards = Array.from(new Set([...directCards, ...spreadCardInPair]));
 
     if (existingCards.length > 0 && pageNum !== "枠外" && pageNum !== "中止") {
       pendingDropAction = {
