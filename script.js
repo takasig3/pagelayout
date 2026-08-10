@@ -35,34 +35,6 @@ const i18nDict = {
     shiftOpt: "➡️ Shift pages back", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
     coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: " (Spread)", youOwner: "You (Owner)",
     statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved"
-  },
-  fr: {
-    undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Reliure Gauche", rightBinding: "Reliure Droite",
-    totalPages: "Total Pages:", invite: "✉️ Inviter", bgChange: "🖼️ Arrière-plan", addCard: "+ Carte", exportPdf: "Exporter PDF", exportJpg: "Exporter JPG",
-    exportJson: "Sauvegarder", importJson: "Restaurer", collaborators: "👥 Collaborateurs", wakugai: "📦 Non assignées", chushi: "🛑 Annulé",
-    editModalTitle: "Détails de la carte", dropPlaceholder: "Glisser-déposer Image/PDF<br>ou cliquer", deleteImage: "Supprimer",
-    cardTitle: "Titre / Nom du fichier", category: "Catégorie", status: "Statut", layoutStyle: "Style",
-    styleNormal: "Normal", styleSpread: "Double page", styleStack: "Empiler", assignee: "Assigné à", links: "🔗 Liens", addLink: "+ Ajouter",
-    memo: "Notes (Déposez des fichiers)", chat: "💬 Commentaires", send: "Envoyer", deleteCard: "Supprimer", save: "Enregistrer",
-    inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail", inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer",
-    conflictTitle: "🔀 Choisir le placement", conflictMsg: "Une carte est déjà présente.",
-    shiftOpt: "➡️ Décaler", swapOpt: "🔄 Échanger", stackOpt: "🥞 Empiler",
-    coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture", spreadLabel: " (Double page)", youOwner: "Vous (Propriétaire)",
-    statusUnset: "Non défini", statusRough: "Brouillon", status1st: "1ère Épreuve", status2nd: "2ème Épreuve", statusCheck: "Validé sous réserve", statusDone: "Validé"
-  },
-  de: {
-    undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
-    totalPages: "Gesamtseiten:", invite: "✉️ Einladen", bgChange: "🖼️ Hintergrund", addCard: "+ Karte", exportPdf: "PDF Export", exportJpg: "JPG Export",
-    exportJson: "Sichern", importJson: "Wiederherstellen", collaborators: "👥 Mitarbeiter", wakugai: "📦 Nicht zugewiesen", chushi: "🛑 Storniert",
-    editModalTitle: "Karte bearbeiten", dropPlaceholder: "Bild/PDF ablegen<br>oder klicken", deleteImage: "Bild löschen",
-    cardTitle: "Titel / Dateiname", category: "Kategorie", status: "Status", layoutStyle: "Layout-Stil",
-    styleNormal: "Normal", styleSpread: "Doppelseite", styleStack: "Stapeln", assignee: "Zugewiesen an", links: "🔗 Links", addLink: "+ Hinzufügen",
-    memo: "Notizen (Dateien ablegen)", chat: "💬 Kommentare", send: "Senden", deleteCard: "Löschen", save: "Speichern",
-    inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail", inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden",
-    conflictTitle: "🔀 Platzierung wählen", conflictMsg: "Eine Karte ist bereits vorhanden.",
-    shiftOpt: "➡️ Verschieben", swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln",
-    coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite", spreadLabel: " (Doppelseite)", youOwner: "Sie (Eigentümer)",
-    statusUnset: "Nicht festgelegt", statusRough: "Entwurf", status1st: "1. Korrektur", status2nd: "2. Korrektur", statusCheck: "Freigabe m.Ä.", statusDone: "Freigegeben"
   }
 };
 
@@ -94,6 +66,7 @@ let tempLinksList = [];
 let tempChatsList = [];
 let selectedCardIds = new Set();
 let pendingDropAction = null;
+let tempSortedCards = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   loadFromLocalStorage();
@@ -199,6 +172,12 @@ function initEvents() {
     projectState.totalPages = parseInt(e.target.value, 10);
     saveAndRender();
   });
+
+  // 📋 リスト並び替えモーダルの起動・イベント
+  document.getElementById("openSortModalBtn").addEventListener("click", openSortModal);
+  document.getElementById("sortModalCloseBtn").addEventListener("click", () => document.getElementById("sortModal").classList.remove("active"));
+  document.getElementById("sortCancelBtn").addEventListener("click", () => document.getElementById("sortModal").classList.remove("active"));
+  document.getElementById("sortSaveBtn").addEventListener("click", saveSortedCards);
 
   document.getElementById("editStatus").addEventListener("change", (e) => {
     if (e.target.value === "__add_new_status__") {
@@ -423,6 +402,70 @@ function initEvents() {
       }
     });
   }
+}
+
+// 📋 リスト形式並び替えモーダルのロジック
+function openSortModal() {
+  const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
+  tempSortedCards = [...projectState.cards].sort((a, b) => {
+    const rankA = pageRank[a.page] !== undefined ? pageRank[a.page] : parseInt(a.page, 10);
+    const rankB = pageRank[b.page] !== undefined ? pageRank[b.page] : parseInt(b.page, 10);
+    return rankA - rankB;
+  });
+
+  renderSortListUI();
+  document.getElementById("sortModal").classList.add("active");
+}
+
+function renderSortListUI() {
+  const container = document.getElementById("sortableCardList");
+  container.innerHTML = "";
+
+  tempSortedCards.forEach((card, idx) => {
+    const item = document.createElement("div");
+    item.className = "sort-item";
+    item.innerHTML = `
+      <div class="sort-item-info">
+        <span class="sort-page-tag">${card.page === 'H1' ? '表紙' : card.page === 'H4' ? '裏表紙' : card.page + 'P'}</span>
+        <strong>${card.title}</strong>
+        ${card.layoutType === 'spread' ? '<span style="color:#ff9f43; font-weight:bold;">[見開き]</span>' : ''}
+      </div>
+      <div class="sort-item-actions">
+        <button class="sort-btn" onclick="moveSortItem(${idx}, -1)">▲ 上へ</button>
+        <button class="sort-btn" onclick="moveSortItem(${idx}, 1)">▼ 下へ</button>
+      </div>
+    `;
+    container.appendChild(item);
+  });
+}
+
+window.moveSortItem = function(idx, direction) {
+  const targetIdx = idx + direction;
+  if (targetIdx < 0 || targetIdx >= tempSortedCards.length) return;
+  const temp = tempSortedCards[idx];
+  tempSortedCards[idx] = tempSortedCards[targetIdx];
+  tempSortedCards[targetIdx] = temp;
+  renderSortListUI();
+};
+
+function saveSortedCards() {
+  pushUndo();
+  // リストの順序に基づいて1Pから連番再セット
+  let currentPageNum = 1;
+  tempSortedCards.forEach(card => {
+    if (card.page !== 'H1' && card.page !== 'H4' && card.page !== '枠外' && card.page !== '中止') {
+      card.page = String(currentPageNum);
+      if (card.layoutType === 'spread') {
+        currentPageNum += 2; // 見開きは2P分消費
+      } else {
+        currentPageNum += 1;
+      }
+    }
+  });
+
+  projectState.cards = tempSortedCards;
+  document.getElementById("sortModal").classList.remove("active");
+  saveAndRender();
 }
 
 function processFileToFastThumbnail(file, maxPx = 1400, quality = 0.85, callback) {
@@ -678,14 +721,12 @@ function deleteModalCard() {
   }
 }
 
-// 相方ページ番号の計算ヘルパー（スプレッドの対ページ特定）
 function getPartnerPageNum(pageNum) {
   const p = parseInt(pageNum, 10);
   if (isNaN(p)) return null;
   return p % 2 === 1 ? String(p + 1) : String(p - 1);
 }
 
-// 移動衝突アクション処理
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -816,7 +857,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* ページ構成描画 */
+/* ページ構成描画（右開き: 右＝奇数 / 左＝偶数） */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -856,11 +897,12 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
+  // 右開き: 右＝奇数P(1P) / 左＝偶数P(2P)
   if (isRightBinding) {
     grid.classList.add("rtl-grid");
     pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
+      pairsData.push({ labelL: `${i+1} P`, labelR: `${i} P`, pageL: String(i+1), pageR: String(i), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   } else {
     grid.classList.remove("rtl-grid");
@@ -977,7 +1019,7 @@ function createCardElement(card) {
   return el;
 }
 
-// ✨ 修復ドロップゾーン（直接ドロップページ、およびスプレッド内見開きカードを正確に判定）
+// ドロップゾーン（見開きカード検出および完全判定ロジック）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -1041,19 +1083,19 @@ function setupDropZone(element, pageNum) {
 
     const partnerPage = getPartnerPageNum(pageNum);
 
-    // ドロップ対象ページに直接置かれたカード群
+    // ドロップ先ページに直接存在するカード
     const directCards = projectState.cards.filter(c => c.page === pageNum && !draggedIds.includes(c.id));
     
-    // スプレッド内（自ページまたは相方ページ）に置かれた「見開きカード」
-    const spreadCardInPair = projectState.cards.filter(c => 
+    // 自ページまたは相方ページに置かれた「見開きカード」
+    const spreadCards = projectState.cards.filter(c => 
       (c.page === pageNum || c.page === partnerPage) && 
       c.layoutType === "spread" && 
       !draggedIds.includes(c.id)
     );
 
-    // 衝突カードの全リストを集約
-    const existingCards = Array.from(new Set([...directCards, ...spreadCardInPair]));
+    const existingCards = Array.from(new Set([...directCards, ...spreadCards]));
 
+    // カードが既に存在する枠へドロップした時のみ、衝突モーダルを起動
     if (existingCards.length > 0 && pageNum !== "枠外" && pageNum !== "中止") {
       pendingDropAction = {
         draggedCardIds: draggedIds,
