@@ -4,6 +4,68 @@ if (window.pdfjsLib) {
 
 const STORAGE_KEY = 'pagelayout_store';
 
+// 多言語辞書データ
+const i18nDict = {
+  ja: {
+    undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
+    totalPages: "総ページ数:", invite: "✉️ メンバー招待", bgChange: "🖼️ 背景変更", addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
+    exportJson: "保存(JSON)", importJson: "復元(JSON)",
+    collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場", chushi: "🛑 中止コース / 未使用",
+    editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除",
+    cardTitle: "タイトル・ファイル名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/見開き)",
+    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)",
+    assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※資料ファイルをここに直接ドロップで添付可能）",
+    chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "保存する",
+    inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
+    conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
+    shiftOpt: "➡️ 以降の各ページを後ろに1Pずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
+    coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "（見開き）", youOwner: "あなた (作成者)"
+  },
+  en: {
+    undo: "Undo", redo: "Redo", binding: "Binding:", leftBinding: "Left-bound (Brochure)", rightBinding: "Right-bound (Manga)",
+    totalPages: "Total Pages:", invite: "✉️ Invite Member", bgChange: "🖼️ Change BG", addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
+    exportJson: "Backup(JSON)", importJson: "Restore(JSON)",
+    collaborators: "👥 Collaborators", wakugai: "📦 Unassigned Cards", chushi: "🛑 Unused / Canceled",
+    editModalTitle: "Card Details", dropPlaceholder: "Drag & Drop Image/PDF<br>or click to select", deleteImage: "Delete Image",
+    cardTitle: "Title / File Name", category: "Category", status: "Status", layoutStyle: "Layout Style",
+    styleNormal: "Normal (Full Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)",
+    assignee: "Assignee", links: "🔗 Links", addLink: "+ Add", memo: "Notes (Drop files to attach)",
+    chat: "💬 Comments Thread", send: "Send", deleteCard: "Delete Card", save: "Save",
+    inviteTitle: "✉️ Invite Member", inviteEmail: "Email", inviteMsg: "Message", cancel: "Cancel", sendInvite: "Send Invite",
+    conflictTitle: "🔀 Choose Placement", conflictMsg: "A card already exists at the destination.",
+    shiftOpt: "➡️ Shift pages back by 1P", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
+    coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: " (Spread)", youOwner: "You (Owner)"
+  },
+  fr: {
+    undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Reliure Gauche", rightBinding: "Reliure Droite",
+    totalPages: "Total Pages:", invite: "✉️ Inviter", bgChange: "🖼️ Arrière-plan", addCard: "+ Carte", exportPdf: "Exporter PDF", exportJpg: "Exporter JPG",
+    exportJson: "Sauvegarder", importJson: "Restaurer", collaborators: "👥 Collaborateurs", wakugai: "📦 Non assignées", chushi: "🛑 Annulé",
+    editModalTitle: "Détails de la carte", dropPlaceholder: "Glisser-déposer Image/PDF<br>ou cliquer", deleteImage: "Supprimer",
+    cardTitle: "Titre / Nom du fichier", category: "Catégorie", status: "Statut", layoutStyle: "Style",
+    styleNormal: "Normal", styleSpread: "Double page", styleStack: "Empiler", assignee: "Assigné à", links: "🔗 Liens", addLink: "+ Ajouter",
+    memo: "Notes (Déposez des fichiers)", chat: "💬 Commentaires", send: "Envoyer", deleteCard: "Supprimer", save: "Enregistrer",
+    inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail", inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer",
+    conflictTitle: "🔀 Choisir le placement", conflictMsg: "Une carte est déjà présente.",
+    shiftOpt: "➡️ Décaler de 1P", swapOpt: "🔄 Échanger", stackOpt: "🥞 Empiler",
+    coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture", spreadLabel: " (Double page)", youOwner: "Vous (Propriétaire)"
+  },
+  de: {
+    undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
+    totalPages: "Gesamtseiten:", invite: "✉️ Einladen", bgChange: "🖼️ Hintergrund", addCard: "+ Karte", exportPdf: "PDF Export", exportJpg: "JPG Export",
+    exportJson: "Sichern", importJson: "Wiederherstellen", collaborators: "👥 Mitarbeiter", wakugai: "📦 Nicht zugewiesen", chushi: "🛑 Storniert",
+    editModalTitle: "Karte bearbeiten", dropPlaceholder: "Bild/PDF ablegen<br>oder klicken", deleteImage: "Bild löschen",
+    cardTitle: "Titel / Dateiname", category: "Kategorie", status: "Status", layoutStyle: "Layout-Stil",
+    styleNormal: "Normal", styleSpread: "Doppelseite", styleStack: "Stapeln", assignee: "Zugewiesen an", links: "🔗 Links", addLink: "+ Hinzufügen",
+    memo: "Notizen (Dateien ablegen)", chat: "💬 Kommentare", send: "Senden", deleteCard: "Löschen", save: "Speichern",
+    inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail", inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden",
+    conflictTitle: "🔀 Platzierung wählen", conflictMsg: "Eine Karte ist bereits vorhanden.",
+    shiftOpt: "➡️ Um 1P verschieben", swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln",
+    coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite", spreadLabel: " (Doppelseite)", youOwner: "Sie (Eigentümer)"
+  }
+};
+
+let currentLang = "ja";
+
 let allProjectsStore = {
   currentProjectId: "proj_default",
   projects: [
@@ -36,10 +98,24 @@ document.addEventListener("DOMContentLoaded", () => {
   initEvents();
   renderProjectDropdown();
   renderGrid();
+  applyLanguage(currentLang);
 });
 
+function applyLanguage(lang) {
+  currentLang = lang;
+  const dict = i18nDict[lang] || i18nDict["ja"];
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key]) el.innerHTML = dict[key];
+  });
+}
+
 function initEvents() {
-  // 1. プロジェクト切り替え
+  document.getElementById("langSelect").addEventListener("change", (e) => {
+    applyLanguage(e.target.value);
+    renderGrid();
+  });
+
   const projectSelect = document.getElementById("projectSelect");
   if (projectSelect) {
     projectSelect.addEventListener("change", (e) => {
@@ -73,7 +149,6 @@ function initEvents() {
     });
   }
 
-  // 2. プロジェクト削除
   document.getElementById("deleteProjectBtn").addEventListener("click", () => {
     if (confirm(`プロジェクト「${projectState.title}」を削除しますか？`)) {
       pushUndo();
@@ -98,24 +173,21 @@ function initEvents() {
     }
   });
 
-  // 3. 綴じ方向選択（右開き/左開きでダイワリグリッドを即時組み換え）
   document.getElementById("bindingSelect").addEventListener("change", (e) => {
     pushUndo();
     projectState.binding = e.target.value;
     saveAndRender();
   });
 
-  // 4. 総ページ数
   document.getElementById("pageSelect").addEventListener("change", (e) => {
     pushUndo();
     projectState.totalPages = parseInt(e.target.value, 10);
     saveAndRender();
   });
 
-  // 5. ステータスカスタマイズ（モーダル内）
   document.getElementById("editStatus").addEventListener("change", (e) => {
     if (e.target.value === "__add_new_status__") {
-      const newSt = prompt("新しいステータス名を入力してください (例: 確認中, 最終校正):");
+      const newSt = prompt("新しいステータス名を入力してください:");
       if (newSt && newSt.trim() !== "") {
         const cleanSt = newSt.trim();
         if (!projectState.customStatuses.includes(cleanSt)) {
@@ -128,7 +200,6 @@ function initEvents() {
     }
   });
 
-  // 6. 関連リンク追加
   document.getElementById("addLinkBtn").addEventListener("click", () => {
     const nameInput = document.getElementById("linkNameInput");
     const urlInput = document.getElementById("linkUrlInput");
@@ -146,7 +217,6 @@ function initEvents() {
     renderLinksList();
   });
 
-  // 7. 詳細メモ・指示事項エリアへの直接ファイルドロップ添付
   const memoTextarea = document.getElementById("editMemo");
   memoTextarea.addEventListener("dragover", (e) => e.preventDefault());
   memoTextarea.addEventListener("drop", (e) => {
@@ -159,7 +229,6 @@ function initEvents() {
     }
   });
 
-  // 8. チャット機能
   document.getElementById("sendChatBtn").addEventListener("click", () => {
     const userInput = document.getElementById("chatUserInput");
     const msgInput = document.getElementById("chatMsgInput");
@@ -175,11 +244,10 @@ function initEvents() {
     renderChatThread();
   });
 
-  // 9. プレビュー矢印ナビゲーション（組み順に合わせた次の/前のカードへ移動）
-  document.getElementById("prevPageBtn").addEventListener("click", () => navigateCardPreview(-1));
-  document.getElementById("nextPageBtn").addEventListener("click", () => navigateCardPreview(1));
+  // プレビュー矢印ナビゲーション（ページ番号順へ移動）
+  document.getElementById("prevPageBtn").addEventListener("click", () => navigateCardByPageOrder(-1));
+  document.getElementById("nextPageBtn").addEventListener("click", () => navigateCardByPageOrder(1));
 
-  // 10. 衝突モーダルボタン
   document.getElementById("conflictShiftBtn").addEventListener("click", () => executeConflictAction("shift"));
   document.getElementById("conflictSwapBtn").addEventListener("click", () => executeConflictAction("swap"));
   document.getElementById("conflictStackBtn").addEventListener("click", () => executeConflictAction("stack"));
@@ -187,7 +255,6 @@ function initEvents() {
     document.getElementById("conflictModal").classList.remove("active");
   });
 
-  // 11. バックドロップ（枠外）クリックで閉じる
   document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) {
@@ -201,7 +268,6 @@ function initEvents() {
   document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
 
-  // 12. サムネイル選択/ドロップ
   const dropzone = document.getElementById("thumbDropzone");
   const fileInput = document.getElementById("thumbFileInput");
   dropzone.addEventListener("click", () => fileInput.click());
@@ -209,7 +275,7 @@ function initEvents() {
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFileToFastThumbnail(e.dataTransfer.files[0], 600, 0.7, (base64) => {
+      processFileToFastThumbnail(e.dataTransfer.files[0], 800, 0.8, (base64) => {
         tempThumbnailBase64 = base64;
         updateModalThumbPreview(base64);
       });
@@ -218,7 +284,7 @@ function initEvents() {
 
   fileInput.addEventListener("change", (e) => {
     if (e.target.files && e.target.files[0]) {
-      processFileToFastThumbnail(e.target.files[0], 600, 0.7, (base64) => {
+      processFileToFastThumbnail(e.target.files[0], 800, 0.8, (base64) => {
         tempThumbnailBase64 = base64;
         updateModalThumbPreview(base64);
       });
@@ -230,15 +296,12 @@ function initEvents() {
     updateModalThumbPreview("");
   });
 
-  // 13. Undo / Redo
   document.getElementById("undoBtn").addEventListener("click", () => executeUndo());
   document.getElementById("redoBtn").addEventListener("click", () => executeRedo());
 
-  // 14. エクスポートボタン
   document.getElementById("exportPdfBtn").addEventListener("click", () => exportBoardToImage('pdf'));
   document.getElementById("exportJpgBtn").addEventListener("click", () => exportBoardToImage('jpg'));
 
-  // 15. バックアップ保存・復元
   document.getElementById("exportJsonBtn").addEventListener("click", () => {
     const jsonStr = JSON.stringify(allProjectsStore, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json" });
@@ -271,7 +334,6 @@ function initEvents() {
     reader.readAsText(file);
   });
 
-  // 16. メンバー招待
   const shareBtn = document.getElementById("shareBtn");
   const inviteModal = document.getElementById("inviteModal");
   if (shareBtn && inviteModal) {
@@ -298,7 +360,6 @@ function initEvents() {
     });
   }
 
-  // 17. 背景変更
   const bgBtn = document.getElementById("bgChangeBtn");
   const bgInput = document.getElementById("bgFileInput");
   if (bgBtn && bgInput) {
@@ -323,7 +384,6 @@ function initEvents() {
     });
   }
 
-  // 18. カード追加
   const addCardBtn = document.getElementById("addCardBtn");
   if (addCardBtn) {
     addCardBtn.addEventListener("click", () => {
@@ -351,7 +411,6 @@ function initEvents() {
   }
 }
 
-// 高速・高精細サムネイル処理
 function processFileToFastThumbnail(file, maxPx = 600, quality = 0.7, callback) {
   if (!file) { callback(""); return; }
 
@@ -425,7 +484,8 @@ function updateModalThumbPreview(base64) {
     container.innerHTML = `<img src="${base64}" alt="プレビュー画像">`;
     if (removeBtn) removeBtn.style.display = "inline-block";
   } else {
-    container.innerHTML = `<span class="thumb-placeholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>`;
+    const dict = i18nDict[currentLang] || i18nDict["ja"];
+    container.innerHTML = `<span class="thumb-placeholder">${dict.dropPlaceholder}</span>`;
     if (removeBtn) removeBtn.style.display = "none";
   }
 }
@@ -470,9 +530,10 @@ function openModal(card) {
   renderAttachmentsList();
   renderChatThread();
 
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
   const pageBadge = document.getElementById("modalPageBadge");
   if (pageBadge) {
-    pageBadge.innerText = card.page === "H1" ? "表紙(H1)" : card.page === "H4" ? "裏表紙(H4)" : `${card.page} P`;
+    pageBadge.innerText = card.page === "H1" ? `${dict.frontCover}(H1)` : card.page === "H4" ? `${dict.backCover}(H4)` : `${card.page} P`;
   }
 
   updateModalThumbPreview(tempThumbnailBase64);
@@ -539,21 +600,30 @@ function renderChatThread() {
   }
 }
 
-// プレビュー前後切り替えナビゲーション
-function navigateCardPreview(direction) {
+// ページ番号順でプレビュー切り替え (H1 ➔ 1P ➔ 2P...)
+function navigateCardByPageOrder(direction) {
   if (!currentEditingCard) return;
-  const cards = projectState.cards;
-  if (cards.length === 0) return;
-
+  
   saveModalCardDataToMemory();
 
-  let currentIndex = cards.findIndex(c => c.id === currentEditingCard.id);
+  // ページ並び順定義
+  const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
+  
+  const sortedCards = [...projectState.cards].sort((a, b) => {
+    const rankA = pageRank[a.page] !== undefined ? pageRank[a.page] : parseInt(a.page, 10);
+    const rankB = pageRank[b.page] !== undefined ? pageRank[b.page] : parseInt(b.page, 10);
+    return rankA - rankB;
+  });
+
+  if (sortedCards.length === 0) return;
+
+  let currentIndex = sortedCards.findIndex(c => c.id === currentEditingCard.id);
   let nextIndex = currentIndex + direction;
 
-  if (nextIndex < 0) nextIndex = cards.length - 1;
-  if (nextIndex >= cards.length) nextIndex = 0;
+  if (nextIndex < 0) nextIndex = sortedCards.length - 1;
+  if (nextIndex >= sortedCards.length) nextIndex = 0;
 
-  openModal(cards[nextIndex]);
+  openModal(sortedCards[nextIndex]);
 }
 
 function saveModalCardDataToMemory() {
@@ -593,30 +663,55 @@ function deleteModalCard() {
   }
 }
 
-// 移動衝突アクション処理
+// 移動衝突アクション（シフト時に穴埋めして移動元以降の空白発生を防止）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
 
-  const { draggedCardIds, targetPageNum, existingCards } = pendingDropAction;
+  const { draggedCardIds, targetPageNum } = pendingDropAction;
 
   if (actionType === "shift") {
     const targetP = parseInt(targetPageNum, 10);
-    if (!isNaN(targetP)) {
-      projectState.cards.forEach(c => {
-        const cP = parseInt(c.page, 10);
-        if (!isNaN(cP) && cP >= targetP && !draggedCardIds.includes(c.id)) {
-          c.page = String(cP + 1);
-        }
+    const draggedCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
+    const sourceP = draggedCard ? parseInt(draggedCard.page, 10) : NaN;
+
+    if (!isNaN(targetP) && !isNaN(sourceP)) {
+      if (sourceP > targetP) {
+        // 前のページへ割り込ませる場合：targetP から sourceP-1 までのカードを後ろへ1P送る
+        projectState.cards.forEach(c => {
+          const cP = parseInt(c.page, 10);
+          if (!isNaN(cP) && cP >= targetP && cP < sourceP && !draggedCardIds.includes(c.id)) {
+            c.page = String(cP + 1);
+          }
+        });
+      } else if (sourceP < targetP) {
+        // 後ろのページへ送る場合：sourceP+1 から targetP までのカードを前へ1P詰める
+        projectState.cards.forEach(c => {
+          const cP = parseInt(c.page, 10);
+          if (!isNaN(cP) && cP > sourceP && cP <= targetP && !draggedCardIds.includes(c.id)) {
+            c.page = String(cP - 1);
+          }
+        });
+      }
+      draggedCard.page = String(targetP);
+    } else {
+      // 枠外や数値以外のページからの移動時
+      if (!isNaN(targetP)) {
+        projectState.cards.forEach(c => {
+          const cP = parseInt(c.page, 10);
+          if (!isNaN(cP) && cP >= targetP && !draggedCardIds.includes(c.id)) {
+            c.page = String(cP + 1);
+          }
+        });
+      }
+      draggedCardIds.forEach(id => {
+        const c = projectState.cards.find(card => card.id === id);
+        if (c) c.page = targetPageNum;
       });
     }
-    draggedCardIds.forEach(id => {
-      const card = projectState.cards.find(c => c.id === id);
-      if (card) card.page = targetPageNum;
-    });
 
   } else if (actionType === "swap") {
-    const targetCard = existingCards[0];
+    const targetCard = projectState.cards.find(c => c.page === targetPageNum && !draggedCardIds.includes(c.id));
     const sourceCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
     if (sourceCard && targetCard) {
       const tempPage = sourceCard.page;
@@ -643,7 +738,7 @@ function saveToLocalStorage() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allProjectsStore));
   } catch(e) {
-    console.error("Storage full or error:", e);
+    console.error("Storage error:", e);
   }
 }
 
@@ -665,9 +760,10 @@ function loadFromLocalStorage() {
 function saveAndRender() {
   saveToLocalStorage();
   renderGrid();
+  applyLanguage(currentLang);
 }
 
-/* ページ構成描画（`ページテスト.pdf` 準拠） */
+/* 右開き構成描画（`ページテスト_3.pdf` 準拠） */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -679,13 +775,15 @@ function renderGrid() {
     document.body.style.backgroundImage = "none";
   }
 
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
+
   const memberList = document.getElementById("memberList");
   if (memberList) {
     memberList.innerHTML = "";
     (projectState.collaborators || []).forEach((mem, idx) => {
       const tag = document.createElement("span");
       tag.className = "member-tag";
-      const nameText = idx === 0 ? "あなた (作成者)" : mem.name;
+      const nameText = idx === 0 ? dict.youOwner : mem.name;
       tag.innerText = `👤 ${nameText}`;
       memberList.appendChild(tag);
     });
@@ -705,20 +803,19 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // `ページテスト.pdf` に合わせた組み換え処理
+  // 右開き: 左側に裏表紙(H4) / 右側に表紙(H1)
   if (isRightBinding) {
-    // 右開き: 左側に表紙(H1) / 右側に裏表紙(H4)
-    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: `${dict.backCover}(H4)`, labelR: `${dict.frontCover}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      // 左側に偶数P(2P), 右側に奇数P(1P)
-      pairsData.push({ labelL: `${i+1} P`, labelR: `${i} P`, pageL: String(i+1), pageR: String(i), title: `${i} - ${i+1} P（見開き）` });
+      // 左側に奇数P(1P), 右側に偶数P(2P)
+      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   } else {
     // 左開き: 左側に裏表紙(H4) / 右側に表紙(H1)
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: `${dict.backCover}(H4)`, labelR: `${dict.frontCover}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
       // 左側に奇数P(1P), 右側に偶数P(2P)
-      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P（見開き）` });
+      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   }
 
@@ -832,7 +929,6 @@ function setupDropZone(element, pageNum) {
     e.preventDefault();
     e.stopPropagation();
 
-    // 1. 外部ファイルドロップ時 (タイトルをファイル名に自動セット)
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       pushUndo();
@@ -858,7 +954,7 @@ function setupDropZone(element, pageNum) {
       projectState.cards.push(newCard);
       saveAndRender();
 
-      processFileToFastThumbnail(file, 600, 0.7, (base64) => {
+      processFileToFastThumbnail(file, 800, 0.8, (base64) => {
         newCard.thumbnail = base64;
         saveAndRender();
       });
@@ -866,7 +962,6 @@ function setupDropZone(element, pageNum) {
       return;
     }
 
-    // 2. 画面内カードドラッグ＆移動
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
     try { draggedIds = JSON.parse(rawData); } catch(err) { if (rawData) draggedIds = [rawData]; }
@@ -913,7 +1008,6 @@ function renderProjectDropdown() {
   select.appendChild(addOpt);
 }
 
-// 画像・PDFエクスポートキャプチャ（文字化け・アスペクト比崩れ完全防止）
 function exportBoardToImage(format) {
   const exportArea = document.getElementById("exportArea");
   if (!exportArea) return;
