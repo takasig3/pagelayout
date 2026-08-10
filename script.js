@@ -17,7 +17,7 @@ const i18nDict = {
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "保存する",
     inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
-    shiftOpt: "➡️ 以降の各ページを後ろに1Pずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
+    shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
     coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: " (見開き)", youOwner: "あなた (作成者)",
     statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了"
   },
@@ -32,7 +32,7 @@ const i18nDict = {
     chat: "💬 Comments Thread", send: "Send", deleteCard: "Delete Card", save: "Save",
     inviteTitle: "✉️ Invite Member", inviteEmail: "Email", inviteMsg: "Message", cancel: "Cancel", sendInvite: "Send Invite",
     conflictTitle: "🔀 Choose Placement", conflictMsg: "A card already exists at the destination.",
-    shiftOpt: "➡️ Shift pages back by 1P", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
+    shiftOpt: "➡️ Shift pages back", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
     coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: " (Spread)", youOwner: "You (Owner)",
     statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved"
   },
@@ -46,7 +46,7 @@ const i18nDict = {
     memo: "Notes (Déposez des fichiers)", chat: "💬 Commentaires", send: "Envoyer", deleteCard: "Supprimer", save: "Enregistrer",
     inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail", inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer",
     conflictTitle: "🔀 Choisir le placement", conflictMsg: "Une carte est déjà présente.",
-    shiftOpt: "➡️ Décaler de 1P", swapOpt: "🔄 Échanger", stackOpt: "🥞 Empiler",
+    shiftOpt: "➡️ Décaler", swapOpt: "🔄 Échanger", stackOpt: "🥞 Empiler",
     coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture", spreadLabel: " (Double page)", youOwner: "Vous (Propriétaire)",
     statusUnset: "Non défini", statusRough: "Brouillon", status1st: "1ère Épreuve", status2nd: "2ème Épreuve", statusCheck: "Validé sous réserve", statusDone: "Validé"
   },
@@ -60,7 +60,7 @@ const i18nDict = {
     memo: "Notizen (Dateien ablegen)", chat: "💬 Kommentare", send: "Senden", deleteCard: "Löschen", save: "Speichern",
     inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail", inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden",
     conflictTitle: "🔀 Platzierung wählen", conflictMsg: "Eine Karte ist bereits vorhanden.",
-    shiftOpt: "➡️ Um 1P verschieben", swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln",
+    shiftOpt: "➡️ Verschieben", swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln",
     coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite", spreadLabel: " (Doppelseite)", youOwner: "Sie (Eigentümer)",
     statusUnset: "Nicht festgelegt", statusRough: "Entwurf", status1st: "1. Korrektur", status2nd: "2. Korrektur", statusCheck: "Freigabe m.Ä.", statusDone: "Freigegeben"
   }
@@ -614,7 +614,6 @@ function renderChatThread() {
   }
 }
 
-// プレビュー矢印ナビゲーション（右開き時の方向逆転）
 function navigateCardByPageOrder(direction) {
   if (!currentEditingCard) return;
   
@@ -679,7 +678,7 @@ function deleteModalCard() {
   }
 }
 
-// シフト移動（1Pシフト時にカードのlayoutTypeを保持しスタイル崩れを防止）
+// 1Pまたは見開き2Pのシフト移動（見開きは2P分ずらす）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -691,19 +690,22 @@ function executeConflictAction(actionType) {
     const draggedCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
     const sourceP = draggedCard ? parseInt(draggedCard.page, 10) : NaN;
 
+    // 見開きカードの場合は 2P 分シフト、単ページカードの場合は 1P 分シフト
+    const shiftStep = (draggedCard && draggedCard.layoutType === "spread") ? 2 : 1;
+
     if (!isNaN(targetP) && !isNaN(sourceP)) {
       if (sourceP > targetP) {
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && cP < sourceP && !draggedCardIds.includes(c.id)) {
-            c.page = String(cP + 1);
+            c.page = String(cP + shiftStep);
           }
         });
       } else if (sourceP < targetP) {
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP > sourceP && cP <= targetP && !draggedCardIds.includes(c.id)) {
-            c.page = String(cP - 1);
+            c.page = String(cP - shiftStep);
           }
         });
       }
@@ -713,7 +715,7 @@ function executeConflictAction(actionType) {
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && !draggedCardIds.includes(c.id)) {
-            c.page = String(cP + 1);
+            c.page = String(cP + shiftStep);
           }
         });
       }
@@ -854,7 +856,6 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   const body = document.createElement("div");
   body.className = "pair-body";
 
-  // 見開き（spread）カードがある場合、pair-body 直下に配置して描画
   const spreadCard = projectState.cards.find(c => (c.page === pageValL || c.page === pageValR) && c.layoutType === "spread");
 
   body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
@@ -875,7 +876,6 @@ function createPageBox(pageNum, labelText, hasSpreadInPair = false) {
   box.innerHTML = `<div class="page-label">${labelText}</div>`;
   setupDropZone(box, pageNum);
 
-  // 見開きカードがペア内にある場合は単ページカードの重複描画をスキップ
   if (!hasSpreadInPair) {
     const matched = projectState.cards.filter(c => c.page === pageNum && c.layoutType !== "spread");
     matched.forEach(c => {
