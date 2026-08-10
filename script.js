@@ -678,7 +678,6 @@ function deleteModalCard() {
   }
 }
 
-// ✨ 移動衝突アクション：見開きカードが含まれる場合は2Pシフト、単ページは1Pシフト（表紙H1/H4は独立保護）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -950,13 +949,13 @@ function createCardElement(card) {
   return el;
 }
 
-// 相方ページ番号の計算ヘルパー
 function getPartnerPageNum(pageNum) {
   const p = parseInt(pageNum, 10);
   if (isNaN(p)) return null;
   return p % 2 === 1 ? String(p + 1) : String(p - 1);
 }
 
+// ドロップゾーン（複数カード選択一括ドラッグ移動時の並び順・間隔保持処理）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -1008,7 +1007,17 @@ function setupDropZone(element, pageNum) {
 
     if (!draggedIds || draggedIds.length === 0) return;
 
-    // ドロップ先の直接カード ＋ 見開き相方ページのカードの両方をチェック
+    // 複数選択カード移動時のページ並び順維持計算
+    const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
+    const draggedCards = draggedIds
+      .map(id => projectState.cards.find(c => c.id === id))
+      .filter(Boolean)
+      .sort((a, b) => {
+        const rankA = pageRank[a.page] !== undefined ? pageRank[a.page] : parseInt(a.page, 10);
+        const rankB = pageRank[b.page] !== undefined ? pageRank[b.page] : parseInt(b.page, 10);
+        return rankA - rankB;
+      });
+
     const partnerPage = getPartnerPageNum(pageNum);
     const existingCards = projectState.cards.filter(c => 
       (c.page === pageNum || (partnerPage && c.page === partnerPage && c.layoutType === "spread")) && 
@@ -1024,10 +1033,25 @@ function setupDropZone(element, pageNum) {
       document.getElementById("conflictModal").classList.add("active");
     } else {
       pushUndo();
-      draggedIds.forEach(id => {
-        const card = projectState.cards.find(c => c.id === id);
-        if (card) card.page = pageNum;
-      });
+      const targetP = parseInt(pageNum, 10);
+
+      if (!isNaN(targetP)) {
+        // 数値ページへのドラッグ時：選択された順序を保ったままドロップ先起点で連続したページへ配置
+        draggedCards.forEach((card, index) => {
+          const nextP = targetP + index;
+          if (nextP <= projectState.totalPages - 2) {
+            card.page = String(nextP);
+          } else {
+            card.page = String(projectState.totalPages - 2);
+          }
+        });
+      } else {
+        // 枠外や中止エリア、または表紙・裏表紙への移動
+        draggedCards.forEach(card => {
+          card.page = pageNum;
+        });
+      }
+
       selectedCardIds.clear();
       saveAndRender();
     }
