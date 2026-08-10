@@ -614,7 +614,7 @@ function renderChatThread() {
   }
 }
 
-// 右開き/左開きに対応したプレビュー矢印ナビゲーション
+// プレビュー矢印ナビゲーション（右開き時の方向逆転）
 function navigateCardByPageOrder(direction) {
   if (!currentEditingCard) return;
   
@@ -679,7 +679,7 @@ function deleteModalCard() {
   }
 }
 
-// 1Pシフト処理（シフト時にレイアウトスタイルをnormalへリセットし上下積み崩れを防止）
+// シフト移動（1Pシフト時にカードのlayoutTypeを保持しスタイル崩れを防止）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -697,7 +697,6 @@ function executeConflictAction(actionType) {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && cP < sourceP && !draggedCardIds.includes(c.id)) {
             c.page = String(cP + 1);
-            c.layoutType = "normal"; // 通常配置へリセット
           }
         });
       } else if (sourceP < targetP) {
@@ -705,28 +704,22 @@ function executeConflictAction(actionType) {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP > sourceP && cP <= targetP && !draggedCardIds.includes(c.id)) {
             c.page = String(cP - 1);
-            c.layoutType = "normal"; // 通常配置へリセット
           }
         });
       }
       draggedCard.page = String(targetP);
-      draggedCard.layoutType = "normal";
     } else {
       if (!isNaN(targetP)) {
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && !draggedCardIds.includes(c.id)) {
             c.page = String(cP + 1);
-            c.layoutType = "normal";
           }
         });
       }
       draggedCardIds.forEach(id => {
         const c = projectState.cards.find(card => card.id === id);
-        if (c) {
-          c.page = targetPageNum;
-          c.layoutType = "normal";
-        }
+        if (c) c.page = targetPageNum;
       });
     }
 
@@ -861,28 +854,30 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   const body = document.createElement("div");
   body.className = "pair-body";
 
-  body.appendChild(createPageBox(pageValL, labelL, pageValR));
-  body.appendChild(createPageBox(pageValR, labelR, pageValL));
+  // 見開き（spread）カードがある場合、pair-body 直下に配置して描画
+  const spreadCard = projectState.cards.find(c => (c.page === pageValL || c.page === pageValR) && c.layoutType === "spread");
+
+  body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
+  body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
+
+  if (spreadCard) {
+    body.appendChild(createCardElement(spreadCard));
+  }
 
   container.appendChild(header);
   container.appendChild(body);
   targetGrid.appendChild(container);
 }
 
-function createPageBox(pageNum, labelText, partnerPageNum = null) {
+function createPageBox(pageNum, labelText, hasSpreadInPair = false) {
   const box = document.createElement("div");
   box.className = "page-box";
   box.innerHTML = `<div class="page-label">${labelText}</div>`;
   setupDropZone(box, pageNum);
 
-  // 見開きカードがある場合、相方側の単ページカード重複描画・潜り込みを禁止
-  const leftSpreadCard = projectState.cards.find(c => c.page === pageNum && c.layoutType === "spread");
-  const partnerSpreadCard = partnerPageNum ? projectState.cards.find(c => c.page === partnerPageNum && c.layoutType === "spread") : null;
-
-  if (leftSpreadCard) {
-    box.appendChild(createCardElement(leftSpreadCard));
-  } else if (!partnerSpreadCard) {
-    const matched = projectState.cards.filter(c => c.page === pageNum);
+  // 見開きカードがペア内にある場合は単ページカードの重複描画をスキップ
+  if (!hasSpreadInPair) {
+    const matched = projectState.cards.filter(c => c.page === pageNum && c.layoutType !== "spread");
     matched.forEach(c => {
       box.appendChild(createCardElement(c));
     });
