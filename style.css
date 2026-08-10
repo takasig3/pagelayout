@@ -50,7 +50,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .daiwari-grid.rtl-grid .pair-container { direction: ltr; }
 
 /* 見開きペアコンテナ */
-.pair-container { display: flex; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(4px); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; overflow: visible; }
+.pair-container { display: flex; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(4px); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; overflow: hidden; }
 .pair-header { background: rgba(244, 245, 247, 0.9); border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
 
 .pair-body { display: flex; min-height: 155px; position: relative; width: 100%; box-sizing: border-box; padding: 6px; gap: 6px; }
@@ -72,13 +72,12 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 見開き（Spread）表示：枠内ピッタリ納まり・下部切り防止設定 */
+/* 見開き（Spread）表示：絶対配置を解除し対ペア枠（pair-body）全体へ相対的に納める */
 .layout-card.layout-spread {
-  position: absolute !important;
-  top: 26px !important;
-  left: 6px !important;
-  right: 6px !important;
-  width: calc(100% - 12px) !important;
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
   z-index: 100 !important;
   border: 1px solid #ced4da !important;
   box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important;
