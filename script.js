@@ -4,7 +4,6 @@ if (window.pdfjsLib) {
 
 const STORAGE_KEY = 'pagelayout_store';
 
-// 多言語辞書データ
 const i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
@@ -19,13 +18,12 @@ const i18nDict = {
     inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
     shiftOpt: "➡️ 以降の各ページを後ろに1Pずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
-    coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "（見開き）", youOwner: "あなた (作成者)"
+    coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: " (見開き)", youOwner: "あなた (作成者)"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:", leftBinding: "Left-bound (Brochure)", rightBinding: "Right-bound (Manga)",
     totalPages: "Total Pages:", invite: "✉️ Invite Member", bgChange: "🖼️ Change BG", addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
-    exportJson: "Backup(JSON)", importJson: "Restore(JSON)",
-    collaborators: "👥 Collaborators", wakugai: "📦 Unassigned Cards", chushi: "🛑 Unused / Canceled",
+    exportJson: "Backup(JSON)", importJson: "Restore(JSON)", collaborators: "👥 Collaborators", wakugai: "📦 Unassigned Cards", chushi: "🛑 Canceled",
     editModalTitle: "Card Details", dropPlaceholder: "Drag & Drop Image/PDF<br>or click to select", deleteImage: "Delete Image",
     cardTitle: "Title / File Name", category: "Category", status: "Status", layoutStyle: "Layout Style",
     styleNormal: "Normal (Full Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)",
@@ -244,7 +242,6 @@ function initEvents() {
     renderChatThread();
   });
 
-  // プレビュー矢印ナビゲーション（ページ番号順へ移動）
   document.getElementById("prevPageBtn").addEventListener("click", () => navigateCardByPageOrder(-1));
   document.getElementById("nextPageBtn").addEventListener("click", () => navigateCardByPageOrder(1));
 
@@ -275,7 +272,7 @@ function initEvents() {
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFileToFastThumbnail(e.dataTransfer.files[0], 800, 0.8, (base64) => {
+      processFileToFastThumbnail(e.dataTransfer.files[0], 1200, 0.85, (base64) => {
         tempThumbnailBase64 = base64;
         updateModalThumbPreview(base64);
       });
@@ -284,7 +281,7 @@ function initEvents() {
 
   fileInput.addEventListener("change", (e) => {
     if (e.target.files && e.target.files[0]) {
-      processFileToFastThumbnail(e.target.files[0], 800, 0.8, (base64) => {
+      processFileToFastThumbnail(e.target.files[0], 1200, 0.85, (base64) => {
         tempThumbnailBase64 = base64;
         updateModalThumbPreview(base64);
       });
@@ -411,7 +408,8 @@ function initEvents() {
   }
 }
 
-function processFileToFastThumbnail(file, maxPx = 600, quality = 0.7, callback) {
+// 解像度を引き上げたサムネイル・プレビュー画像生成
+function processFileToFastThumbnail(file, maxPx = 1000, quality = 0.8, callback) {
   if (!file) { callback(""); return; }
 
   if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
@@ -421,7 +419,7 @@ function processFileToFastThumbnail(file, maxPx = 600, quality = 0.7, callback) 
         const typedarray = new Uint8Array(this.result);
         pdfjsLib.getDocument(typedarray).promise.then(pdf => {
           pdf.getPage(1).then(page => {
-            const viewport = page.getViewport({ scale: 1.0 });
+            const viewport = page.getViewport({ scale: 1.5 });
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('2d');
             canvas.height = viewport.height;
@@ -606,7 +604,6 @@ function navigateCardByPageOrder(direction) {
   
   saveModalCardDataToMemory();
 
-  // ページ並び順定義
   const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
   
   const sortedCards = [...projectState.cards].sort((a, b) => {
@@ -663,7 +660,7 @@ function deleteModalCard() {
   }
 }
 
-// 移動衝突アクション（シフト時に穴埋めして移動元以降の空白発生を防止）
+// 1Pシフト処理（移動元～移動先までの間のみをシフトさせ空白ページ発生を防止）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -677,7 +674,7 @@ function executeConflictAction(actionType) {
 
     if (!isNaN(targetP) && !isNaN(sourceP)) {
       if (sourceP > targetP) {
-        // 前のページへ割り込ませる場合：targetP から sourceP-1 までのカードを後ろへ1P送る
+        // 前のページへ割り込ませる場合：targetP ～ sourceP-1 までのカードを後ろへ1P送る
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && cP < sourceP && !draggedCardIds.includes(c.id)) {
@@ -685,7 +682,7 @@ function executeConflictAction(actionType) {
           }
         });
       } else if (sourceP < targetP) {
-        // 後ろのページへ送る場合：sourceP+1 から targetP までのカードを前へ1P詰める
+        // 後ろのページへ送る場合：sourceP+1 ～ targetP までのカードを前へ1P詰める
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP > sourceP && cP <= targetP && !draggedCardIds.includes(c.id)) {
@@ -695,7 +692,6 @@ function executeConflictAction(actionType) {
       }
       draggedCard.page = String(targetP);
     } else {
-      // 枠外や数値以外のページからの移動時
       if (!isNaN(targetP)) {
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
@@ -763,7 +759,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* 右開き構成描画（`ページテスト_3.pdf` 準拠） */
+/* ページ構成描画（`ページテスト.pdf` 準拠の右開き構成） */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -803,18 +799,21 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // 右開き: 左側に裏表紙(H4) / 右側に表紙(H1)
+  // 右開き: 右上から「表紙・裏表紙」➔「1-2P」➔「3-4P」へ流れる構成
   if (isRightBinding) {
-    pairsData.push({ labelL: `${dict.backCover}(H4)`, labelR: `${dict.frontCover}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel });
+    grid.classList.add("rtl-grid");
+    // 右側：表紙(H1) / 左側：裏表紙(H4)
+    pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      // 左側に奇数P(1P), 右側に偶数P(2P)
+      // 右側：1P / 左側：2P
       pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   } else {
-    // 左開き: 左側に裏表紙(H4) / 右側に表紙(H1)
+    grid.classList.remove("rtl-grid");
+    // 左開き: 左側：裏表紙(H4) / 右側：表紙(H1)
     pairsData.push({ labelL: `${dict.backCover}(H4)`, labelR: `${dict.frontCover}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      // 左側に奇数P(1P), 右側に偶数P(2P)
+      // 左側：1P / 右側：2P
       pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   }
@@ -954,7 +953,7 @@ function setupDropZone(element, pageNum) {
       projectState.cards.push(newCard);
       saveAndRender();
 
-      processFileToFastThumbnail(file, 800, 0.8, (base64) => {
+      processFileToFastThumbnail(file, 1000, 0.8, (base64) => {
         newCard.thumbnail = base64;
         saveAndRender();
       });
