@@ -55,12 +55,12 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .pair-body { display: flex; min-height: 155px; position: relative; width: 100%; box-sizing: border-box; padding: 6px; gap: 6px; }
 
-.page-box { flex: 1; background: transparent; padding: 0; display: flex; flex-direction: column; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; width: 50%; min-height: 135px; }
+.page-box { flex: 1; background: transparent; padding: 0; display: flex; flex-direction: column; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; width: 50%; min-height: 135px; z-index: 1; }
 .page-box:first-child { border-right: 1px dashed #cbd5e0; padding-right: 6px; }
 .page-box:last-child { padding-left: 6px; }
 .page-box.drag-over { background: rgba(230, 247, 255, 0.8) !important; border: 2px dashed #0079bf; }
 
-.page-label { width: 100%; font-size: 11px; font-weight: bold; color: #6b778c; border-bottom: 1px solid rgba(244, 245, 247, 0.8); padding-bottom: 2px; margin-bottom: 4px; text-align: center; pointer-events: none; }
+.page-label { width: 100%; font-size: 11px; font-weight: bold; color: #6b778c; border-bottom: 1px solid rgba(244, 245, 247, 0.8); padding-bottom: 2px; margin-bottom: 4px; text-align: center; pointer-events: none; position: relative; z-index: 10; }
 
 /* カードスタイル ＆ チェックボックス */
 .layout-card {
@@ -72,12 +72,13 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 見開き（Spread）表示：絶対配置を解除し対ペア枠（pair-body）全体へ相対的に納める */
+/* 見開き（Spread）表示：ラベル表示エリアの下に綺麗に収める設定 */
 .layout-card.layout-spread {
-  position: relative !important;
-  width: 100% !important;
-  height: 100% !important;
-  margin: 0 !important;
+  position: absolute !important;
+  top: 28px !important;
+  left: 6px !important;
+  right: 6px !important;
+  width: calc(100% - 12px) !important;
   z-index: 100 !important;
   border: 1px solid #ced4da !important;
   box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important;
