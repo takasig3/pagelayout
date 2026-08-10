@@ -15,7 +15,6 @@
   <!-- ヘッダーエリア -->
   <header class="header-area">
     <div class="title-zone">
-      <!-- 📂 プロジェクト切り替え・削除 ＆ タイトル編集 -->
       <div class="project-selector-wrapper">
         <select id="projectSelect" class="project-dropdown" title="プロジェクト切替"></select>
         <div class="project-title-wrapper" id="projectTitleWrapper" title="クリックしてプロジェクト名を変更">
@@ -51,7 +50,6 @@
         </select>
       </div>
 
-      <!-- 出力・保存・復元ボタン -->
       <button id="exportPdfBtn" class="action-btn secondary">📄 <span data-i18n="exportPdf">PDF出力</span></button>
       <button id="exportJpgBtn" class="action-btn secondary">🖼️ <span data-i18n="exportJpg">JPG出力</span></button>
       <button id="exportJsonBtn" class="action-btn secondary">📥 <span data-i18n="exportJson">保存(JSON)</span></button>
@@ -65,16 +63,12 @@
       <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
       <button id="addCardBtn" class="action-btn primary" data-i18n="addCard">+ 新規カード追加</button>
 
-      <!-- 🌐 多言語切り替え（右上端） -->
       <div class="control-item lang-control-item">
         <select id="langSelect">
           <option value="ja" selected>🌐 日本語</option>
           <option value="en">🌐 English</option>
           <option value="fr">🌐 Français</option>
           <option value="de">🌐 Deutsch</option>
-          <option value="pt">🌐 Português</option>
-          <option value="zh-TW">🌐 繁體中文</option>
-          <option value="ko">🌐 한국어</option>
         </select>
       </div>
     </div>
@@ -85,7 +79,6 @@
     <div class="daiwari-grid" id="daiwariGrid"></div>
 
     <section class="extra-section">
-      <!-- 👥 共同編集メンバー管理 -->
       <div class="collaborator-box">
         <h3 class="extra-area-title" data-i18n="collaborators">👥 共同編集メンバー</h3>
         <div class="member-list" id="memberList"></div>
@@ -116,14 +109,14 @@
         <!-- 左カラム：プレビュー画像 & ページ送りボタン -->
         <div class="modal-left-col">
           <div class="preview-nav-wrapper">
-            <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のページへ">◀</button>
+            <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のカードへ">◀</button>
             <div class="thumbnail-dropzone" id="thumbDropzone">
               <div id="thumbPreviewContainer" class="thumb-preview-box">
                 <span class="thumb-placeholder" data-i18n="dropPlaceholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>
               </div>
               <input type="file" id="thumbFileInput" accept="image/*,application/pdf" style="display: none;">
             </div>
-            <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のページへ">▶</button>
+            <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のカードへ">▶</button>
           </div>
           <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;" data-i18n="deleteImage">画像を削除</button>
         </div>
@@ -140,7 +133,7 @@
           <div class="form-row">
             <div class="form-group flex-1">
               <label for="editCategory" data-i18n="category">カテゴリ / エリア</label>
-              <input type="text" id="editCategory" placeholder="例: カラー、漫画">
+              <input type="text" id="editCategory" placeholder="例: カラー、画像">
             </div>
             <div class="form-group flex-1">
               <label for="editStatus" data-i18n="status">ステータス (進行状況)</label>
