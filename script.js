@@ -678,11 +678,22 @@ function deleteModalCard() {
   }
 }
 
+// ✨ 移動衝突アクション：複数カード選択時の「入れ替え」「シフト」対応
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
 
   const { draggedCardIds, targetPageNum } = pendingDropAction;
+
+  const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
+  const draggedCards = draggedCardIds
+    .map(id => projectState.cards.find(c => c.id === id))
+    .filter(Boolean)
+    .sort((a, b) => {
+      const rankA = pageRank[a.page] !== undefined ? pageRank[a.page] : parseInt(a.page, 10);
+      const rankB = pageRank[b.page] !== undefined ? pageRank[b.page] : parseInt(b.page, 10);
+      return rankA - rankB;
+    });
 
   if (actionType === "shift") {
     if (targetPageNum === "H1" || targetPageNum === "H4" || targetPageNum === "枠外" || targetPageNum === "中止") {
@@ -692,7 +703,7 @@ function executeConflictAction(actionType) {
       });
     } else {
       const targetP = parseInt(targetPageNum, 10);
-      const draggedCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
+      const draggedCard = draggedCards[0];
       const sourceP = draggedCard ? parseInt(draggedCard.page, 10) : NaN;
 
       if (!isNaN(targetP)) {
@@ -728,21 +739,44 @@ function executeConflictAction(actionType) {
           });
         }
 
-        draggedCardIds.forEach(id => {
-          const c = projectState.cards.find(card => card.id === id);
-          if (c) c.page = targetPageNum;
+        draggedCards.forEach((c, index) => {
+          c.page = String(targetP + index);
         });
       }
     }
 
   } else if (actionType === "swap") {
-    const targetCard = projectState.cards.find(c => c.page === targetPageNum && !draggedCardIds.includes(c.id));
-    const sourceCard = projectState.cards.find(c => c.id === draggedCardIds[0]);
-    if (sourceCard && targetCard) {
-      const tempPage = sourceCard.page;
-      sourceCard.page = targetPageNum;
-      targetCard.page = tempPage;
+    // 複数選択カード群と、移動先の同枚数ターゲットカード群との位置入れ替え
+    const targetP = parseInt(targetPageNum, 10);
+
+    if (!isNaN(targetP)) {
+      draggedCards.forEach((sourceCard, index) => {
+        const destPStr = String(targetP + index);
+        const partnerDestPStr = getPartnerPageNum(destPStr);
+        
+        // 移動先ページまたは見開きの相方ページに存在する既存カードを検索
+        const targetCard = projectState.cards.find(c => 
+          (c.page === destPStr || (partnerDestPStr && c.page === partnerDestPStr && c.layoutType === "spread")) && 
+          !draggedCardIds.includes(c.id)
+        );
+
+        if (targetCard) {
+          const tempPage = sourceCard.page;
+          sourceCard.page = targetCard.page; // 相手のページを取得
+          targetCard.page = tempPage;        // 自分の元のページへ入れ替え
+        } else {
+          sourceCard.page = destPStr;
+        }
+      });
+    } else {
+      const targetCard = projectState.cards.find(c => c.page === targetPageNum && !draggedCardIds.includes(c.id));
+      if (draggedCards[0] && targetCard) {
+        const tempPage = draggedCards[0].page;
+        draggedCards[0].page = targetPageNum;
+        targetCard.page = tempPage;
+      }
     }
+
   } else if (actionType === "stack") {
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
@@ -955,7 +989,6 @@ function getPartnerPageNum(pageNum) {
   return p % 2 === 1 ? String(p + 1) : String(p - 1);
 }
 
-// ドロップゾーン（複数カード選択一括ドラッグ移動時の並び順・間隔保持処理）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -1007,7 +1040,7 @@ function setupDropZone(element, pageNum) {
 
     if (!draggedIds || draggedIds.length === 0) return;
 
-    // 複数選択カード移動時のページ並び順維持計算
+    // 複数カード選択時の並び順並び替え
     const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
     const draggedCards = draggedIds
       .map(id => projectState.cards.find(c => c.id === id))
@@ -1019,6 +1052,8 @@ function setupDropZone(element, pageNum) {
       });
 
     const partnerPage = getPartnerPageNum(pageNum);
+    
+    // ドロップ先領域にカード（単ページまたは見開き）が既に存在するかを判定
     const existingCards = projectState.cards.filter(c => 
       (c.page === pageNum || (partnerPage && c.page === partnerPage && c.layoutType === "spread")) && 
       !draggedIds.includes(c.id)
@@ -1036,7 +1071,6 @@ function setupDropZone(element, pageNum) {
       const targetP = parseInt(pageNum, 10);
 
       if (!isNaN(targetP)) {
-        // 数値ページへのドラッグ時：選択された順序を保ったままドロップ先起点で連続したページへ配置
         draggedCards.forEach((card, index) => {
           const nextP = targetP + index;
           if (nextP <= projectState.totalPages - 2) {
@@ -1046,7 +1080,6 @@ function setupDropZone(element, pageNum) {
           }
         });
       } else {
-        // 枠外や中止エリア、または表紙・裏表紙への移動
         draggedCards.forEach(card => {
           card.page = pageNum;
         });
