@@ -4,6 +4,7 @@ if (window.pdfjsLib) {
 
 const STORAGE_KEY = 'pagelayout_store';
 
+// 多言語辞書データ (ステータス・バッジ対応)
 const i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
@@ -18,7 +19,8 @@ const i18nDict = {
     inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
     shiftOpt: "➡️ 以降の各ページを後ろに1Pずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
-    coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: " (見開き)", youOwner: "あなた (作成者)"
+    coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: " (見開き)", youOwner: "あなた (作成者)",
+    statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:", leftBinding: "Left-bound (Brochure)", rightBinding: "Right-bound (Manga)",
@@ -32,7 +34,8 @@ const i18nDict = {
     inviteTitle: "✉️ Invite Member", inviteEmail: "Email", inviteMsg: "Message", cancel: "Cancel", sendInvite: "Send Invite",
     conflictTitle: "🔀 Choose Placement", conflictMsg: "A card already exists at the destination.",
     shiftOpt: "➡️ Shift pages back by 1P", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
-    coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: " (Spread)", youOwner: "You (Owner)"
+    coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: " (Spread)", youOwner: "You (Owner)",
+    statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved"
   },
   fr: {
     undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Reliure Gauche", rightBinding: "Reliure Droite",
@@ -45,7 +48,8 @@ const i18nDict = {
     inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail", inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer",
     conflictTitle: "🔀 Choisir le placement", conflictMsg: "Une carte est déjà présente.",
     shiftOpt: "➡️ Décaler de 1P", swapOpt: "🔄 Échanger", stackOpt: "🥞 Empiler",
-    coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture", spreadLabel: " (Double page)", youOwner: "Vous (Propriétaire)"
+    coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture", spreadLabel: " (Double page)", youOwner: "Vous (Propriétaire)",
+    statusUnset: "Non défini", statusRough: "Brouillon", status1st: "1ère Épreuve", status2nd: "2ème Épreuve", statusCheck: "Validé sous réserve", statusDone: "Validé"
   },
   de: {
     undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
@@ -58,7 +62,8 @@ const i18nDict = {
     inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail", inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden",
     conflictTitle: "🔀 Platzierung wählen", conflictMsg: "Eine Karte ist bereits vorhanden.",
     shiftOpt: "➡️ Um 1P verschieben", swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln",
-    coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite", spreadLabel: " (Doppelseite)", youOwner: "Sie (Eigentümer)"
+    coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite", spreadLabel: " (Doppelseite)", youOwner: "Sie (Eigentümer)",
+    statusUnset: "Nicht festgelegt", statusRough: "Entwurf", status1st: "1. Korrektur", status2nd: "2. Korrektur", statusCheck: "Freigabe m.Ä.", statusDone: "Freigegeben"
   }
 };
 
@@ -106,6 +111,19 @@ function applyLanguage(lang) {
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.innerHTML = dict[key];
   });
+}
+
+function getTranslatedStatus(statusKey) {
+  const dict = i18nDict[currentLang] || i18nDict["ja"];
+  const map = {
+    "未設定": dict.statusUnset || "未設定",
+    "ラフ": dict.statusRough || "ラフ",
+    "初校": dict.status1st || "初校",
+    "再校": dict.status2nd || "再校",
+    "責了": dict.statusCheck || "責了",
+    "校了": dict.statusDone || "校了"
+  };
+  return map[statusKey] || statusKey;
 }
 
 function initEvents() {
@@ -272,7 +290,7 @@ function initEvents() {
   dropzone.addEventListener("drop", (e) => {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFileToFastThumbnail(e.dataTransfer.files[0], 1200, 0.85, (base64) => {
+      processFileToFastThumbnail(e.dataTransfer.files[0], 1400, 0.9, (base64) => {
         tempThumbnailBase64 = base64;
         updateModalThumbPreview(base64);
       });
@@ -281,7 +299,7 @@ function initEvents() {
 
   fileInput.addEventListener("change", (e) => {
     if (e.target.files && e.target.files[0]) {
-      processFileToFastThumbnail(e.target.files[0], 1200, 0.85, (base64) => {
+      processFileToFastThumbnail(e.target.files[0], 1400, 0.9, (base64) => {
         tempThumbnailBase64 = base64;
         updateModalThumbPreview(base64);
       });
@@ -372,7 +390,7 @@ function initEvents() {
 
     bgInput.addEventListener("change", (e) => {
       if (e.target.files && e.target.files[0]) {
-        processFileToFastThumbnail(e.target.files[0], 1200, 0.7, (base64) => {
+        processFileToFastThumbnail(e.target.files[0], 1600, 0.8, (base64) => {
           pushUndo();
           projectState.bgImage = base64;
           saveAndRender();
@@ -408,8 +426,8 @@ function initEvents() {
   }
 }
 
-// 解像度を引き上げたサムネイル・プレビュー画像生成
-function processFileToFastThumbnail(file, maxPx = 1000, quality = 0.8, callback) {
+// 画面クッキリ（高解像度）サムネイル・プレビュー画像変換関数
+function processFileToFastThumbnail(file, maxPx = 1400, quality = 0.85, callback) {
   if (!file) { callback(""); return; }
 
   if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
@@ -419,7 +437,7 @@ function processFileToFastThumbnail(file, maxPx = 1000, quality = 0.8, callback)
         const typedarray = new Uint8Array(this.result);
         pdfjsLib.getDocument(typedarray).promise.then(pdf => {
           pdf.getPage(1).then(page => {
-            const viewport = page.getViewport({ scale: 1.5 });
+            const viewport = page.getViewport({ scale: 2.0 });
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('2d');
             canvas.height = viewport.height;
@@ -498,7 +516,7 @@ function populateStatusOptions(selectedVal) {
   allStatuses.forEach(st => {
     const opt = document.createElement("option");
     opt.value = st;
-    opt.innerText = st;
+    opt.innerText = getTranslatedStatus(st);
     if (st === selectedVal) opt.selected = true;
     select.appendChild(opt);
   });
@@ -598,7 +616,7 @@ function renderChatThread() {
   }
 }
 
-// ページ番号順でプレビュー切り替え (H1 ➔ 1P ➔ 2P...)
+// ページ番号順でプレビュー切り替え
 function navigateCardByPageOrder(direction) {
   if (!currentEditingCard) return;
   
@@ -660,7 +678,7 @@ function deleteModalCard() {
   }
 }
 
-// 1Pシフト処理（移動元～移動先までの間のみをシフトさせ空白ページ発生を防止）
+// 1Pシフト処理（移動元～移動先間のみシフトし、空席穴あきを防止）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -674,7 +692,6 @@ function executeConflictAction(actionType) {
 
     if (!isNaN(targetP) && !isNaN(sourceP)) {
       if (sourceP > targetP) {
-        // 前のページへ割り込ませる場合：targetP ～ sourceP-1 までのカードを後ろへ1P送る
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && cP < sourceP && !draggedCardIds.includes(c.id)) {
@@ -682,7 +699,6 @@ function executeConflictAction(actionType) {
           }
         });
       } else if (sourceP < targetP) {
-        // 後ろのページへ送る場合：sourceP+1 ～ targetP までのカードを前へ1P詰める
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP > sourceP && cP <= targetP && !draggedCardIds.includes(c.id)) {
@@ -759,7 +775,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* ページ構成描画（`ページテスト.pdf` 準拠の右開き構成） */
+/* ページ構成描画（`ページテスト_3.pdf` 準拠の右開き構成） */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -799,21 +815,17 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // 右開き: 右上から「表紙・裏表紙」➔「1-2P」➔「3-4P」へ流れる構成
+  // 右開き: 右上から「表紙・裏表紙」➔「1-2P」➔「3-4P」へ流れる構造
   if (isRightBinding) {
     grid.classList.add("rtl-grid");
-    // 右側：表紙(H1) / 左側：裏表紙(H4)
     pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      // 右側：1P / 左側：2P
       pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   } else {
     grid.classList.remove("rtl-grid");
-    // 左開き: 左側：裏表紙(H4) / 右側：表紙(H1)
     pairsData.push({ labelL: `${dict.backCover}(H4)`, labelR: `${dict.frontCover}(H1)`, pageL: "H4", pageR: "H1", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      // 左側：1P / 右側：2P
       pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   }
@@ -878,7 +890,8 @@ function createCardElement(card) {
   let imgHtml = card.thumbnail ? `<img src="${card.thumbnail}" class="card-thumb-img" alt="サムネイル">` : "";
 
   let catText = card.category || "未設定";
-  let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status">${card.status}</span>` : "";
+  let statusText = card.status && card.status !== "未設定" ? getTranslatedStatus(card.status) : "";
+  let statusHtml = statusText ? `<span class="card-badge card-badge-status status-${card.status}">${statusText}</span>` : "";
   let assigneeHtml = card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : "";
 
   el.innerHTML = `
@@ -953,7 +966,7 @@ function setupDropZone(element, pageNum) {
       projectState.cards.push(newCard);
       saveAndRender();
 
-      processFileToFastThumbnail(file, 1000, 0.8, (base64) => {
+      processFileToFastThumbnail(file, 1400, 0.85, (base64) => {
         newCard.thumbnail = base64;
         saveAndRender();
       });
