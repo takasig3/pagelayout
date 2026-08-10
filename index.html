@@ -126,7 +126,7 @@
           <input type="hidden" id="editCardId">
 
           <div class="form-group">
-            <label for="editTitle">タイトル・ファイル名</label>
+            <label for="editTitle" data-i18n="cardTitle">タイトル・ファイル名</label>
             <input type="text" id="editTitle" placeholder="例: p1, 表紙イラスト">
           </div>
 
@@ -175,12 +175,12 @@
 
           <!-- 💬 チャット・コメントエリア -->
           <div class="form-group chat-section">
-            <label>💬 チャット・コメントスレッド</label>
+            <label data-i18n="chat">💬 チャット・コメントスレッド</label>
             <div class="chat-thread-box" id="chatThreadBox"></div>
             <div class="chat-input-row">
               <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
               <input type="text" id="chatMsgInput" placeholder="コメントを入力... (Enterで送信)" style="flex: 1;">
-              <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;">送信</button>
+              <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;" data-i18n="send">送信</button>
             </div>
           </div>
         </div>
