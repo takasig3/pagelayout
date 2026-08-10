@@ -50,6 +50,9 @@
         </select>
       </div>
 
+      <!-- 📋 ページ並び替え（リストモード）ボタンを追加 -->
+      <button id="openSortModalBtn" class="action-btn secondary">📋 ページ順変更</button>
+
       <button id="exportPdfBtn" class="action-btn secondary">📄 <span data-i18n="exportPdf">PDF出力</span></button>
       <button id="exportJpgBtn" class="action-btn secondary">🖼️ <span data-i18n="exportJpg">JPG出力</span></button>
       <button id="exportJsonBtn" class="action-btn secondary">📥 <span data-i18n="exportJson">保存(JSON)</span></button>
@@ -106,7 +109,6 @@
         <button class="modal-close" id="modalCloseBtn">&times;</button>
       </div>
       <div class="modal-body-split">
-        <!-- 左カラム：プレビュー画像 & ページ送りボタン -->
         <div class="modal-left-col">
           <div class="preview-nav-wrapper">
             <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のカードへ">◀</button>
@@ -121,7 +123,6 @@
           <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;" data-i18n="deleteImage">画像を削除</button>
         </div>
 
-        <!-- 右カラム：各種編集フォーム -->
         <div class="modal-right-col">
           <input type="hidden" id="editCardId">
 
@@ -156,7 +157,6 @@
             </div>
           </div>
 
-          <!-- 🔗 関連リンク設定エリア -->
           <div class="form-group">
             <label data-i18n="links">🔗 関連Webリンク・データフォルダ</label>
             <div class="link-input-row">
@@ -173,7 +173,6 @@
             <div id="fileAttachmentsList" class="file-attachments-list"></div>
           </div>
 
-          <!-- 💬 チャット・コメントエリア -->
           <div class="form-group chat-section">
             <label data-i18n="chat">💬 チャット・コメントスレッド</label>
             <div class="chat-thread-box" id="chatThreadBox"></div>
@@ -189,6 +188,24 @@
       <div class="modal-footer">
         <button class="btn-danger" id="deleteCardBtn" data-i18n="deleteCard">カード削除</button>
         <button class="btn-primary" id="saveCardBtn" data-i18n="save">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📋 ページ順変更（リスト表示）モーダル -->
+  <div class="modal-backdrop" id="sortModal">
+    <div class="modal-content modal-small" style="width: 600px;">
+      <div class="modal-header">
+        <h3>📋 リスト表示でページ順を並び替え</h3>
+        <button class="modal-close" id="sortModalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-padding">
+        <p style="font-size:12px; color:#6b778c;">行を上下にドラッグ＆ドロップ、または右側のボタンで順序を入れ替えてください。</p>
+        <div id="sortableCardList" class="sortable-card-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="sortCancelBtn">キャンセル</button>
+        <button class="btn-primary" id="sortSaveBtn">順序を確定する</button>
       </div>
     </div>
   </div>
@@ -227,7 +244,7 @@
       <div class="modal-body-padding">
         <p style="font-size:13px; color:#42526e; margin-bottom:12px;" data-i18n="conflictMsg">移動先には既にカードが配置されています。どのように配置しますか？</p>
         <div class="conflict-options">
-          <button class="conflict-btn" id="conflictShiftBtn" data-i18n="shiftOpt">➡️ 以降の各ページを後ろに1Pずらす</button>
+          <button class="conflict-btn" id="conflictShiftBtn" data-i18n="shiftOpt">➡️ 以降の各ページを後ろにずらす</button>
           <button class="conflict-btn" id="conflictSwapBtn" data-i18n="swapOpt">🔄 カードの位置を入れ替える</button>
           <button class="conflict-btn" id="conflictStackBtn" data-i18n="stackOpt">🥞 重ねる (同じページに縦積み)</button>
         </div>
