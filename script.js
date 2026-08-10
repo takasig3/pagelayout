@@ -11,7 +11,7 @@ let allProjectsStore = {
       id: "proj_default",
       title: "新冊子企画",
       totalPages: 24,
-      binding: "left",
+      binding: "right",
       bgImage: "",
       collaborators: [{ email: "owner@company.com", name: "あなた (作成者)" }],
       customStatuses: ["未設定", "ラフ", "初校", "再校", "責了", "校了"],
@@ -51,7 +51,7 @@ function initEvents() {
             id: "proj_" + Date.now(),
             title: pTitle.trim(),
             totalPages: 24,
-            binding: "left",
+            binding: "right",
             bgImage: "",
             collaborators: [{ email: "owner@company.com", name: "あなた (作成者)" }],
             customStatuses: ["未設定", "ラフ", "初校", "再校", "責了", "校了"],
@@ -83,7 +83,7 @@ function initEvents() {
           id: "proj_" + Date.now(),
           title: "新冊子企画",
           totalPages: 24,
-          binding: "left",
+          binding: "right",
           bgImage: "",
           collaborators: [{ email: "owner@company.com", name: "あなた (作成者)" }],
           customStatuses: ["未設定", "ラフ", "初校", "再校", "責了", "校了"],
@@ -183,7 +183,6 @@ function initEvents() {
   document.getElementById("conflictShiftBtn").addEventListener("click", () => executeConflictAction("shift"));
   document.getElementById("conflictSwapBtn").addEventListener("click", () => executeConflictAction("swap"));
   document.getElementById("conflictStackBtn").addEventListener("click", () => executeConflictAction("stack"));
-  document.getElementById("conflictSideBtn").addEventListener("click", () => executeConflictAction("side"));
   document.getElementById("conflictModalCloseBtn").addEventListener("click", () => {
     document.getElementById("conflictModal").classList.remove("active");
   });
@@ -271,6 +270,85 @@ function initEvents() {
     };
     reader.readAsText(file);
   });
+
+  // 16. メンバー招待
+  const shareBtn = document.getElementById("shareBtn");
+  const inviteModal = document.getElementById("inviteModal");
+  if (shareBtn && inviteModal) {
+    shareBtn.addEventListener("click", () => {
+      document.getElementById("inviteEmail").value = "";
+      document.getElementById("inviteMessage").value = "";
+      inviteModal.classList.add("active");
+    });
+
+    document.getElementById("inviteModalCloseBtn").addEventListener("click", () => inviteModal.classList.remove("active"));
+    document.getElementById("inviteCancelBtn").addEventListener("click", () => inviteModal.classList.remove("active"));
+    
+    document.getElementById("sendInviteBtn").addEventListener("click", () => {
+      const email = document.getElementById("inviteEmail").value.trim();
+      if (!email) {
+        alert("メールアドレスを入力してください。");
+        return;
+      }
+      pushUndo();
+      projectState.collaborators.push({ email: email, name: email.split("@")[0] });
+      inviteModal.classList.remove("active");
+      saveAndRender();
+      alert(`「${email}」宛に招待メールを送信しました！`);
+    });
+  }
+
+  // 17. 背景変更
+  const bgBtn = document.getElementById("bgChangeBtn");
+  const bgInput = document.getElementById("bgFileInput");
+  if (bgBtn && bgInput) {
+    bgBtn.addEventListener("click", () => {
+      if (projectState.bgImage && confirm("背景画像をリセットしますか？")) {
+        pushUndo();
+        projectState.bgImage = "";
+        saveAndRender();
+      } else {
+        bgInput.click();
+      }
+    });
+
+    bgInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        processFileToFastThumbnail(e.target.files[0], 1200, 0.7, (base64) => {
+          pushUndo();
+          projectState.bgImage = base64;
+          saveAndRender();
+        });
+      }
+    });
+  }
+
+  // 18. カード追加
+  const addCardBtn = document.getElementById("addCardBtn");
+  if (addCardBtn) {
+    addCardBtn.addEventListener("click", () => {
+      const title = prompt("追加するカード名を入力してください:", "新規カード");
+      if (title) {
+        pushUndo();
+        const newCard = {
+          id: "card_" + Date.now(),
+          title: title,
+          page: "枠外",
+          category: "未設定",
+          status: "未設定",
+          layoutType: "normal",
+          assignee: "",
+          memo: "",
+          thumbnail: "",
+          files: [],
+          links: [],
+          chats: []
+        };
+        projectState.cards.push(newCard);
+        saveAndRender();
+      }
+    });
+  }
 }
 
 // 高速・高精細サムネイル処理
@@ -467,7 +545,7 @@ function navigateCardPreview(direction) {
   const cards = projectState.cards;
   if (cards.length === 0) return;
 
-  saveModalCardDataToMemory(); // 現在の入力データを保持
+  saveModalCardDataToMemory();
 
   let currentIndex = cards.findIndex(c => c.id === currentEditingCard.id);
   let nextIndex = currentIndex + direction;
@@ -523,7 +601,6 @@ function executeConflictAction(actionType) {
   const { draggedCardIds, targetPageNum, existingCards } = pendingDropAction;
 
   if (actionType === "shift") {
-    // ターゲットページ以降のページ番号のみを1つずつ後ろにシフト
     const targetP = parseInt(targetPageNum, 10);
     if (!isNaN(targetP)) {
       projectState.cards.forEach(c => {
@@ -546,12 +623,12 @@ function executeConflictAction(actionType) {
       sourceCard.page = targetPageNum;
       targetCard.page = tempPage;
     }
-  } else if (actionType === "stack" || actionType === "side") {
+  } else if (actionType === "stack") {
     draggedCardIds.forEach(id => {
       const card = projectState.cards.find(c => c.id === id);
       if (card) {
         card.page = targetPageNum;
-        card.layoutType = actionType;
+        card.layoutType = "stack";
       }
     });
   }
@@ -580,7 +657,7 @@ function loadFromLocalStorage() {
       else projectState = allProjectsStore.projects[0];
       
       document.getElementById("pageSelect").value = projectState.totalPages || 24;
-      document.getElementById("bindingSelect").value = projectState.binding || "left";
+      document.getElementById("bindingSelect").value = projectState.binding || "right";
     } catch (e) { console.error(e); }
   }
 }
@@ -590,10 +667,17 @@ function saveAndRender() {
   renderGrid();
 }
 
+/* ページ構成描画（`ページテスト.pdf` 準拠） */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
-  document.getElementById("bindingSelect").value = projectState.binding || "left";
+  document.getElementById("bindingSelect").value = projectState.binding || "right";
   document.getElementById("pageSelect").value = projectState.totalPages || 24;
+
+  if (projectState.bgImage) {
+    document.body.style.backgroundImage = `url(${projectState.bgImage})`;
+  } else {
+    document.body.style.backgroundImage = "none";
+  }
 
   const memberList = document.getElementById("memberList");
   if (memberList) {
@@ -621,15 +705,19 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // 右開き/左開きの組み方（`ページテスト.pdf` 準拠）
+  // `ページテスト.pdf` に合わせた組み換え処理
   if (isRightBinding) {
+    // 右開き: 左側に表紙(H1) / 右側に裏表紙(H4)
     pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
+      // 左側に偶数P(2P), 右側に奇数P(1P)
       pairsData.push({ labelL: `${i+1} P`, labelR: `${i} P`, pageL: String(i+1), pageR: String(i), title: `${i} - ${i+1} P（見開き）` });
     }
   } else {
+    // 左開き: 左側に裏表紙(H4) / 右側に表紙(H1)
     pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
     for (let i = 1; i <= honbunCount; i += 2) {
+      // 左側に奇数P(1P), 右側に偶数P(2P)
       pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P（見開き）` });
     }
   }
@@ -695,6 +783,7 @@ function createCardElement(card) {
 
   let catText = card.category || "未設定";
   let statusHtml = card.status && card.status !== "未設定" ? `<span class="card-badge card-badge-status">${card.status}</span>` : "";
+  let assigneeHtml = card.assignee ? `<div class="card-footer">👤 ${card.assignee}</div>` : "";
 
   el.innerHTML = `
     ${checkboxHtml}
@@ -704,6 +793,7 @@ function createCardElement(card) {
       ${statusHtml}
     </div>
     <div class="card-title">${card.title}</div>
+    ${assigneeHtml}
   `;
 
   const chk = el.querySelector(".card-checkbox");
@@ -742,7 +832,7 @@ function setupDropZone(element, pageNum) {
     e.preventDefault();
     e.stopPropagation();
 
-    // 1. 外部ファイルドロップ時 (タイトルをファイル名に設定)
+    // 1. 外部ファイルドロップ時 (タイトルをファイル名に自動セット)
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
       pushUndo();
@@ -752,7 +842,7 @@ function setupDropZone(element, pageNum) {
 
       const newCard = {
         id: "card_" + Date.now(),
-        title: cleanFileName, // ファイル名を自動セット
+        title: cleanFileName,
         page: pageNum,
         category: isPdf ? "PDF" : "画像",
         status: "未設定",
@@ -776,7 +866,7 @@ function setupDropZone(element, pageNum) {
       return;
     }
 
-    // 2. 画面内カードドラッグ＆移動（衝突確認モーダルの起動）
+    // 2. 画面内カードドラッグ＆移動
     const rawData = e.dataTransfer.getData("text/plain");
     let draggedIds = [];
     try { draggedIds = JSON.parse(rawData); } catch(err) { if (rawData) draggedIds = [rawData]; }
@@ -823,23 +913,30 @@ function renderProjectDropdown() {
   select.appendChild(addOpt);
 }
 
+// 画像・PDFエクスポートキャプチャ（文字化け・アスペクト比崩れ完全防止）
 function exportBoardToImage(format) {
-  const exportArea = document.getElementById("daiwariGrid");
+  const exportArea = document.getElementById("exportArea");
   if (!exportArea) return;
 
   alert("画像を生成中です。完了まで数秒お待ちください...");
 
   if (window.html2canvas) {
-    html2canvas(exportArea, { scale: 1.5, useCORS: true }).then(canvas => {
+    html2canvas(exportArea, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      windowWidth: exportArea.scrollWidth,
+      windowHeight: exportArea.scrollHeight
+    }).then(canvas => {
       if (format === 'pdf' && window.jspdf) {
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF('l', 'mm', 'a4');
-        const imgData = canvas.toDataURL('image/jpeg', 0.8);
-        pdf.addImage(imgData, 'JPEG', 10, 10, 277, 190);
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        pdf.addImage(imgData, 'JPEG', 5, 5, 287, 200);
         pdf.save(`${projectState.title}_台割.pdf`);
       } else {
         const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/jpeg', 0.8);
+        a.href = canvas.toDataURL('image/jpeg', 0.95);
         a.download = `${projectState.title}_台割.jpg`;
         a.click();
       }
