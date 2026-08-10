@@ -68,22 +68,19 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 見開き（Spread）表示のはみ出し修正：左右の親ボックス位置に応じてフィット */
+/* 見開き（Spread）表示のはみ出し完全修復 */
 .layout-card.layout-spread {
   position: absolute !important;
   top: 28px !important;
-  width: calc(200% - 12px) !important;
-  max-width: calc(200% - 12px) !important;
+  left: 0 !important;
+  width: 200% !important;
+  max-width: none !important;
   z-index: 50 !important;
-  border: 2px solid #0079bf !important;
+  border: 1px solid #0079bf !important;
   box-shadow: 0 4px 14px rgba(0,0,0,0.25) !important;
   background: #ffffff !important;
-  overflow: hidden;
+  box-sizing: border-box;
 }
-.page-box:first-child .layout-card.layout-spread { left: 6px !important; right: auto !important; }
-.page-box:last-child .layout-card.layout-spread { right: 6px !important; left: auto !important; }
-
-.layout-card.layout-spread .card-thumb-img { max-height: 140px; }
 
 .card-thumb-img { width: 100%; max-height: 110px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block; pointer-events: none; }
 .card-badges-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; padding-left: 20px; }
@@ -144,16 +141,16 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .modal-left-col { flex: 1.8; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
 .modal-right-col { flex: 1.2; display: flex; flex-direction: column; gap: 12px; }
 
-.preview-nav-wrapper { display: flex; align-items: center; gap: 12px; width: 100%; }
+.preview-nav-wrapper { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; }
 .nav-arrow-btn { background: #f4f5f7; border: 2px solid #0079bf; color: #0079bf; width: 46px; height: 46px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
 .nav-arrow-btn:hover { background: #0079bf; color: #fff; transform: scale(1.1); }
 
-.thumbnail-dropzone { flex: 1; border: 2px dashed #0079bf; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fafbfc; transition: background 0.2s; width: 100%; }
+.thumbnail-dropzone { flex: 1; border: 2px dashed #0079bf; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fafbfc; transition: background 0.2s; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .thumbnail-dropzone:hover { background: #e6f7ff; }
 
-/* プレビュー画像のフル表示 */
-.thumb-preview-box { display: flex; justify-content: center; align-items: center; min-height: 600px; max-height: 800px; width: 100%; background: #f8f9fa; border-radius: 6px; overflow: hidden; padding: 8px; box-sizing: border-box; }
-.thumb-preview-box img { max-height: 780px; max-width: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); display: block; }
+/* プレビュー画像の画面いっぱい大サイズ表示 */
+.thumb-preview-box { display: flex; justify-content: center; align-items: center; height: 620px; width: 100%; background: #f8f9fa; border-radius: 6px; overflow: hidden; padding: 4px; box-sizing: border-box; }
+.thumb-preview-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); display: block; }
 .thumb-placeholder { font-size: 13px; color: #6b778c; line-height: 1.6; }
 
 .form-group { display: flex; flex-direction: column; gap: 4px; }
