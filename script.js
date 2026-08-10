@@ -678,12 +678,19 @@ function deleteModalCard() {
   }
 }
 
-// ✨ 移動衝突アクション
+// 相方ページ番号ヘルパー
+function getPartnerPageNum(pageNum) {
+  const p = parseInt(pageNum, 10);
+  if (isNaN(p)) return null;
+  return p % 2 === 1 ? String(p + 1) : String(p - 1);
+}
+
+// ✨ 移動衝突アクション修復：見開き混在時の「入れ替え」「シフト」対応
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
 
-  const { draggedCardIds, targetPageNum } = pendingDropAction;
+  const { draggedCardIds, targetPageNum, existingCards } = pendingDropAction;
 
   const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
   const draggedCards = draggedCardIds
@@ -746,33 +753,25 @@ function executeConflictAction(actionType) {
     }
 
   } else if (actionType === "swap") {
-    const targetP = parseInt(targetPageNum, 10);
+    // 衝突先（既存カード群）の先頭カードまたは見開きカードを取得
+    const targetCard = existingCards[0];
+    const sourceCard = draggedCards[0];
 
-    if (!isNaN(targetP)) {
-      draggedCards.forEach((sourceCard, index) => {
-        const destPStr = String(targetP + index);
-        const partnerDestPStr = getPartnerPageNum(destPStr);
-        
-        const targetCard = projectState.cards.find(c => 
-          (c.page === destPStr || (partnerDestPStr && c.page === partnerDestPStr && c.layoutType === "spread")) && 
-          !draggedCardIds.includes(c.id)
-        );
+    if (sourceCard && targetCard) {
+      const sourcePage = sourceCard.page;
+      const targetPage = targetCard.page;
 
-        if (targetCard) {
-          const tempPage = sourceCard.page;
-          sourceCard.page = targetCard.page;
-          targetCard.page = tempPage;
-        } else {
-          sourceCard.page = destPStr;
+      // ページ番号を相互に入れ替え
+      sourceCard.page = targetPage;
+      targetCard.page = sourcePage;
+
+      // 2枚目以降の選択カードがある場合は、ドロップ先起点で順番に配置
+      draggedCards.slice(1).forEach((card, idx) => {
+        const pNum = parseInt(targetPageNum, 10);
+        if (!isNaN(pNum)) {
+          card.page = String(pNum + idx + 1);
         }
       });
-    } else {
-      const targetCard = projectState.cards.find(c => c.page === targetPageNum && !draggedCardIds.includes(c.id));
-      if (draggedCards[0] && targetCard) {
-        const tempPage = draggedCards[0].page;
-        draggedCards[0].page = targetPageNum;
-        targetCard.page = tempPage;
-      }
     }
 
   } else if (actionType === "stack") {
@@ -820,7 +819,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* ページ構成描画（見開き右＝奇数、左＝偶数ルール連動） */
+/* ページ構成描画 */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -860,7 +859,6 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // 右開き: 右＝奇数P(1P) / 左＝偶数P(2P)
   if (isRightBinding) {
     grid.classList.add("rtl-grid");
     pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
@@ -982,12 +980,7 @@ function createCardElement(card) {
   return el;
 }
 
-function getPartnerPageNum(pageNum) {
-  const p = parseInt(pageNum, 10);
-  if (isNaN(p)) return null;
-  return p % 2 === 1 ? String(p + 1) : String(p - 1);
-}
-
+// ドロップゾーン（相方ページも含めた全見開きカードの重複検知ロジック修復）
 function setupDropZone(element, pageNum) {
   element.setAttribute("data-page", pageNum);
 
@@ -1050,6 +1043,8 @@ function setupDropZone(element, pageNum) {
       });
 
     const partnerPage = getPartnerPageNum(pageNum);
+    
+    // ドロップ先ページ、またはその見開きペア（相方ページ）に存在するカードをすべて検索
     const existingCards = projectState.cards.filter(c => 
       (c.page === pageNum || (partnerPage && c.page === partnerPage && c.layoutType === "spread")) && 
       !draggedIds.includes(c.id)
