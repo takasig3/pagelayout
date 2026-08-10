@@ -678,7 +678,7 @@ function deleteModalCard() {
   }
 }
 
-// ✨ 移動衝突アクション：複数カード選択時の「入れ替え」「シフト」対応
+// ✨ 移動衝突アクション
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -746,7 +746,6 @@ function executeConflictAction(actionType) {
     }
 
   } else if (actionType === "swap") {
-    // 複数選択カード群と、移動先の同枚数ターゲットカード群との位置入れ替え
     const targetP = parseInt(targetPageNum, 10);
 
     if (!isNaN(targetP)) {
@@ -754,7 +753,6 @@ function executeConflictAction(actionType) {
         const destPStr = String(targetP + index);
         const partnerDestPStr = getPartnerPageNum(destPStr);
         
-        // 移動先ページまたは見開きの相方ページに存在する既存カードを検索
         const targetCard = projectState.cards.find(c => 
           (c.page === destPStr || (partnerDestPStr && c.page === partnerDestPStr && c.layoutType === "spread")) && 
           !draggedCardIds.includes(c.id)
@@ -762,8 +760,8 @@ function executeConflictAction(actionType) {
 
         if (targetCard) {
           const tempPage = sourceCard.page;
-          sourceCard.page = targetCard.page; // 相手のページを取得
-          targetCard.page = tempPage;        // 自分の元のページへ入れ替え
+          sourceCard.page = targetCard.page;
+          targetCard.page = tempPage;
         } else {
           sourceCard.page = destPStr;
         }
@@ -822,7 +820,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* ページ構成描画 */
+/* ページ構成描画（見開き右＝奇数、左＝偶数ルール連動） */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -862,11 +860,12 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
+  // 右開き: 右＝奇数P(1P) / 左＝偶数P(2P)
   if (isRightBinding) {
     grid.classList.add("rtl-grid");
     pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
     for (let i = 1; i <= honbunCount; i += 2) {
-      pairsData.push({ labelL: `${i} P`, labelR: `${i+1} P`, pageL: String(i), pageR: String(i+1), title: `${i} - ${i+1} P${dict.spreadLabel}` });
+      pairsData.push({ labelL: `${i+1} P`, labelR: `${i} P`, pageL: String(i+1), pageR: String(i), title: `${i} - ${i+1} P${dict.spreadLabel}` });
     }
   } else {
     grid.classList.remove("rtl-grid");
@@ -1040,7 +1039,6 @@ function setupDropZone(element, pageNum) {
 
     if (!draggedIds || draggedIds.length === 0) return;
 
-    // 複数カード選択時の並び順並び替え
     const pageRank = { "H1": 0, "H4": 999, "枠外": 1000, "中止": 1001 };
     const draggedCards = draggedIds
       .map(id => projectState.cards.find(c => c.id === id))
@@ -1052,8 +1050,6 @@ function setupDropZone(element, pageNum) {
       });
 
     const partnerPage = getPartnerPageNum(pageNum);
-    
-    // ドロップ先領域にカード（単ページまたは見開き）が既に存在するかを判定
     const existingCards = projectState.cards.filter(c => 
       (c.page === pageNum || (partnerPage && c.page === partnerPage && c.layoutType === "spread")) && 
       !draggedIds.includes(c.id)
