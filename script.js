@@ -374,7 +374,6 @@ function initEvents() {
     });
   }
 
-  // 背景変更（リロード時消失修復）
   const bgBtn = document.getElementById("bgChangeBtn");
   const bgInput = document.getElementById("bgFileInput");
   if (bgBtn && bgInput) {
@@ -393,7 +392,7 @@ function initEvents() {
         processFileToFastThumbnail(e.target.files[0], 1600, 0.8, (base64) => {
           pushUndo();
           projectState.bgImage = base64;
-          saveAndRender(); // ストレージ保存＆レンダリング
+          saveAndRender();
         });
       }
     });
@@ -426,7 +425,6 @@ function initEvents() {
   }
 }
 
-// サムネイル・プレビュー画像高精細化関数
 function processFileToFastThumbnail(file, maxPx = 1400, quality = 0.85, callback) {
   if (!file) { callback(""); return; }
 
@@ -622,7 +620,6 @@ function navigateCardByPageOrder(direction) {
   
   saveModalCardDataToMemory();
 
-  // 綴じ方向が右開きの時は矢印の進む向きを逆転させる
   const isRightBinding = projectState.binding === "right";
   const effectiveDirection = isRightBinding ? -direction : direction;
 
@@ -682,7 +679,7 @@ function deleteModalCard() {
   }
 }
 
-// シフト移動（移動元～移動先の間のみ詰めて空白防止）
+// 1Pシフト処理（シフト時にレイアウトスタイルをnormalへリセットし上下積み崩れを防止）
 function executeConflictAction(actionType) {
   if (!pendingDropAction) return;
   pushUndo();
@@ -700,6 +697,7 @@ function executeConflictAction(actionType) {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && cP < sourceP && !draggedCardIds.includes(c.id)) {
             c.page = String(cP + 1);
+            c.layoutType = "normal"; // 通常配置へリセット
           }
         });
       } else if (sourceP < targetP) {
@@ -707,22 +705,28 @@ function executeConflictAction(actionType) {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP > sourceP && cP <= targetP && !draggedCardIds.includes(c.id)) {
             c.page = String(cP - 1);
+            c.layoutType = "normal"; // 通常配置へリセット
           }
         });
       }
       draggedCard.page = String(targetP);
+      draggedCard.layoutType = "normal";
     } else {
       if (!isNaN(targetP)) {
         projectState.cards.forEach(c => {
           const cP = parseInt(c.page, 10);
           if (!isNaN(cP) && cP >= targetP && !draggedCardIds.includes(c.id)) {
             c.page = String(cP + 1);
+            c.layoutType = "normal";
           }
         });
       }
       draggedCardIds.forEach(id => {
         const c = projectState.cards.find(card => card.id === id);
-        if (c) c.page = targetPageNum;
+        if (c) {
+          c.page = targetPageNum;
+          c.layoutType = "normal";
+        }
       });
     }
 
@@ -779,7 +783,7 @@ function saveAndRender() {
   applyLanguage(currentLang);
 }
 
-/* ページ構成描画（見開きペアの相方自動占有処理組み込み） */
+/* ページ構成描画 */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -819,7 +823,6 @@ function renderGrid() {
   let pairsData = [];
   const honbunCount = total - 2;
 
-  // 右開き構成（右から左へ流れる構成）
   if (isRightBinding) {
     grid.classList.add("rtl-grid");
     pairsData.push({ labelL: `${dict.frontCover}(H1)`, labelR: `${dict.backCover}(H4)`, pageL: "H1", pageR: "H4", title: dict.coverLabel });
@@ -872,10 +875,13 @@ function createPageBox(pageNum, labelText, partnerPageNum = null) {
   box.innerHTML = `<div class="page-label">${labelText}</div>`;
   setupDropZone(box, pageNum);
 
-  // 見開き（spread）配置のカードが相方ページにあるか確認し、相方側にはカードを描画しない（潜り込み禁止）
+  // 見開きカードがある場合、相方側の単ページカード重複描画・潜り込みを禁止
+  const leftSpreadCard = projectState.cards.find(c => c.page === pageNum && c.layoutType === "spread");
   const partnerSpreadCard = partnerPageNum ? projectState.cards.find(c => c.page === partnerPageNum && c.layoutType === "spread") : null;
 
-  if (!partnerSpreadCard) {
+  if (leftSpreadCard) {
+    box.appendChild(createCardElement(leftSpreadCard));
+  } else if (!partnerSpreadCard) {
     const matched = projectState.cards.filter(c => c.page === pageNum);
     matched.forEach(c => {
       box.appendChild(createCardElement(c));
