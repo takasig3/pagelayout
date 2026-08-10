@@ -53,9 +53,9 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 .pair-container { display: flex; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(4px); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; overflow: hidden; }
 .pair-header { background: rgba(244, 245, 247, 0.9); border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
 
-.pair-body { display: flex; min-height: 155px; position: relative; width: 100%; box-sizing: border-box; padding: 6px; gap: 6px; }
+.pair-body { display: flex; min-height: 165px; position: relative; width: 100%; box-sizing: border-box; padding: 6px; gap: 6px; }
 
-.page-box { flex: 1; background: transparent; padding: 0; display: flex; flex-direction: column; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; width: 50%; min-height: 135px; z-index: 1; }
+.page-box { flex: 1; background: transparent; padding: 0; display: flex; flex-direction: column; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; width: 50%; min-height: 145px; z-index: 1; }
 .page-box:first-child { border-right: 1px dashed #cbd5e0; padding-right: 6px; }
 .page-box:last-child { padding-left: 6px; }
 .page-box.drag-over { background: rgba(230, 247, 255, 0.8) !important; border: 2px dashed #0079bf; }
@@ -72,13 +72,14 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
 
 .card-checkbox { position: absolute; top: 6px; left: 6px; width: 15px; height: 15px; cursor: pointer; z-index: 5; }
 
-/* 見開き（Spread）表示：ラベル表示エリアの下に綺麗に収める設定 */
+/* 見開き（Spread）表示：ペア枠内で下部が途切れない完全内収構造 */
 .layout-card.layout-spread {
   position: absolute !important;
   top: 28px !important;
   left: 6px !important;
   right: 6px !important;
   width: calc(100% - 12px) !important;
+  max-height: calc(100% - 34px) !important;
   z-index: 100 !important;
   border: 1px solid #ced4da !important;
   box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important;
@@ -87,7 +88,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; }
   overflow: hidden;
 }
 
-.card-thumb-img { width: 100%; max-height: 90px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block; pointer-events: none; }
+.card-thumb-img { width: 100%; max-height: 85px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block; pointer-events: none; }
 .card-badges-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; padding-left: 20px; }
 .card-badge { display: inline-block; background: #ff9f43; color: #fff; padding: 2px 5px; border-radius: 3px; font-weight: bold; font-size: 10px; }
 .card-badge-status { background: #2ed573; }
