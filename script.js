@@ -21,7 +21,7 @@ const i18nDict = {
     coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: " (見開き)", youOwner: "あなた (作成者)",
     statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了",
     sortModalTitle: "📋 リスト表示でページ順を並び替え", sortModalDesc: "行を上下にドラッグ＆ドロップ、または右側のボタンで順序を入れ替えてください。",
-    sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)"
+    sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)", btnUp: "▲ 上へ", btnDown: "▼ 下へ", spreadTag: "[見開き]", blankThumb: "白紙"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:", leftBinding: "Left-bound (Brochure)", rightBinding: "Right-bound (Manga)",
@@ -39,7 +39,41 @@ const i18nDict = {
     coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: " (Spread)", youOwner: "You (Owner)",
     statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved",
     sortModalTitle: "📋 Reorder Pages in List View", sortModalDesc: "Drag & drop rows or use arrow buttons to reorder pages.",
-    sortSaveBtn: "Save Order", emptyPageTitle: "(Blank Page)"
+    sortSaveBtn: "Save Order", emptyPageTitle: "(Blank Page)", btnUp: "▲ Up", btnDown: "▼ Down", spreadTag: "[Spread]", blankThumb: "Blank"
+  },
+  fr: {
+    undo: "Annuler", redo: "Rétablir", binding: "Reliure:", leftBinding: "Reliure Gauche", rightBinding: "Reliure Droite",
+    totalPages: "Total Pages:", invite: "✉️ Inviter", bgChange: "🖼️ Arrière-plan", addCard: "+ Carte", exportPdf: "Exporter PDF", exportJpg: "Exporter JPG",
+    exportJson: "Sauvegarder", importJson: "Restaurer", sortModalBtn: "📋 Modifier l'ordre",
+    collaborators: "👥 Collaborateurs", wakugai: "📦 Non assignées", chushi: "🛑 Annulé",
+    editModalTitle: "Détails de la carte", dropPlaceholder: "Glisser-déposer Image/PDF<br>ou cliquer", deleteImage: "Supprimer",
+    cardTitle: "Titre / Nom du fichier", category: "Catégorie", status: "Statut", layoutStyle: "Style",
+    styleNormal: "Normal", styleSpread: "Double page", styleStack: "Empiler", assignee: "Assigné à", links: "🔗 Liens", addLink: "+ Ajouter",
+    memo: "Notes (Déposez des fichiers)", chat: "💬 Commentaires", send: "Envoyer", deleteCard: "Supprimer", save: "Enregistrer",
+    inviteTitle: "✉️ Inviter un membre", inviteEmail: "E-mail", inviteMsg: "Message", cancel: "Annuler", sendInvite: "Envoyer",
+    conflictTitle: "🔀 Choisir le placement", conflictMsg: "Une carte est déjà présente.",
+    shiftOpt: "➡️ Décaler", swapOpt: "🔄 Échanger", stackOpt: "🥞 Empiler",
+    coverLabel: "Couverture", frontCover: "Couverture", backCover: "Quatrième de couverture", spreadLabel: " (Double page)", youOwner: "Vous (Propriétaire)",
+    statusUnset: "Non défini", statusRough: "Brouillon", status1st: "1ère Épreuve", status2nd: "2ème Épreuve", statusCheck: "Validé sous réserve", statusDone: "Validé",
+    sortModalTitle: "📋 Réordonner en vue liste", sortModalDesc: "Glissez-déposez les lignes ou utilisez les boutons.",
+    sortSaveBtn: "Enregistrer l'ordre", emptyPageTitle: "(Page blanche)", btnUp: "▲ Haut", btnDown: "▼ Bas", spreadTag: "[Double]", blankThumb: "Vide"
+  },
+  de: {
+    undo: "Rückgängig", redo: "Wiederholen", binding: "Bindung:", leftBinding: "Linksgebunden", rightBinding: "Rechtsgebunden",
+    totalPages: "Gesamtseiten:", invite: "✉️ Einladen", bgChange: "🖼️ Hintergrund", addCard: "+ Karte", exportPdf: "PDF Export", exportJpg: "JPG Export",
+    exportJson: "Sichern", importJson: "Wiederherstellen", sortModalBtn: "📋 Reihenfolge ändern",
+    collaborators: "👥 Mitarbeiter", wakugai: "📦 Nicht zugewiesen", chushi: "🛑 Storniert",
+    editModalTitle: "Karte bearbeiten", dropPlaceholder: "Bild/PDF ablegen<br>oder klicken", deleteImage: "Bild löschen",
+    cardTitle: "Titel / Dateiname", category: "Kategorie", status: "Status", layoutStyle: "Layout-Stil",
+    styleNormal: "Normal", styleSpread: "Doppelseite", styleStack: "Stapeln", assignee: "Zugewiesen an", links: "🔗 Links", addLink: "+ Hinzufügen",
+    memo: "Notizen (Dateien ablegen)", chat: "💬 Kommentare", send: "Senden", deleteCard: "Löschen", save: "Speichern",
+    inviteTitle: "✉️ Mitglied einladen", inviteEmail: "E-Mail", inviteMsg: "Nachricht", cancel: "Abbrechen", sendInvite: "Senden",
+    conflictTitle: "🔀 Platzierung wählen", conflictMsg: "Eine Karte ist bereits vorhanden.",
+    shiftOpt: "➡️ Verschieben", swapOpt: "🔄 Positionen tauschen", stackOpt: "🥞 Stapeln",
+    coverLabel: "Umschlag", frontCover: "Vorderseite", backCover: "Rückseite", spreadLabel: " (Doppelseite)", youOwner: "Sie (Eigentümer)",
+    statusUnset: "Nicht festgelegt", statusRough: "Entwurf", status1st: "1. Korrektur", status2nd: "2. Korrektur", statusCheck: "Freigabe m.Ä.", statusDone: "Freigegeben",
+    sortModalTitle: "📋 Reihenfolge in Listenansicht ändern", sortModalDesc: "Zeilen ziehen & ablegen oder Schaltflächen nutzen.",
+    sortSaveBtn: "Speichern", emptyPageTitle: "(Leere Seite)", btnUp: "▲ Hoch", btnDown: "▼ Runter", spreadTag: "[Doppel]", blankThumb: "Leer"
   }
 };
 
@@ -409,20 +443,18 @@ function initEvents() {
   }
 }
 
-// 📋 リスト形式並び替えモーダルのロジック（空白ページ包含＆ドラッグ＆ドロップ・サムネイル対応）
+// 📋 リスト形式並び替えモーダル（完全多言語対応）
 function openSortModal() {
   const total = projectState.totalPages;
   const dict = i18nDict[currentLang] || i18nDict["ja"];
   tempSortItemsList = [];
 
-  // 1. 表紙 (H1)
   const h1Card = projectState.cards.find(c => c.page === 'H1');
   tempSortItemsList.push({
     pageLabel: `${dict.frontCover}(H1)`,
     card: h1Card || null
   });
 
-  // 2. 本文ページ (1P～全ページ数-2)
   const honbunCount = total - 2;
   for (let p = 1; p <= honbunCount; p++) {
     const existingSpread = projectState.cards.find(c => c.page === String(p) && c.layoutType === 'spread');
@@ -433,14 +465,13 @@ function openSortModal() {
         pageLabel: `${p}-${p+1}P${dict.spreadLabel}`,
         card: existingSpread
       });
-      p++; // 見開きは2P消費
+      p++;
     } else if (existingNormal) {
       tempSortItemsList.push({
         pageLabel: `${p}P`,
         card: existingNormal
       });
     } else {
-      // 空白ページ（白紙枠）
       tempSortItemsList.push({
         pageLabel: `${p}P`,
         card: null
@@ -448,7 +479,6 @@ function openSortModal() {
     }
   }
 
-  // 3. 裏表紙 (H4)
   const h4Card = projectState.cards.find(c => c.page === 'H4');
   tempSortItemsList.push({
     pageLabel: `${dict.backCover}(H4)`,
@@ -474,8 +504,8 @@ function renderSortListUI() {
     const isBlank = !card;
 
     let thumbHtml = isBlank 
-      ? `<div class="sort-thumb-empty">白紙</div>` 
-      : (card.thumbnail ? `<img src="${card.thumbnail}" class="sort-thumb-mini">` : `<div class="sort-thumb-empty">なし</div>`);
+      ? `<div class="sort-thumb-empty">${dict.blankThumb}</div>` 
+      : (card.thumbnail ? `<img src="${card.thumbnail}" class="sort-thumb-mini">` : `<div class="sort-thumb-empty">${dict.blankThumb}</div>`);
 
     let titleText = isBlank ? dict.emptyPageTitle : card.title;
 
@@ -484,15 +514,14 @@ function renderSortListUI() {
         <span class="sort-page-tag ${isBlank ? 'empty-tag' : ''}">${item.pageLabel}</span>
         ${thumbHtml}
         <strong>${titleText}</strong>
-        ${card && card.layoutType === 'spread' ? '<span style="color:#ff9f43; font-weight:bold;">[見開き]</span>' : ''}
+        ${card && card.layoutType === 'spread' ? `<span style="color:#ff9f43; font-weight:bold;">${dict.spreadTag}</span>` : ''}
       </div>
       <div class="sort-item-actions">
-        <button class="sort-btn" onclick="moveSortItem(${idx}, -1)">▲ 上へ</button>
-        <button class="sort-btn" onclick="moveSortItem(${idx}, 1)">▼ 下へ</button>
+        <button class="sort-btn" onclick="moveSortItem(${idx}, -1)">${dict.btnUp}</button>
+        <button class="sort-btn" onclick="moveSortItem(${idx}, 1)">${dict.btnDown}</button>
       </div>
     `;
 
-    // 行ドラッグ＆ドロップイベント
     row.addEventListener("dragstart", (e) => {
       draggedSortIndex = idx;
       row.classList.add("dragging");
@@ -1057,7 +1086,6 @@ function createPageBox(pageNum, labelText, hasSpreadInPair = false) {
   return box;
 }
 
-// ✨ チェックボックス削除済みカード生成関数
 function createCardElement(card) {
   const el = document.createElement("div");
   el.className = "layout-card";
