@@ -54,6 +54,7 @@ document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
   initEvents();
   initAuthEvents();
+  initPaymentEvents();
   renderProjectDropdown();
   
   // 🌟 初回起動時は必ずログイン画面チェックを実行
@@ -88,6 +89,40 @@ function showLoginModal() {
   if (lm) {
     lm.classList.add("active");
     lm.style.display = "flex";
+  }
+}
+
+/* 💳 課金用 Stripe モーダル・決済イベント */
+function openPaymentModal() {
+  var pm = document.getElementById("paymentModal");
+  if (pm) {
+    pm.classList.add("active");
+    pm.style.display = "flex";
+  }
+}
+
+function initPaymentEvents() {
+  var stripeBtn = document.getElementById("stripeCheckoutBtn");
+  if (stripeBtn) {
+    stripeBtn.addEventListener("click", function() {
+      var stripeUrl = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
+      if (currentUser) {
+        window.location.href = stripeUrl + "?prefilled_email=" + encodeURIComponent(currentUser.email) + "&client_reference_id=" + currentUser.id;
+      } else {
+        window.location.href = stripeUrl;
+      }
+    });
+  }
+
+  var pmClose = document.getElementById("paymentModalCloseBtn");
+  if (pmClose) {
+    pmClose.addEventListener("click", function() {
+      var pm = document.getElementById("paymentModal");
+      if (pm) {
+        pm.classList.remove("active");
+        pm.style.display = "none";
+      }
+    });
   }
 }
 
@@ -342,7 +377,7 @@ function initEvents() {
 
   document.querySelectorAll(".modal-backdrop").forEach(function(b) {
     b.addEventListener("click", function(e) {
-      if (e.target === b && b.id !== "loginModal") {
+      if (e.target === b && b.id !== "loginModal" && b.id !== "paymentModal") {
         b.classList.remove("active"); currentEditingCard = null;
       }
     });
@@ -378,9 +413,10 @@ function initEvents() {
   document.getElementById("exportPdfBtn").addEventListener("click", function() { exportBoardToImage('pdf'); });
   document.getElementById("exportJpgBtn").addEventListener("click", function() { exportBoardToImage('jpg'); });
 
+  /* 💎 課金チェック付き：JSON保存機能 */
   document.getElementById("exportJsonBtn").addEventListener("click", function() {
     if (userSubscriptionPlan === 'free') {
-      alert("【無料お試しプラン制限】\nデータの保存(JSON出力)およびクラウド自動同期機能は「プレミアムプラン」限定機能です。");
+      openPaymentModal();
       return;
     }
     var a = document.createElement("a");
@@ -404,6 +440,7 @@ function initEvents() {
     r.readAsText(f);
   });
 
+  /* 💎 課金チェック付き：メンバー招待機能 */
   var shareBtn = document.getElementById("shareBtn"), inviteModal = document.getElementById("inviteModal");
   if (shareBtn && inviteModal) {
     shareBtn.addEventListener("click", function() {
@@ -415,7 +452,8 @@ function initEvents() {
     document.getElementById("sendInviteBtn").addEventListener("click", function() {
       var currentCount = (projectState.collaborators || []).length;
       if (userSubscriptionPlan === 'free' && currentCount >= 3) {
-        alert("【無料お試しプラン制限】\n無料プランの共同編集メンバーは最大3人までです。\n4人以上の招待には「プレミアムプラン」へのアップグレードが必要です。");
+        inviteModal.classList.remove("active");
+        openPaymentModal();
         return;
       }
       var email = document.getElementById("inviteEmail").value.trim();
