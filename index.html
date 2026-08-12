@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PageLayout - 台割・ページレイアウトツール</title>
+  <!-- Supabase Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- PDF変換ライブラリ (pdf.js) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- PDF/画像エクスポートライブラリ (html2canvas & jspdf) -->
@@ -12,7 +14,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body id="appBody">
-  <!-- ヘッダーエリア -->
+  <!-- 🌟 スッキリ整理したヘッダーエリア -->
   <header class="header-area">
     <div class="title-zone">
       <div class="project-selector-wrapper">
@@ -23,16 +25,19 @@
         </div>
         <button id="deleteProjectBtn" class="delete-project-btn" title="このプロジェクトを削除">🗑️</button>
       </div>
-      <button id="undoBtn" class="history-btn undo-btn">↩️ <span data-i18n="undo">戻る</span> (<span id="undoCount">0</span>)</button>
-      <button id="redoBtn" class="history-btn redo-btn">↪️ <span data-i18n="redo">進む</span> (<span id="redoCount">0</span>)</button>
+
+      <div class="history-group">
+        <button id="undoBtn" class="history-btn undo-btn">↩️ <span data-i18n="undo">戻る</span> (<span id="undoCount">0</span>)</button>
+        <button id="redoBtn" class="history-btn redo-btn">↪️ <span data-i18n="redo">進む</span> (<span id="redoCount">0</span>)</button>
+      </div>
     </div>
     
     <div class="controls-zone">
       <div class="control-item">
         <label for="bindingSelect" data-i18n="binding">綴じ方向:</label>
         <select id="bindingSelect">
-          <option value="left" data-i18n="leftBinding">左開き (カタログ・パンフ)</option>
           <option value="right" selected data-i18n="rightBinding">右開き (マンガ・同人誌)</option>
+          <option value="left" data-i18n="leftBinding">左開き (カタログ・パンフ)</option>
         </select>
       </div>
 
@@ -50,28 +55,40 @@
         </select>
       </div>
 
-      <!-- 📋 ページ並び替え（リストモード）ボタン -->
-      <button id="openSortModalBtn" class="action-btn secondary" data-i18n="sortModalBtn">📋 ページ順変更</button>
+      <!-- 📋 ページ順変更 -->
+      <button id="openSortModalBtn" class="action-btn secondary" data-i18n="sortModalBtn">📋 順序変更</button>
 
-      <button id="exportPdfBtn" class="action-btn secondary">📄 <span data-i18n="exportPdf">PDF出力</span></button>
-      <button id="exportJpgBtn" class="action-btn secondary">🖼️ <span data-i18n="exportJpg">JPG出力</span></button>
-      <button id="exportJsonBtn" class="action-btn secondary">📥 <span data-i18n="exportJson">保存(JSON)</span></button>
-      <label class="action-btn secondary" style="cursor: pointer; display: inline-flex; align-items: center;">
-        📤 <span data-i18n="importJson">復元(JSON)</span>
-        <input type="file" id="importJsonInput" accept=".json" style="display: none;">
-      </label>
-      
-      <button id="shareBtn" class="action-btn secondary" data-i18n="invite">✉️ メンバー招待</button>
-      <button id="bgChangeBtn" class="action-btn secondary" data-i18n="bgChange">🖼️ 背景変更</button>
+      <!-- ⚙️ 書き出し・保存メニュー -->
+      <div class="dropdown-menu-wrapper">
+        <button class="dropdown-btn">⚙️ 書き出し / 保存 ▾</button>
+        <div class="dropdown-content">
+          <button id="exportPdfBtn">📄 <span data-i18n="exportPdf">PDF出力</span></button>
+          <button id="exportJpgBtn">🖼️ <span data-i18n="exportJpg">JPG出力</span></button>
+          <button id="exportJsonBtn">📥 <span data-i18n="exportJson">保存(JSON)</span></button>
+          <label style="margin:0; cursor:pointer;">
+            📤 <span data-i18n="importJson">復元(JSON)</span>
+            <input type="file" id="importJsonInput" accept=".json" style="display: none;">
+          </label>
+        </div>
+      </div>
+
+      <!-- 🛠️ ツールメニュー -->
+      <div class="dropdown-menu-wrapper">
+        <button class="dropdown-btn">🛠️ ツール ▾</button>
+        <div class="dropdown-content">
+          <button id="shareBtn">✉️ <span data-i18n="invite">メンバー招待</span></button>
+          <button id="bgChangeBtn">🖼️ <span data-i18n="bgChange">背景変更</span></button>
+        </div>
+      </div>
       <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
+
+      <!-- ➕ メイン追加ボタン -->
       <button id="addCardBtn" class="action-btn primary" data-i18n="addCard">+ 新規カード追加</button>
 
-      <div class="control-item lang-control-item">
-        <select id="langSelect">
+      <div class="control-item">
+        <select id="langSelect" style="padding: 4px 6px; font-size: 11px;">
           <option value="ja" selected>🌐 日本語</option>
           <option value="en">🌐 English</option>
-          <option value="fr">🌐 Français</option>
-          <option value="de">🌐 Deutsch</option>
         </select>
       </div>
     </div>
@@ -96,9 +113,15 @@
         <div class="extra-grid chushi-grid" id="chushiGrid" data-page="中止"></div>
       </div>
     </section>
+
+    <!-- フッター -->
+    <footer style="margin-top: 30px; padding: 12px; text-align: center; font-size: 11px; color: #4a5568; border-top: 1px solid #cbd5e0;">
+      <p>© 2026 PageLayout App. All rights reserved.</p>
+      <p>※当アプリケーションのプログラム、デザイン、UI構造の無断転載・無断複製・二次配布・逆コンパイルを固く禁じます。</p>
+    </footer>
   </main>
 
-  <!-- ✏️ カード詳細編集モーダル -->
+  <!-- 各種モーダル -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal-content modal-maximized">
       <div class="modal-header">
@@ -192,7 +215,6 @@
     </div>
   </div>
 
-  <!-- 📋 ページ順変更（リスト表示・ドラッグ対応）モーダル -->
   <div class="modal-backdrop" id="sortModal">
     <div class="modal-content modal-small" style="width: 650px;">
       <div class="modal-header">
@@ -210,7 +232,6 @@
     </div>
   </div>
 
-  <!-- ✉️ メンバー招待モーダル -->
   <div class="modal-backdrop" id="inviteModal">
     <div class="modal-content modal-small">
       <div class="modal-header">
@@ -234,7 +255,6 @@
     </div>
   </div>
 
-  <!-- 🔀 カード移動衝突モーダル -->
   <div class="modal-backdrop" id="conflictModal">
     <div class="modal-content modal-small">
       <div class="modal-header">
@@ -248,6 +268,45 @@
           <button class="conflict-btn" id="conflictSwapBtn" data-i18n="swapOpt">🔄 カードの位置を入れ替える</button>
           <button class="conflict-btn" id="conflictStackBtn" data-i18n="stackOpt">🥞 重ねる (同じページに縦積み)</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔐 ログイン / 会員登録 モーダル -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-content modal-small" style="width: 420px; padding: 0; text-align: center;">
+      <div class="modal-header">
+        <h3>📖 PageLayout にログイン</h3>
+      </div>
+      <div class="modal-body-padding" style="gap: 16px;">
+        <p style="font-size: 12px; color: #6b778c; margin: 0;">
+          サービスを利用するにはログインが必要です。<br>アカウントをお持ちでない場合は入力欄からそのまま新規登録できます。
+        </p>
+
+        <!-- メール / パスワード フォーム -->
+        <div class="form-group" style="text-align: left;">
+          <label for="loginEmail">メールアドレス</label>
+          <input type="email" id="loginEmail" placeholder="example@company.com">
+        </div>
+
+        <div class="form-group" style="text-align: left;">
+          <label for="loginPassword">パスワード (6文字以上)</label>
+          <input type="password" id="loginPassword" placeholder="••••••••">
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 8px;">
+          <button type="button" id="emailSignUpBtn" class="btn-secondary flex-1" style="font-size: 12px;">新規アカウント登録</button>
+          <button type="button" id="emailSignInBtn" class="btn-primary flex-1" style="font-size: 12px;">ログイン</button>
+        </div>
+
+        <div style="margin: 8px 0; border-top: 1px solid #e2e8f0; position: relative;">
+          <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #fff; padding: 0 8px; font-size: 11px; color: #a0aec0;">または</span>
+        </div>
+
+        <!-- Googleログインボタン -->
+        <button type="button" id="googleLoginBtn" class="btn-secondary" style="width: 100%; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-color: #cbd5e0;">
+          🌐 Googleアカウントでログイン
+        </button>
       </div>
     </div>
   </div>
