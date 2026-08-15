@@ -4,12 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PageLayout - 台割・ページレイアウトツール</title>
-  
-  <!-- 🌟 ブラウザタブ（Favicon）ロゴ設定 -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0f1d' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpolygon points='50,18 82,50 50,82 18,50' fill='%2338bdf8'/%3E%3C/svg%3E">
-
-  <!-- Supabase Client CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Supabase Client CDN（unpkg版に更新） -->
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <!-- PDF変換ライブラリ (pdf.js) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- PDF/画像エクスポートライブラリ (html2canvas & jspdf) -->
@@ -121,6 +117,7 @@
     <!-- フッター -->
     <footer style="margin-top: 30px; padding: 12px; text-align: center; font-size: 11px; color: #4a5568; border-top: 1px solid #cbd5e0;">
       <p>© 2026 PageLayout App. All rights reserved.</p>
+      <p>※当アプリケーションのプログラム、デザイン、UI構造の無断転載・無断複製・二次配布・逆コンパイルを固く禁じます。</p>
     </footer>
   </main>
 
@@ -286,6 +283,7 @@
           サービスを利用するにはログインが必要です。<br>アカウントをお持ちでない場合は入力欄からそのまま新規登録できます。
         </p>
 
+        <!-- メール / パスワード フォーム -->
         <div class="form-group" style="text-align: left;">
           <label for="loginEmail">メールアドレス</label>
           <input type="email" id="loginEmail" placeholder="example@company.com">
@@ -305,6 +303,7 @@
           <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #fff; padding: 0 8px; font-size: 11px; color: #a0aec0;">または</span>
         </div>
 
+        <!-- Googleログインボタン -->
         <button type="button" id="googleLoginBtn" class="btn-secondary" style="width: 100%; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-color: #cbd5e0;">
           🌐 Googleアカウントでログイン
         </button>
@@ -312,6 +311,7 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <!-- スクリプトの読み込み順を制御するために defer を追加 -->
+  <script src="script.js" defer></script>
 </body>
 </html>
