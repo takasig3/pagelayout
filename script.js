@@ -13,7 +13,8 @@ var supabase = null;
 function getSupabase() {
   if (supabase) return supabase;
   
-  var sdk = window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
+  // window.supabase（CDNまたはローカルjs）から作成関数を取得
+  var sdk = window.supabase;
   
   if (sdk && typeof sdk.createClient === 'function' && SUPABASE_URL && SUPABASE_KEY) {
     try {
