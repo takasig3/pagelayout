@@ -7,19 +7,18 @@ if (window.pdfjsLib) {
 var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
 var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqa2RlenpnZXhtY2prZnF5ZHZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzMTQ5NjksImV4cCI6MjEwMTg5MDk2OX0.KUIJQ41owOwl3404UQffErFqos-gTW4LePbTbJ_Cejo';
 
-var supabase = null;
+// 🌟 変数名のバッティング（上書き）を避けるため supabaseClient に変更
+var supabaseClient = null;
 
-// 🌟 安全にSupabaseクライアントを取得・初期化する関数
-function getSupabase() {
-  if (supabase) return supabase;
+function getSupabaseClient() {
+  if (supabaseClient) return supabaseClient;
   
-  // window.supabase（CDNまたはローカルjs）から作成関数を取得
   var sdk = window.supabase;
   
   if (sdk && typeof sdk.createClient === 'function' && SUPABASE_URL && SUPABASE_KEY) {
     try {
-      supabase = sdk.createClient(SUPABASE_URL, SUPABASE_KEY);
-      return supabase;
+      supabaseClient = sdk.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return supabaseClient;
     } catch (err) {
       console.error("Supabase Init Error:", err);
       return null;
@@ -27,9 +26,6 @@ function getSupabase() {
   }
   return null;
 }
-
-// 起動時の初期化試行
-supabase = getSupabase();
 
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
@@ -72,7 +68,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initPaymentEvents();
   renderProjectDropdown();
   
-  var client = getSupabase();
+  var client = getSupabaseClient();
   if (client) {
     checkUserSession().then(function() {
       if (currentUser) {
@@ -153,7 +149,7 @@ function initAuthEvents() {
       var password = document.getElementById("loginPassword").value.trim();
       if (!email || !password) return alert("メールアドレスとパスワードを入力してください。");
 
-      var client = getSupabase();
+      var client = getSupabaseClient();
       if (!client) {
         return alert("Supabaseの初期化に失敗しています。\n・ブラウザの広告ブロック拡張機能（uBlock等）をオフにしてください。\n・API Key（anon key）が正しく設定されているか確認してください。");
       }
@@ -174,7 +170,7 @@ function initAuthEvents() {
       if (!email || !password) return alert("メールアドレスとパスワードを入力してください。");
       if (password.length < 6) return alert("パスワードは6文字以上で指定してください。");
 
-      var client = getSupabase();
+      var client = getSupabaseClient();
       if (!client) {
         return alert("Supabaseの初期化に失敗しています。\n・ブラウザの広告ブロック拡張機能（uBlock等）をオフにしてください。\n・API Key（anon key）が正しく設定されているか確認してください。");
       }
@@ -191,7 +187,7 @@ function initAuthEvents() {
 
   if (googleBtn) {
     googleBtn.addEventListener("click", function() {
-      var client = getSupabase();
+      var client = getSupabaseClient();
       if (!client) {
         return alert("Supabaseの初期化に失敗しています。\n・ブラウザの広告ブロック拡張機能（uBlock等）をオフにしてください。\n・API Key（anon key）が正しく設定されているか確認してください。");
       }
@@ -205,7 +201,7 @@ function initAuthEvents() {
 
 /* 🔒 ユーザーセッション＆課金状態の確認 */
 function checkUserSession() {
-  var client = getSupabase();
+  var client = getSupabaseClient();
   if (!client) return Promise.resolve();
   return client.auth.getUser().then(function(res) {
     if (res.data && res.data.user) {
@@ -236,7 +232,7 @@ function checkUserSession() {
 }
 
 function fetchCardsFromCloud() {
-  var client = getSupabase();
+  var client = getSupabaseClient();
   if (!client) return Promise.resolve();
   return client.from('cards').select('*').eq('project_id', projectState.id).then(function(res) {
     if (res.data && res.data.length > 0) {
@@ -252,7 +248,7 @@ function fetchCardsFromCloud() {
 }
 
 function subscribeToCloudChanges() {
-  var client = getSupabase();
+  var client = getSupabaseClient();
   if (!client) return;
   client.channel('p_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() {
     fetchCardsFromCloud().then(function() { renderGrid(); });
@@ -260,7 +256,7 @@ function subscribeToCloudChanges() {
 }
 
 function syncCardToCloud(c) {
-  var client = getSupabase();
+  var client = getSupabaseClient();
   if (!client) return;
   client.from('cards').upsert({
     id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
@@ -269,7 +265,7 @@ function syncCardToCloud(c) {
 }
 
 function deleteCardFromCloud(id) {
-  var client = getSupabase();
+  var client = getSupabaseClient();
   if (client) client.from('cards').delete().eq('id', id);
 }
 
@@ -277,7 +273,7 @@ function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
       if (!base64) return resolve("");
-      var client = getSupabase();
+      var client = getSupabaseClient();
       if (!client) return resolve(base64);
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
@@ -330,7 +326,7 @@ function initEvents() {
       } else {
         allProjectsStore.currentProjectId = val;
         projectState = allProjectsStore.projects.find(function(p) { return p.id === val; }) || allProjectsStore.projects[0];
-        if (getSupabase()) fetchCardsFromCloud();
+        if (getSupabaseClient()) fetchCardsFromCloud();
         saveAndRender();
       }
     });
