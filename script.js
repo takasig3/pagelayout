@@ -5,7 +5,7 @@ if (window.pdfjsLib) {
 
 // 🌐 設定済みのSupabase接続情報
 var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_ae2OJ-oienvWuEAcC6hPsQ_rjf9gi9V';
+var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqa2RlenpnZXhtY2prZnF5ZHZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzMTQ5NjksImV4cCI6MjEwMTg5MDk2OX0.KUIJQ41owOwl3404UQffErFqos-gTW4LePbTbJ_Cejo';
 
 var supabase = null;
 try {
