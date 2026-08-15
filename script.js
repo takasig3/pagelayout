@@ -11,6 +11,8 @@ var supabase = null;
 try {
   if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
     supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } else if (!window.supabase) {
+    console.warn("Supabase SDK (CDN) is not loaded yet.");
   }
 } catch (err) {
   console.error("Supabase Init Error:", err);
@@ -57,7 +59,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initPaymentEvents();
   renderProjectDropdown();
   
-  // 🌟 初回起動時は必ずログイン画面チェックを実行
+  // 🌟 Supabaseが初期化できている場合のみクラウド連携、できていない場合はローカルモードとして動作
   if (supabase) {
     checkUserSession().then(function() {
       if (currentUser) {
@@ -78,9 +80,10 @@ document.addEventListener("DOMContentLoaded", function() {
       applyLanguage(currentLang);
     });
   } else {
-    showLoginModal();
+    // Supabaseが非対応・未初期化時でも表示エラーを起こさずダイアログを案内
     renderGrid();
     applyLanguage(currentLang);
+    showLoginModal();
   }
 });
 
@@ -138,7 +141,9 @@ function initAuthEvents() {
       var password = document.getElementById("loginPassword").value.trim();
       if (!email || !password) return alert("メールアドレスとパスワードを入力してください。");
 
-      if (!supabase) return alert("Supabaseの初期化に失敗しています。API Keyを確認してください。");
+      if (!supabase) {
+        return alert("Supabaseの初期化に失敗しています。\n・ブラウザの広告ブロック拡張機能（uBlock等）をオフにしてください。\n・API Key（anon key）が正しく設定されているか確認してください。");
+      }
       supabase.auth.signInWithPassword({ email: email, password: password }).then(function(res) {
         if (res.error) {
           alert("ログインエラー: " + res.error.message);
@@ -156,7 +161,9 @@ function initAuthEvents() {
       if (!email || !password) return alert("メールアドレスとパスワードを入力してください。");
       if (password.length < 6) return alert("パスワードは6文字以上で指定してください。");
 
-      if (!supabase) return alert("Supabaseの初期化に失敗しています。API Keyを確認してください。");
+      if (!supabase) {
+        return alert("Supabaseの初期化に失敗しています。\n・ブラウザの広告ブロック拡張機能（uBlock等）をオフにしてください。\n・API Key（anon key）が正しく設定されているか確認してください。");
+      }
       supabase.auth.signUp({ email: email, password: password }).then(function(res) {
         if (res.error) {
           alert("登録エラー: " + res.error.message);
@@ -170,7 +177,9 @@ function initAuthEvents() {
 
   if (googleBtn) {
     googleBtn.addEventListener("click", function() {
-      if (!supabase) return alert("Supabaseの初期化に失敗しています。API Keyを確認してください。");
+      if (!supabase) {
+        return alert("Supabaseの初期化に失敗しています。\n・ブラウザの広告ブロック拡張機能（uBlock等）をオフにしてください。\n・API Key（anon key）が正しく設定されているか確認してください。");
+      }
       supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: window.location.href }
