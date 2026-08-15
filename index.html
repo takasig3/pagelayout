@@ -8,8 +8,9 @@
   <!-- 🌟 タブ（Favicon）ロゴ設定 -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0f1d' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpolygon points='50,18 82,50 50,82 18,50' fill='%2338bdf8'/%3E%3C/svg%3E">
 
-  <!-- Supabase Client CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 🌟 リポジトリ内の supabase.min.js を直接読み込み -->
+  <script src="supabase.min.js"></script>
+  
   <!-- PDF変換ライブラリ (pdf.js) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- PDF/画像エクスポートライブラリ (html2canvas & jspdf) -->
@@ -275,7 +276,7 @@
     </div>
   </div>
 
-  <!-- 💎 プレミアム案内モーダル（20P超過・JSON保存時） -->
+  <!-- 💎 プレミアム案内モーダル -->
   <div class="modal-backdrop" id="paymentModal">
     <div class="modal-content modal-small" style="width: 440px; text-align: center;">
       <div class="modal-header">
