@@ -34,7 +34,8 @@ var i18nDict = {
     totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更", addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更", collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場", chushi: "🛑 中止コース / 未使用",
     editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除", cardTitle: "タイトル・ファイル名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/見開き)",
-    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※資料ファイルをここに直接ドロップで添付可能）",
+    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※ドロップでファイル名のみ記録。実ファイルの共有は上の関連Webリンクをご利用ください）",
+    memoPlaceholder: "注意事項や文字校正などのメモ...（※ファイルをドロップすると備忘録としてファイル名が追加されます）",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "保存する", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
     coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)", statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了",
@@ -46,7 +47,8 @@ var i18nDict = {
     totalPages: "Total Pages:", invite: "Invite Member", bgChange: "Change Background", addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
     exportJson: "Backup (JSON)", importJson: "Restore (JSON)", sortModalBtn: "📋 Reorder", collaborators: "👥 Collaborators", wakugai: "📦 Unassigned Cards Area", chushi: "🛑 Canceled / Unused",
     editModalTitle: "Card Details & Edit", dropPlaceholder: "Drag & Drop Image/PDF<br>or click to select", deleteImage: "Delete Image", cardTitle: "Title / File Name", category: "Category / Area", status: "Status", layoutStyle: "Layout Style",
-    styleNormal: "Normal (1 Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)", assignee: "Assignee", links: "🔗 Web Links & Folders", addLink: "+ Add", memo: "Notes & Instructions (Drop files here)",
+    styleNormal: "Normal (1 Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)", assignee: "Assignee", links: "🔗 Web Links & Folders", addLink: "+ Add", memo: "Notes & Instructions (*Dropping records file name as a note only. Use Web Links above to share actual files)",
+    memoPlaceholder: "Notes, proofreading instructions, etc... (*Dropping a file adds its name as a reference note)",
     chat: "💬 Comments Thread", send: "Send", deleteCard: "Delete Card", save: "Save Changes", inviteTitle: "✉️ Invite Collaborator", inviteEmail: "Email Address", inviteMsg: "Invitation Message", cancel: "Cancel", sendInvite: "Send Invitation",
     conflictTitle: "🔀 Choose Placement Action", conflictMsg: "A card already exists at the destination. How would you like to place it?", shiftOpt: "➡️ Shift pages backward", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
     coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)", statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved",
@@ -294,6 +296,11 @@ function applyLanguage(lang) {
     var key = el.getAttribute("data-i18n");
     if (dict[key]) el.innerHTML = dict[key];
   });
+  
+  var editMemoEl = document.getElementById("editMemo");
+  if (editMemoEl && dict.memoPlaceholder) {
+    editMemoEl.placeholder = dict.memoPlaceholder;
+  }
 }
 
 function getTranslatedStatus(key) {
@@ -352,7 +359,6 @@ function initEvents() {
 
   document.getElementById("bindingSelect").addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; saveAndRender(); });
   
-  /* 💎 無料プラン制限：20P超過の選択でポップアップを表示 */
   document.getElementById("pageSelect").addEventListener("change", function(e) {
     var requestedPages = parseInt(e.target.value, 10);
     if (userSubscriptionPlan === 'free' && requestedPages > 20) {
@@ -453,7 +459,6 @@ function initEvents() {
   document.getElementById("exportPdfBtn").addEventListener("click", function() { exportBoardToImage('pdf'); });
   document.getElementById("exportJpgBtn").addEventListener("click", function() { exportBoardToImage('jpg'); });
 
-  /* 💎 無料プラン制限：JSON保存時にポップアップ表示 */
   document.getElementById("exportJsonBtn").addEventListener("click", function() {
     if (userSubscriptionPlan === 'free') {
       openPaymentModal();
@@ -480,7 +485,6 @@ function initEvents() {
     r.readAsText(f);
   });
 
-  /* 🌟 メンバー招待＆削除・編集対応 */
   var shareBtn = document.getElementById("shareBtn"), inviteModal = document.getElementById("inviteModal");
   if (shareBtn && inviteModal) {
     shareBtn.addEventListener("click", function() {
@@ -715,7 +719,17 @@ function saveModalCardDataToMemory() {
 }
 
 function closeModal() { document.getElementById("editModal").classList.remove("active"); currentEditingCard = null; }
-function saveModalCard() { if (!currentEditingCard) return; pushUndo(); saveModalCardDataToMemory(); closeModal(); syncCardToCloud(currentEditingCard); saveAndRender(); }
+
+/* 🌟 保存時に確実にローカル＋クラウド同期を行い即座に台割へ描画反映 */
+function saveModalCard() { 
+  if (!currentEditingCard) return; 
+  pushUndo(); 
+  saveModalCardDataToMemory(); 
+  closeModal(); 
+  syncCardToCloud(currentEditingCard); 
+  saveAndRender(); 
+}
+
 function deleteModalCard() {
   if (!currentEditingCard) return;
   if (confirm("カードを削除しますか？")) {
@@ -791,7 +805,6 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
-/* 🌟 右開き時の奇数（右）・偶数（左）レイアウト厳密生成 */
 function renderGrid() {
   document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
   document.getElementById("bindingSelect").value = projectState.binding || "right";
@@ -800,7 +813,6 @@ function renderGrid() {
 
   var d = i18nDict[currentLang] || i18nDict.ja, ml = document.getElementById("memberList");
   
-  /* 🌟 メンバーの直接編集・削除UI付き描画 */
   if (ml) {
     ml.innerHTML = "";
     (projectState.collaborators || []).forEach(function(mem, idx) {
@@ -826,7 +838,6 @@ function renderGrid() {
 
   var pairsData = []; var isRight = projectState.binding === "right", honbun = projectState.totalPages - 2;
 
-  // 右開き：右＝奇数(1P, 3P) / 左＝偶数(2P, 4P)
   if (isRight) {
     grid.classList.add("rtl-grid");
     pairsData.push({ labelL: d.frontCover + "(H1)", labelR: d.backCover + "(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel });
@@ -956,11 +967,9 @@ function renderProjectDropdown() {
   var addOpt = document.createElement("option"); addOpt.value = "__add_new_project__"; addOpt.innerText = "+ 新規プロジェクト作成..."; ps.appendChild(addOpt);
 }
 
-/* 🌟 タイトル付き & 画像歪み修復型エクスポート処理 */
 function exportBoardToImage(format) {
   var ea = document.getElementById("exportArea"); if (!ea) return;
   
-  // PDF/JPG印刷用の見出しタイトルを一時生成
   var titleBanner = document.createElement("div");
   titleBanner.style.textAlign = "center";
   titleBanner.style.fontSize = "20px";
@@ -975,7 +984,7 @@ function exportBoardToImage(format) {
   alert("画像を生成中です。完了まで数秒お待ちください...");
   if (window.html2canvas) {
     html2canvas(ea, { scale: 2, useCORS: true, logging: false, windowWidth: ea.scrollWidth, windowHeight: ea.scrollHeight }).then(function(canvas) {
-      ea.removeChild(titleBanner); // 一時バナー削除
+      ea.removeChild(titleBanner);
       if (format === 'pdf' && window.jspdf) {
         var pdf = new window.jspdf.jsPDF('l', 'mm', 'a4');
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 5, 5, 287, 200);
