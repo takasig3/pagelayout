@@ -381,7 +381,7 @@ function initEvents() {
   /* 💎 プラン制限に応じたページ数上限チェック */
   document.getElementById("pageSelect").addEventListener("change", function(e) {
     var requestedPages = parseInt(e.target.value, 10);
-    var maxPages = userSubscriptionPlan === 'premium' ? 999 : (userSubscriptionPlan === 'standard' ? 32 : 20);
+    var maxPages = userSubscriptionPlan === 'premium' ? 999 : (userSubscriptionPlan === 'standard' ? 48 : 20);
     if (requestedPages > maxPages) {
       e.target.value = projectState.totalPages;
       openPaymentModal();
@@ -922,7 +922,7 @@ function createCardElement(card) {
   if (selectedCardIds.has(card.id)) el.classList.add("selected");
   el.draggable = true; el.id = card.id;
 
-  var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">' ) : "";
+  var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">') : "";
   var statusText = card.status && card.status !== "未設定" ? getTranslatedStatus(card.status) : "";
   var statusHtml = statusText ? ('<span class="card-badge card-badge-status status-' + card.status + '">' + statusText + '</span>') : "";
 
