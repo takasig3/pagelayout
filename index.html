@@ -8,7 +8,6 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0f1d' stroke='%2338bdf8' stroke-width='3'/%3E%3Cpolygon points='50,18 82,50 50,82 18,50' fill='%2338bdf8'/%3E%3C/svg%3E">
 
   <script src="supabase.min.js"></script>
-  
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -49,9 +48,12 @@
           <option value="24">24 P (スタンダード)</option>
           <option value="28">28 P (スタンダード)</option>
           <option value="32">32 P (スタンダード)</option>
-          <option value="36">36 P (プレミアム)</option>
-          <option value="40">40 P (プレミアム)</option>
-          <option value="48">48 P (プレミアム)</option>
+          <option value="36">36 P (スタンダード)</option>
+          <option value="40">40 P (スタンダード)</option>
+          <option value="48">48 P (スタンダード)</option>
+          <option value="52">52 P (プレミアム)</option>
+          <option value="60">60 P (プレミアム)</option>
+          <option value="64">64 P (プレミアム)</option>
         </select>
       </div>
 
@@ -183,7 +185,7 @@
           </div>
 
           <div class="form-group">
-            <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※ドロップでファイル名のみ記録。実ファイルの共有は上の関連Webリンクをご利用ください）</label>
+            <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）</label>
             <textarea id="editMemo" rows="3" placeholder="注意事項や文字校正などのメモ..."></textarea>
             <div id="fileAttachmentsList" class="file-attachments-list"></div>
           </div>
@@ -193,7 +195,7 @@
             <div class="chat-thread-box" id="chatThreadBox"></div>
             <div class="chat-input-row">
               <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
-              <input type="text" id="chatMsgInput" placeholder="コメントを入力... (Enterで送信)" style="flex: 1;">
+              <input type="text" id="chatMsgInput" placeholder="コメントを入力... ( @ユーザー名 で通知)" style="flex: 1;">
               <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;" data-i18n="send">送信</button>
             </div>
           </div>
@@ -290,7 +292,7 @@
             <span style="position: absolute; top: -10px; right: 10px; background: #0079bf; color: #fff; font-size: 9px; padding: 2px 6px; border-radius: 8px; font-weight: bold;">おすすめ</span>
             <div style="font-weight: bold; color: #0079bf; font-size: 13px;">プレミアム</div>
             <div style="font-size: 16px; font-weight: bold; margin: 2px 0 6px 0;">¥990 <span style="font-size:10px; font-weight:normal;">/月</span></div>
-            • 最大 48P 以上に対応<br>
+            • 48P 以上の大容量に対応<br>
             • メンバー招待 無制限<br>
             • 全クラウド同期・共有機能<br>
             • 優先サポート
