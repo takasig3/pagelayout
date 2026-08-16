@@ -28,15 +28,14 @@ var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
 var userSubscriptionPlan = 'free'; // 'free', 'standard', 'premium'
 
-/* 🌟 多言語対応辞書（英語化の漏れを完全カバー） */
 var i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ)", rightBinding: "右開き (マンガ・同人誌)",
     totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更", addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更", collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場", chushi: "🛑 中止コース / 未使用",
     editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除", cardTitle: "タイトル・ファイル名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/見開き)",
-    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※ドロップでファイル名のみ記録。実ファイルの共有は上の関連Webリンクをご利用ください）",
-    memoPlaceholder: "注意事項や文字校正などのメモ...（※ファイルをドロップすると備忘録としてファイル名が追加されます）",
+    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）",
+    memoPlaceholder: "注意事項や文字校正などのメモ...（※画像ファイルをドロップするとプレビュー添付されます）",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "保存する", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
     coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)", statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了",
@@ -305,7 +304,6 @@ function uploadBackgroundImageToSupabase(file) {
   });
 }
 
-/* 🌟 多言語適用関数の最適化 */
 function applyLanguage(lang) {
   currentLang = lang;
   var dict = i18nDict[lang] || i18nDict.ja;
@@ -329,7 +327,6 @@ function getTranslatedStatus(key) {
   return map[key] || key;
 }
 
-/* 🌟 ページ数ドロップダウン動的構築（カスタマイズ・言語切り替え連動） */
 function renderPageSelectOptions() {
   var ps = document.getElementById("pageSelect");
   if (!ps) return;
@@ -417,7 +414,6 @@ function initEvents() {
 
   document.getElementById("bindingSelect").addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; saveAndRender(); });
   
-  /* 🌟 ページ数指定 ＆ カスタム入力処理 */
   document.getElementById("pageSelect").addEventListener("change", function(e) {
     var val = e.target.value;
     if (val === "__add_custom_page__") {
@@ -428,7 +424,7 @@ function initEvents() {
         e.target.value = projectState.totalPages;
         return;
       }
-      if (parsedNum % 2 !== 0) parsedNum += 1; // 偶数補正
+      if (parsedNum % 2 !== 0) parsedNum += 1;
 
       var maxPages = userSubscriptionPlan === 'premium' ? 999 : (userSubscriptionPlan === 'standard' ? 48 : 20);
       if (parsedNum > maxPages) {
@@ -479,7 +475,6 @@ function initEvents() {
     nameInput.value = ""; urlInput.value = ""; renderLinksList();
   });
 
-  /* 🌟 詳細メモ欄への画像ドロップ（画像URLプレビュー化対応） */
   var memo = document.getElementById("editMemo");
   memo.addEventListener("dragover", function(e) { e.preventDefault(); });
   memo.addEventListener("drop", function(e) {
@@ -499,7 +494,6 @@ function initEvents() {
     }
   });
 
-  /* 🌟 コメント送信 ＆ メンション通知発火機能 */
   document.getElementById("sendChatBtn").addEventListener("click", function() {
     var u = document.getElementById("chatUserInput").value.trim() || "担当者", m = document.getElementById("chatMsgInput").value.trim();
     if (!m) return;
@@ -776,16 +770,27 @@ function renderLinksList() {
 }
 window.removeTempLink = function(i) { tempLinksList.splice(i, 1); renderLinksList(); };
 
+/* 🌟 指示メモ添付画像の拡大モーダル表示対応 */
 function renderAttachmentsList() {
   var c = document.getElementById("fileAttachmentsList"); c.innerHTML = "";
   tempFilesList.forEach(function(item, i) {
     var d = document.createElement("div"); d.className = "file-attachment-item";
     var name = typeof item === "string" ? item : item.name;
-    var imgPreview = (typeof item === "object" && item.isImage && item.url) ? '<img src="' + item.url + '" style="max-height:40px; border-radius:3px; margin-right:6px;">' : '';
-    d.innerHTML = '<span>' + imgPreview + '📎 ' + name + '</span><button type="button" class="remove-file-btn" onclick="removeTempFile(' + i + ')">✕</button>';
+    var imgPreview = (typeof item === "object" && item.isImage && item.url) ? '<img src="' + item.url + '" style="max-height:50px; border-radius:3px; margin-right:8px; cursor:pointer; border:1px solid #cbd5e0;" onclick="openLargeImageModal(\'' + item.url + '\')">' : '';
+    d.innerHTML = '<div style="display:flex; align-items:center;">' + imgPreview + '<span>📎 ' + name + '</span></div><button type="button" class="remove-file-btn" onclick="removeTempFile(' + i + ')">✕</button>';
     c.appendChild(d);
   });
 }
+
+/* 🌟 メモ欄画像をフルサイズで拡大確認するモーダル */
+window.openLargeImageModal = function(url) {
+  var modal = document.createElement("div");
+  modal.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); display:flex; justify-content:center; align-items:center; z-index:20000; cursor:pointer;";
+  modal.innerHTML = '<img src="' + url + '" style="max-width:90vw; max-height:90vh; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.5);">';
+  modal.onclick = function() { document.body.removeChild(modal); };
+  document.body.appendChild(modal);
+};
+
 window.removeTempFile = function(i) { tempFilesList.splice(i, 1); renderAttachmentsList(); };
 
 function renderChatThread() {
@@ -816,27 +821,34 @@ function navigateCardByPageOrder(dir) {
   if (idx < 0) idx = sorted.length - 1; if (idx >= sorted.length) idx = 0; openModal(sorted[idx]);
 }
 
+/* 🌟 配列内の該当カードオブジェクトを直接書き換えて即時反映を保証 */
 function saveModalCardDataToMemory() {
   if (!currentEditingCard) return;
-  currentEditingCard.title = document.getElementById("editTitle").value.trim() || "無題";
-  currentEditingCard.category = document.getElementById("editCategory").value.trim() || "未設定";
-  currentEditingCard.status = document.getElementById("editStatus").value || "未設定";
-  currentEditingCard.layoutType = document.getElementById("editLayoutType").value || "normal";
-  currentEditingCard.assignee = document.getElementById("editAssignee").value.trim() || "";
-  currentEditingCard.memo = document.getElementById("editMemo").value.trim();
-  currentEditingCard.thumbnail = tempThumbnailBase64; currentEditingCard.files = tempFilesList; currentEditingCard.links = tempLinksList; currentEditingCard.chats = tempChatsList;
+  
+  var targetCard = projectState.cards.find(function(c) { return c.id === currentEditingCard.id; });
+  if (!targetCard) targetCard = currentEditingCard;
+
+  targetCard.title = document.getElementById("editTitle").value.trim() || "無題";
+  targetCard.category = document.getElementById("editCategory").value.trim() || "未設定";
+  targetCard.status = document.getElementById("editStatus").value || "未設定";
+  targetCard.layoutType = document.getElementById("editLayoutType").value || "normal";
+  targetCard.assignee = document.getElementById("editAssignee").value.trim() || "";
+  targetCard.memo = document.getElementById("editMemo").value.trim();
+  targetCard.thumbnail = tempThumbnailBase64; 
+  targetCard.files = tempFilesList; 
+  targetCard.links = tempLinksList; 
+  targetCard.chats = tempChatsList;
 }
 
 function closeModal() { document.getElementById("editModal").classList.remove("active"); currentEditingCard = null; }
 
-/* 🌟 保存時に確実に即時描画更新を実行 */
 function saveModalCard() { 
   if (!currentEditingCard) return; 
   pushUndo(); 
   saveModalCardDataToMemory(); 
   closeModal(); 
   syncCardToCloud(currentEditingCard); 
-  saveAndRender(); // 即座にDOMを再構築して画面反映
+  saveAndRender(); // renderGrid() が呼び出され即座にDOMが書き換わる
 }
 
 function deleteModalCard() {
