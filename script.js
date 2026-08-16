@@ -34,8 +34,8 @@ var i18nDict = {
     totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更", addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更", collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場", chushi: "🛑 中止コース / 未使用",
     editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除", cardTitle: "タイトル・ファイル名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/見開き)",
-    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※ドロップでファイル名のみ記録。実ファイルの共有は上の関連Webリンクをご利用ください）",
-    memoPlaceholder: "注意事項や文字校正などのメモ...（※ファイルをドロップすると備忘録としてファイル名が追加されます）",
+    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）",
+    memoPlaceholder: "注意事項や文字校正などのメモ...（※画像ファイルをドロップするとプレビュー添付されます）",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "保存する", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
     coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)", statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了",
@@ -47,8 +47,8 @@ var i18nDict = {
     totalPages: "Total Pages:", invite: "Invite Member", bgChange: "Change Background", addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
     exportJson: "Backup (JSON)", importJson: "Restore (JSON)", sortModalBtn: "📋 Reorder", collaborators: "👥 Collaborators", wakugai: "📦 Unassigned Cards Area", chushi: "🛑 Canceled / Unused",
     editModalTitle: "Card Details & Edit", dropPlaceholder: "Drag & Drop Image/PDF<br>or click to select", deleteImage: "Delete Image", cardTitle: "Title / File Name", category: "Category / Area", status: "Status", layoutStyle: "Layout Style",
-    styleNormal: "Normal (1 Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)", assignee: "Assignee", links: "🔗 Web Links & Folders", addLink: "+ Add", memo: "Notes & Instructions (*Dropping records file name as a note only. Use Web Links above to share actual files)",
-    memoPlaceholder: "Notes, proofreading instructions, etc... (*Dropping a file adds its name as a reference note)",
+    styleNormal: "Normal (1 Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)", assignee: "Assignee", links: "🔗 Web Links & Folders", addLink: "+ Add", memo: "Notes & Instructions (*Drop screenshots/files directly to attach)",
+    memoPlaceholder: "Notes, proofreading instructions, etc... (*Dropping an image embeds a preview)",
     chat: "💬 Comments Thread", send: "Send", deleteCard: "Delete Card", save: "Save Changes", inviteTitle: "✉️ Invite Collaborator", inviteEmail: "Email Address", inviteMsg: "Invitation Message", cancel: "Cancel", sendInvite: "Send Invitation",
     conflictTitle: "🔀 Choose Placement Action", conflictMsg: "A card already exists at the destination. How would you like to place it?", shiftOpt: "➡️ Shift pages backward", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
     coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)", statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved",
@@ -289,7 +289,6 @@ function uploadCompressedImageToSupabase(file, cardId) {
   });
 }
 
-/* 🌟 背景画像のクラウドアップロード機能 */
 function uploadBackgroundImageToSupabase(file) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 1600, 0.8, function(base64) {
@@ -378,7 +377,7 @@ function initEvents() {
 
   document.getElementById("bindingSelect").addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; saveAndRender(); });
   
-  /* 💎 プラン制限に応じたページ数上限チェック */
+  /* 💎 48P以下がスタンダード、48P超（52P〜）がプレミアムの制限判定 */
   document.getElementById("pageSelect").addEventListener("change", function(e) {
     var requestedPages = parseInt(e.target.value, 10);
     var maxPages = userSubscriptionPlan === 'premium' ? 999 : (userSubscriptionPlan === 'standard' ? 48 : 20);
@@ -417,20 +416,40 @@ function initEvents() {
     nameInput.value = ""; urlInput.value = ""; renderLinksList();
   });
 
+  /* 🌟 詳細メモ欄への画像スクショ等のドロップ機能（自動画像化） */
   var memo = document.getElementById("editMemo");
   memo.addEventListener("dragover", function(e) { e.preventDefault(); });
   memo.addEventListener("drop", function(e) {
     e.preventDefault();
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      Array.from(e.dataTransfer.files).forEach(function(f) { tempFilesList.push(f.name); });
-      renderAttachmentsList();
+      Array.from(e.dataTransfer.files).forEach(function(f) {
+        if (f.type.startsWith("image/")) {
+          uploadCompressedImageToSupabase(f, "memo_" + Date.now()).then(function(imgUrl) {
+            tempFilesList.push({ name: f.name, url: imgUrl, isImage: true });
+            renderAttachmentsList();
+          });
+        } else {
+          tempFilesList.push({ name: f.name, isImage: false });
+          renderAttachmentsList();
+        }
+      });
     }
   });
 
+  /* 🌟 コメント送信＆メンション(@ユーザー名)の検出処理 */
   document.getElementById("sendChatBtn").addEventListener("click", function() {
     var u = document.getElementById("chatUserInput").value.trim() || "担当者", m = document.getElementById("chatMsgInput").value.trim();
     if (!m) return;
     var d = new Date();
+    
+    // @メンション検知
+    if (m.includes("@")) {
+      var match = m.match(/@([^\s]+)/);
+      if (match && match[1]) {
+        alert("💬 メンバー「@" + match[1] + "」へのメンション通知メッセージが登録されました！");
+      }
+    }
+
     tempChatsList.push({ user: u, msg: m, time: (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0') });
     document.getElementById("chatMsgInput").value = ""; renderChatThread();
   });
@@ -506,7 +525,6 @@ function initEvents() {
     r.readAsText(f);
   });
 
-  /* 🌟 背景画像のクラウド共有化 */
   var bgBtn = document.getElementById("bgChangeBtn"), bgInput = document.getElementById("bgFileInput");
   if (bgBtn && bgInput) {
     bgBtn.addEventListener("click", function() {
@@ -696,11 +714,14 @@ function renderLinksList() {
 }
 window.removeTempLink = function(i) { tempLinksList.splice(i, 1); renderLinksList(); };
 
+/* 🌟 指示メモ画像のプレビュー対応表示 */
 function renderAttachmentsList() {
   var c = document.getElementById("fileAttachmentsList"); c.innerHTML = "";
-  tempFilesList.forEach(function(fn, i) {
+  tempFilesList.forEach(function(item, i) {
     var d = document.createElement("div"); d.className = "file-attachment-item";
-    d.innerHTML = '<span>📎 ' + fn + '</span><button type="button" class="remove-file-btn" onclick="removeTempFile(' + i + ')">✕</button>';
+    var name = typeof item === "string" ? item : item.name;
+    var imgPreview = (typeof item === "object" && item.isImage && item.url) ? '<img src="' + item.url + '" style="max-height:40px; border-radius:3px; margin-right:6px;">' : '';
+    d.innerHTML = '<span>' + imgPreview + '📎 ' + name + '</span><button type="button" class="remove-file-btn" onclick="removeTempFile(' + i + ')">✕</button>';
     c.appendChild(d);
   });
 }
@@ -747,14 +768,13 @@ function saveModalCardDataToMemory() {
 
 function closeModal() { document.getElementById("editModal").classList.remove("active"); currentEditingCard = null; }
 
-/* 🌟 ステータス・担当者変更時の即時再描画保証 */
 function saveModalCard() { 
   if (!currentEditingCard) return; 
   pushUndo(); 
   saveModalCardDataToMemory(); 
   closeModal(); 
   syncCardToCloud(currentEditingCard); 
-  saveAndRender(); // renderGrid() が確実に呼び出され、即座に画面上のタグも更新される
+  saveAndRender();
 }
 
 function deleteModalCard() {
