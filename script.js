@@ -193,7 +193,7 @@ function initAuthEvents() {
       if (!client) return alert("Supabase初期化エラー");
       client.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.href }
+        options: { redirectTo: 'https://app.p-layout.com' }
       });
     });
   }
