@@ -3,7 +3,6 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
-// 🌐 設定済みのSupabase接続情報
 var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
 var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqa2RlenpnZXhtY2prZnF5ZHZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzMTQ5NjksImV4cCI6MjEwMTg5MDk2OX0.KUIJQ41owOwl3404UQffErFqos-gTW4LePbTbJ_Cejo';
 
@@ -26,7 +25,7 @@ function getSupabaseClient() {
 
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
-var userSubscriptionPlan = 'free'; // 'free', 'standard', 'premium'
+var userSubscriptionPlan = 'free';
 
 var i18nDict = {
   ja: {
@@ -191,9 +190,14 @@ function initAuthEvents() {
     googleBtn.addEventListener("click", function() {
       var client = getSupabaseClient();
       if (!client) return alert("Supabase初期化エラー");
+      
+      var redirectTarget = window.location.origin.includes("app.p-layout.com") 
+        ? window.location.href 
+        : "https://app.p-layout.com";
+
       client.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: 'https://app.p-layout.com' }
+        options: { redirectTo: redirectTarget }
       });
     });
   }
@@ -232,7 +236,7 @@ function checkUserSession() {
 
 function fetchCardsFromCloud() {
   var client = getSupabaseClient();
-  if (!client) return Promise.resolve();
+  if (!client || !currentUser) return Promise.resolve();
   return client.from('cards').select('*').eq('project_id', projectState.id).then(function(res) {
     if (res.data && res.data.length > 0) {
       projectState.cards = res.data.map(function(c) {
@@ -256,7 +260,7 @@ function subscribeToCloudChanges() {
 
 function syncCardToCloud(c) {
   var client = getSupabaseClient();
-  if (!client) return;
+  if (!client || !currentUser) return;
   client.from('cards').upsert({
     id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
     layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats, updated_at: new Date()
@@ -265,7 +269,7 @@ function syncCardToCloud(c) {
 
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient();
-  if (client) client.from('cards').delete().eq('id', id);
+  if (client && currentUser) client.from('cards').delete().eq('id', id);
 }
 
 function uploadCompressedImageToSupabase(file, cardId) {
@@ -273,7 +277,7 @@ function uploadCompressedImageToSupabase(file, cardId) {
     processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
       if (!base64) return resolve("");
       var client = getSupabaseClient();
-      if (!client) return resolve(base64);
+      if (!client || !currentUser) return resolve(base64);
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
         client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
@@ -291,7 +295,7 @@ function uploadBackgroundImageToSupabase(file) {
     processFileToFastThumbnail(file, 1600, 0.8, function(base64) {
       if (!base64) return resolve("");
       var client = getSupabaseClient();
-      if (!client) return resolve(base64);
+      if (!client || !currentUser) return resolve(base64);
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var filePath = 'bg/' + projectState.id + '_' + Date.now() + '.jpg';
         client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
@@ -770,7 +774,6 @@ function renderLinksList() {
 }
 window.removeTempLink = function(i) { tempLinksList.splice(i, 1); renderLinksList(); };
 
-/* 🌟 指示メモ添付画像の拡大モーダル表示対応 */
 function renderAttachmentsList() {
   var c = document.getElementById("fileAttachmentsList"); c.innerHTML = "";
   tempFilesList.forEach(function(item, i) {
@@ -782,7 +785,6 @@ function renderAttachmentsList() {
   });
 }
 
-/* 🌟 メモ欄画像をフルサイズで拡大確認するモーダル */
 window.openLargeImageModal = function(url) {
   var modal = document.createElement("div");
   modal.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); backdrop-filter:blur(5px); display:flex; justify-content:center; align-items:center; z-index:20000; cursor:pointer;";
@@ -821,7 +823,6 @@ function navigateCardByPageOrder(dir) {
   if (idx < 0) idx = sorted.length - 1; if (idx >= sorted.length) idx = 0; openModal(sorted[idx]);
 }
 
-/* 🌟 配列内の該当カードオブジェクトを直接書き換えて即時反映を保証 */
 function saveModalCardDataToMemory() {
   if (!currentEditingCard) return;
   
@@ -848,7 +849,7 @@ function saveModalCard() {
   saveModalCardDataToMemory(); 
   closeModal(); 
   syncCardToCloud(currentEditingCard); 
-  saveAndRender(); // renderGrid() が呼び出され即座にDOMが書き換わる
+  saveAndRender();
 }
 
 function deleteModalCard() {
