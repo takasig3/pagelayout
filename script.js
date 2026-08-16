@@ -26,7 +26,7 @@ function getSupabaseClient() {
 
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
-var userSubscriptionPlan = 'free';
+var userSubscriptionPlan = 'free'; // 'free', 'standard', 'premium'
 
 var i18nDict = {
   ja: {
@@ -123,17 +123,17 @@ function openPaymentModal() {
 }
 
 function initPaymentEvents() {
-  var stripeBtn = document.getElementById("stripeCheckoutBtn");
-  if (stripeBtn) {
-    stripeBtn.addEventListener("click", function() {
-      var stripeUrl = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
+  document.querySelectorAll(".checkout-plan-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var plan = btn.getAttribute("data-plan");
+      var stripeUrl = plan === 'standard' ? "https://buy.stripe.com/test_standard_link" : "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
       if (currentUser) {
         window.location.href = stripeUrl + "?prefilled_email=" + encodeURIComponent(currentUser.email) + "&client_reference_id=" + currentUser.id;
       } else {
         window.location.href = stripeUrl;
       }
     });
-  }
+  });
 
   var pmClose = document.getElementById("paymentModalCloseBtn");
   if (pmClose) {
@@ -222,9 +222,9 @@ function checkUserSession() {
         lm.style.display = "none";
       }
 
-      return client.from('subscriptions').select('status').eq('user_id', currentUser.id).then(function(subRes) {
+      return client.from('subscriptions').select('plan_type, status').eq('user_id', currentUser.id).then(function(subRes) {
         if (subRes.data && subRes.data[0] && subRes.data[0].status === 'active') {
-          userSubscriptionPlan = 'premium';
+          userSubscriptionPlan = subRes.data[0].plan_type || 'premium';
         } else {
           userSubscriptionPlan = 'free';
         }
@@ -279,6 +279,25 @@ function uploadCompressedImageToSupabase(file, cardId) {
       if (!client) return resolve(base64);
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
+        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+          if (res.error) return resolve(base64);
+          var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
+          resolve(pubUrl);
+        }).catch(function() { resolve(base64); });
+      }).catch(function() { resolve(base64); });
+    });
+  });
+}
+
+/* 🌟 背景画像のクラウドアップロード機能 */
+function uploadBackgroundImageToSupabase(file) {
+  return new Promise(function(resolve) {
+    processFileToFastThumbnail(file, 1600, 0.8, function(base64) {
+      if (!base64) return resolve("");
+      var client = getSupabaseClient();
+      if (!client) return resolve(base64);
+      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
+        var filePath = 'bg/' + projectState.id + '_' + Date.now() + '.jpg';
         client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
           if (res.error) return resolve(base64);
           var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
@@ -359,9 +378,11 @@ function initEvents() {
 
   document.getElementById("bindingSelect").addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; saveAndRender(); });
   
+  /* 💎 プラン制限に応じたページ数上限チェック */
   document.getElementById("pageSelect").addEventListener("change", function(e) {
     var requestedPages = parseInt(e.target.value, 10);
-    if (userSubscriptionPlan === 'free' && requestedPages > 20) {
+    var maxPages = userSubscriptionPlan === 'premium' ? 999 : (userSubscriptionPlan === 'standard' ? 32 : 20);
+    if (requestedPages > maxPages) {
       e.target.value = projectState.totalPages;
       openPaymentModal();
       return;
@@ -485,6 +506,24 @@ function initEvents() {
     r.readAsText(f);
   });
 
+  /* 🌟 背景画像のクラウド共有化 */
+  var bgBtn = document.getElementById("bgChangeBtn"), bgInput = document.getElementById("bgFileInput");
+  if (bgBtn && bgInput) {
+    bgBtn.addEventListener("click", function() {
+      if (projectState.bgImage && confirm("背景画像をリセットしますか？")) { pushUndo(); projectState.bgImage = ""; saveAndRender(); }
+      else bgInput.click();
+    });
+    bgInput.addEventListener("change", function(e) {
+      if (e.target.files && e.target.files[0]) {
+        uploadBackgroundImageToSupabase(e.target.files[0]).then(function(url) {
+          pushUndo();
+          projectState.bgImage = url;
+          saveAndRender();
+        });
+      }
+    });
+  }
+
   var shareBtn = document.getElementById("shareBtn"), inviteModal = document.getElementById("inviteModal");
   if (shareBtn && inviteModal) {
     shareBtn.addEventListener("click", function() {
@@ -495,7 +534,8 @@ function initEvents() {
     
     document.getElementById("sendInviteBtn").addEventListener("click", function() {
       var currentCount = (projectState.collaborators || []).length;
-      if (userSubscriptionPlan === 'free' && currentCount >= 3) {
+      var maxInvite = userSubscriptionPlan === 'premium' ? 999 : (userSubscriptionPlan === 'standard' ? 5 : 3);
+      if (currentCount >= maxInvite) {
         inviteModal.classList.remove("active");
         openPaymentModal();
         return;
@@ -504,19 +544,6 @@ function initEvents() {
       if (!email) return alert("メールアドレスを入力してください。");
       pushUndo(); projectState.collaborators.push({ email: email, name: email.split("@")[0] });
       inviteModal.classList.remove("active"); saveAndRender(); alert("「" + email + "」宛に招待メールを送信しました。");
-    });
-  }
-
-  var bgBtn = document.getElementById("bgChangeBtn"), bgInput = document.getElementById("bgFileInput");
-  if (bgBtn && bgInput) {
-    bgBtn.addEventListener("click", function() {
-      if (projectState.bgImage && confirm("背景画像をリセットしますか？")) { pushUndo(); projectState.bgImage = ""; saveAndRender(); }
-      else bgInput.click();
-    });
-    bgInput.addEventListener("change", function(e) {
-      if (e.target.files && e.target.files[0]) {
-        processFileToFastThumbnail(e.target.files[0], 1600, 0.8, function(b64) { pushUndo(); projectState.bgImage = b64; saveAndRender(); });
-      }
     });
   }
 
@@ -720,14 +747,14 @@ function saveModalCardDataToMemory() {
 
 function closeModal() { document.getElementById("editModal").classList.remove("active"); currentEditingCard = null; }
 
-/* 🌟 保存時に確実にローカル＋クラウド同期を行い即座に台割へ描画反映 */
+/* 🌟 ステータス・担当者変更時の即時再描画保証 */
 function saveModalCard() { 
   if (!currentEditingCard) return; 
   pushUndo(); 
   saveModalCardDataToMemory(); 
   closeModal(); 
   syncCardToCloud(currentEditingCard); 
-  saveAndRender(); 
+  saveAndRender(); // renderGrid() が確実に呼び出され、即座に画面上のタグも更新される
 }
 
 function deleteModalCard() {
@@ -895,7 +922,7 @@ function createCardElement(card) {
   if (selectedCardIds.has(card.id)) el.classList.add("selected");
   el.draggable = true; el.id = card.id;
 
-  var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">') : "";
+  var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">' ) : "";
   var statusText = card.status && card.status !== "未設定" ? getTranslatedStatus(card.status) : "";
   var statusHtml = statusText ? ('<span class="card-badge card-badge-status status-' + card.status + '">' + statusText + '</span>') : "";
 
