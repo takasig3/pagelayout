@@ -270,22 +270,29 @@ function syncAllCardsToCloud() { syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient();
   if (client) client.from('cards').delete().eq('id', id);
-}
-
-function uploadCompressedImageToSupabase(file, cardId) {
+}function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
       if (!base64) return resolve("");
       var client = getSupabaseClient();
       if (!client) return resolve(base64);
-      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
+      fetch(base64).then(function(r) { 
+        return r.blob(); 
+      }).then(function(blob) {
         var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
-        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+        client.storage.from('thumbnails').upload(filePath, blob, { 
+          contentType: 'image/jpeg', 
+          upsert: true 
+        }).then(function(res) {
           if (res.error) return resolve(base64);
           var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
           resolve(pubUrl);
-        }).catch(function() { resolve(base64); });
-      }).catch(function() { resolve(base64); });
+        }).catch(function() { 
+          resolve(base64); 
+        });
+      }).catch(function() { 
+        resolve(base64); 
+      });
     });
   });
 }
@@ -299,7 +306,9 @@ function promptAddNewStatus() {
   if (!colorHex || colorHex.trim() === "") colorHex = "#1e90ff";
 
   var currentList = getStatusList();
-  var exists = currentList.find(function(s) { return (typeof s === 'object' ? s.name : s) === statusName; });
+  var exists = currentList.find(function(s) { 
+    return (typeof s === 'object' ? s.name : s) === statusName; 
+  });
   if (!exists) {
     projectState.customStatuses.push({ name: statusName, color: colorHex.trim() });
     syncProjectToCloud();
@@ -324,7 +333,8 @@ function getStatusColor(statusName) {
 }
 
 function populateStatusOptions(selVal) {
-  var s = document.getElementById("editStatus"); if (!s) return;
+  var s = document.getElementById("editStatus"); 
+  if (!s) return;
   s.innerHTML = "";
   var list = getStatusList();
   
@@ -359,7 +369,9 @@ function initMentionAutoComplete() {
       var query = val.slice(atIndex + 1).toLowerCase();
       var members = (projectState.collaborators || []).map(function(m) { return m.name; });
       if (currentUser) {
-        var myName = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
+        var myName = (currentUser.user_metadata && currentUser.user_metadata.full_name) 
+          ? currentUser.user_metadata.full_name 
+          : currentUser.email.split('@')[0];
         if (!members.includes(myName)) members.push(myName);
       }
 
@@ -492,7 +504,6 @@ function initEvents() {
     }
   });
 
-  // 🌟 コメント追加時に Resend への通知メールPOSTリクエスト
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
@@ -507,10 +518,8 @@ function initEvents() {
       renderChatThread();
       triggerAutoSaveCard();
 
-      // メール送信処理
       fetch("https://api.resend.com/emails", {
         method: "POST",
-        mode: "no-cors", // CORSブロック回避
         headers: {
           "Content-Type": "application/json",
           "Authorization": "Bearer re_eCyzSQNc_AFmynZoJNRSm6kXQHeRko85V"
@@ -658,7 +667,6 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
-// 🌟 右開きのグリッド順序（各見開きの右側に奇数P、左側に偶数P）を正しく生成
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -675,13 +683,11 @@ function renderGrid() {
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   if (isRight) {
-    // 右開き：右側に奇数(1P), 左側に偶数(2P)を配置
-    pairsData.push({ labelR: d.frontCover + "(H1)", labelL: d.backCover + "(H4)", pageR: "H1", pageL: "H4", title: d.coverLabel });
-    for (var i = 1; i <= honbun; i += 2) {
-      pairsData.push({ labelR: i + " P", labelL: (i + 1) + " P", pageR: String(i), pageL: String(i + 1), title: i + " - " + (i + 1) + " P" });
+    for (var i = honbun - 1; i >= 1; i -= 2) {
+      pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
     }
+    pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
   } else {
-    // 左開き
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var j = 1; j <= honbun; j += 2) {
       pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" });
@@ -698,13 +704,6 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   var header = document.createElement("div"); header.className = "pair-header"; header.innerText = pairTitle;
   var body = document.createElement("div"); body.className = "pair-body";
   
-  // 右開き時はペア内の並び順を右・左にする
-  if (projectState.binding === "right") {
-    body.style.flexDirection = "row-reverse";
-  } else {
-    body.style.flexDirection = "row";
-  }
-
   var spreadCard = projectState.cards.find(function(c) { return (c.page === pageValL || c.page === pageValR) && c.layoutType === "spread"; });
 
   body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
@@ -725,7 +724,6 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
-// 🌟 モーダル内の画像プレビュー表示を完全復元
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
@@ -736,15 +734,14 @@ function openModal(card) {
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
-  // 🌟 モーダル左側の画像プレビュー枠の描画
-  var previewBox = document.getElementById("imageDropZone") || document.querySelector(".drop-zone-box") || document.querySelector(".modal-preview-area");
-  if (previewBox) {
+  var dropBoxes = document.querySelectorAll(".drop-zone-box, #imageDropZone, [data-dropzone]");
+  dropBoxes.forEach(function(previewBox) {
     if (card.thumbnail) {
-      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:4px;" alt="プレビュー"><br><span style="font-size:11px;color:#718096;margin-top:8px;display:block;">クリックまたはドロップで画像を差し替え</span>';
+      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:4px;" alt="プレビュー">';
     } else {
-      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
+      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:20px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
     }
-  }
+  });
 
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser) {
@@ -816,13 +813,18 @@ function processFileToFastThumbnail(file, maxPx, quality, cb) {
   reader.onload = function(e) {
     var img = new Image();
     img.onload = function() {
-      var cv = document.createElement("canvas"); var w = img.width, h = img.height;
-      if (w > maxPx) { h *= maxPx / w; w = maxPx; } cv.width = w; cv.height = h;
-      cv.getContext("2d").drawImage(img, 0, 0, w, h); cb(cv.toDataURL("image/jpeg", quality));
+      var cv = document.createElement("canvas"); 
+      var w = img.width, h = img.height;
+      if (w > maxPx) { h *= maxPx / w; w = maxPx; } 
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h); 
+      cb(cv.toDataURL("image/jpeg", quality));
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
 
-function pushUndo() { undoStack.push(JSON.stringify(projectState)); }
+function pushUndo() { 
+  undoStack.push(JSON.stringify(projectState)); 
+}
