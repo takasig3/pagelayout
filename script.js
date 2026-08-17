@@ -243,7 +243,6 @@ function fetchProjectAndCardsFromCloud() {
   });
 }
 
-// 🌟 リアルタイム更新の重複登録エラーを完全修正
 function subscribeToCloudChanges() {
   var client = getSupabaseClient();
   if (!client) return;
@@ -304,14 +303,9 @@ function uploadCompressedImageToSupabase(file, cardId) {
       if (!base64) return resolve("");
       var client = getSupabaseClient();
       if (!client) return resolve(base64);
-      fetch(base64).then(function(r) { 
-        return r.blob(); 
-      }).then(function(blob) {
+      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
-        client.storage.from('thumbnails').upload(filePath, blob, { 
-          contentType: 'image/jpeg', 
-          upsert: true 
-        }).then(function(res) {
+        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
           if (res.error) return resolve(base64);
           var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
           resolve(pubUrl);
@@ -330,9 +324,7 @@ function promptAddNewStatus() {
   if (!colorHex || colorHex.trim() === "") colorHex = "#1e90ff";
 
   var currentList = getStatusList();
-  var exists = currentList.find(function(s) { 
-    return (typeof s === 'object' ? s.name : s) === statusName; 
-  });
+  var exists = currentList.find(function(s) { return (typeof s === 'object' ? s.name : s) === statusName; });
   if (!exists) {
     projectState.customStatuses.push({ name: statusName, color: colorHex.trim() });
     syncProjectToCloud();
@@ -357,8 +349,7 @@ function getStatusColor(statusName) {
 }
 
 function populateStatusOptions(selVal) {
-  var s = document.getElementById("editStatus"); 
-  if (!s) return;
+  var s = document.getElementById("editStatus"); if (!s) return;
   s.innerHTML = "";
   var list = getStatusList();
   
@@ -393,9 +384,7 @@ function initMentionAutoComplete() {
       var query = val.slice(atIndex + 1).toLowerCase();
       var members = (projectState.collaborators || []).map(function(m) { return m.name; });
       if (currentUser) {
-        var myName = (currentUser.user_metadata && currentUser.user_metadata.full_name) 
-          ? currentUser.user_metadata.full_name 
-          : currentUser.email.split('@')[0];
+        var myName = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
         if (!members.includes(myName)) members.push(myName);
       }
 
@@ -541,20 +530,6 @@ function initEvents() {
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread();
       triggerAutoSaveCard();
-
-      fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer re_eCyzSQNc_AFmynZoJNRSm6kXQHeRko85V"
-        },
-        body: JSON.stringify({
-          from: "PageLayout <no-reply@p-layout.com>",
-          to: ["takasig3@gmail.com"],
-          subject: "【PageLayout】" + u + "さんからコメントが投稿されました",
-          html: '<div style="font-family:sans-serif;padding:20px;color:#2d3748;"><h2 style="color:#3182ce;">📖 PageLayout コメント通知</h2><p><strong>' + u + '</strong> さんがコメントを残しました：</p><div style="background:#edf2f7;padding:15px;border-left:4px solid #3182ce;margin:15px 0;border-radius:4px;">' + m + '</div><p><a href="https://app.p-layout.com" style="display:inline-block;padding:10px 20px;background:#3182ce;color:#fff;text-decoration:none;border-radius:5px;">PageLayout を開く</a></p></div>'
-        })
-      }).then(function(r){ console.log("Mail sent:", r.status); }).catch(function(err) { console.error("Mail Send Error:", err); });
     });
   }
 
@@ -691,7 +666,7 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
-// 🌟 右開きのグリッド順序（画像と同じ配列）
+// 🌟 右開きのH1/H4左右逆修正および見開き順固定
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -708,9 +683,11 @@ function renderGrid() {
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   if (isRight) {
+    // 右開き: 5-6P ➔ 3-4P ➔ 1-2P ➔ 表紙・裏表紙（右:H1, 左:H4）
     pairsData.push({ labelL: "6 P", labelR: "5 P", pageL: "6", pageR: "5", title: "5 - 6 P" });
     pairsData.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
     pairsData.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
+    // 表紙(H1)を右（pageR）、裏表紙(H4)を左（pageL）に修正
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var i = 7; i <= honbun; i += 2) {
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
@@ -752,7 +729,7 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
-// 🌟 画像プレビュー表示修復
+// 🌟 モーダル内の画像プレビュー表示（セレクタを全網羅）
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
@@ -763,12 +740,12 @@ function openModal(card) {
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
-  var previewBox = document.querySelector(".drop-zone-box") || document.getElementById("imageDropZone");
+  var previewBox = document.querySelector(".drop-zone-box") || document.querySelector(".modal-preview-area") || document.getElementById("imageDropZone") || document.querySelector(".card-modal-left");
   if (previewBox) {
     if (card.thumbnail) {
-      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:4px;" alt="プレビュー">';
+      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:360px; object-fit:contain; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.1);" alt="プレビュー">';
     } else {
-      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:20px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
+      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
     }
   }
 
