@@ -83,6 +83,19 @@ document.addEventListener("DOMContentLoaded", function() {
   
   var client = getSupabaseClient();
   if (client) {
+    // 🌟 Auth状態変更イベントの監視（OAuthリダイレクト対応）
+    client.auth.onAuthStateChange(function(event, session) {
+      if (session && session.user) {
+        currentUser = session.user;
+        checkUserSubscription().then(function() {
+          fetchProjectAndCardsFromCloud().then(function() {
+            subscribeToCloudChanges();
+            saveAndRender();
+          });
+        });
+      }
+    });
+
     checkUserSession().then(function() {
       if (currentUser) {
         fetchProjectAndCardsFromCloud().then(function() {
@@ -200,7 +213,7 @@ function initAuthEvents() {
       if (!client) return alert("Supabase初期化エラー");
       
       var redirectTarget = window.location.origin.includes("app.p-layout.com") 
-        ? window.location.href 
+        ? window.location.origin + window.location.pathname
         : "https://app.p-layout.com";
 
       client.auth.signInWithOAuth({
@@ -209,6 +222,18 @@ function initAuthEvents() {
       });
     });
   }
+}
+
+function checkUserSubscription() {
+  var client = getSupabaseClient();
+  if (!client || !currentUser) return Promise.resolve();
+  return client.from('subscriptions').select('plan_type, status').eq('user_id', currentUser.id).then(function(subRes) {
+    if (subRes.data && subRes.data[0] && subRes.data[0].status === 'active') {
+      userSubscriptionPlan = subRes.data[0].plan_type || 'premium';
+    } else {
+      userSubscriptionPlan = 'free';
+    }
+  });
 }
 
 function checkUserSession() {
@@ -231,22 +256,17 @@ function checkUserSession() {
         lm.style.display = "none";
       }
 
-      return client.from('subscriptions').select('plan_type, status').eq('user_id', currentUser.id).then(function(subRes) {
-        if (subRes.data && subRes.data[0] && subRes.data[0].status === 'active') {
-          userSubscriptionPlan = subRes.data[0].plan_type || 'premium';
-        } else {
-          userSubscriptionPlan = 'free';
-        }
-      });
+      return checkUserSubscription();
     }
   });
 }
 
+// 🌟 スマホ・別端末対応：ユーザーに紐づく最新のプロジェクト＆カードを同期読み込み
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
 
-  return client.from('projects').select('*').limit(1).then(function(pRes) {
+  return client.from('projects').select('*').order('updated_at', { ascending: false }).limit(1).then(function(pRes) {
     if (pRes.data && pRes.data[0]) {
       var p = pRes.data[0];
       projectState.id = p.id || projectState.id;
@@ -260,7 +280,7 @@ function fetchProjectAndCardsFromCloud() {
     }
 
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
-      if (cRes.data && cRes.data.length > 0) {
+      if (cRes.data) {
         projectState.cards = cRes.data.map(function(c) {
           return {
             id: c.id, title: c.title || "無題", page: c.page || "枠外", category: c.category || "未設定", status: c.status || "未設定",
@@ -305,7 +325,6 @@ function syncCardToCloud(c) {
   });
 }
 
-// 🌟 カード全件を一括でクラウドへ強制保存する関数
 function syncAllCardsToCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser || userSubscriptionPlan === 'free') return;
@@ -674,7 +693,6 @@ function initEvents() {
           allProjectsStore = imp;
           projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
           
-          // 🌟 復元したプロジェクトと全カードを Supabase へ一括書き込み
           syncAllCardsToCloud();
           saveAndRender(); 
           alert("復元およびクラウド同期が完了しました！");
