@@ -75,7 +75,6 @@ var currentEditingCard = null;
 var tempThumbnailBase64 = ""; var tempFilesList = []; var tempLinksList = []; var tempChatsList = [];
 var selectedCardIds = new Set(); var pendingDropAction = null; var tempSortItemsList = []; var draggedSortIndex = null;
 
-// 🌟 起動時の非同期処理順序を厳密化（完全にログイン＆データ取得を待ってから描画）
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
   initEvents();
@@ -86,7 +85,6 @@ document.addEventListener("DOMContentLoaded", function() {
   if (client) {
     checkUserSession().then(function() {
       if (currentUser) {
-        // ログイン済みの場合、クラウドから最新データと設定を取得して描画
         fetchProjectAndCardsFromCloud().then(function() {
           subscribeToCloudChanges();
           saveAndRender();
@@ -244,7 +242,6 @@ function checkUserSession() {
   });
 }
 
-// 🌟 プロジェクト情報（背景、総ページ数、綴じ方向）および全カードをクラウドから一括読み込み
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
@@ -263,7 +260,7 @@ function fetchProjectAndCardsFromCloud() {
     }
 
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
-      if (cRes.data) {
+      if (cRes.data && cRes.data.length > 0) {
         projectState.cards = cRes.data.map(function(c) {
           return {
             id: c.id, title: c.title || "無題", page: c.page || "枠外", category: c.category || "未設定", status: c.status || "未設定",
@@ -280,12 +277,10 @@ function subscribeToCloudChanges() {
   var client = getSupabaseClient();
   if (!client) return;
   
-  // カード変更検知
   client.channel('cards_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() {
     fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
   }).subscribe();
 
-  // プロジェクト設定（背景含む）変更検知
   client.channel('proj_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
     fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
   }).subscribe();
@@ -308,6 +303,18 @@ function syncCardToCloud(c) {
     id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
     layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats, updated_at: new Date()
   });
+}
+
+// 🌟 カード全件を一括でクラウドへ強制保存する関数
+function syncAllCardsToCloud() {
+  var client = getSupabaseClient();
+  if (!client || !currentUser || userSubscriptionPlan === 'free') return;
+  syncProjectToCloud();
+  if (projectState.cards && projectState.cards.length > 0) {
+    projectState.cards.forEach(function(c) {
+      syncCardToCloud(c);
+    });
+  }
 }
 
 function deleteCardFromCloud(id) {
@@ -533,7 +540,6 @@ function initEvents() {
     }
   });
 
-  // モーダル内の全入力フォームに「自動保存（Auto-Save）」リスナーを登録
   ["editTitle", "editCategory", "editAssignee", "editMemo"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) {
@@ -667,8 +673,11 @@ function initEvents() {
         if (imp && imp.projects) {
           allProjectsStore = imp;
           projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
-          syncProjectToCloud();
-          saveAndRender(); alert("復元完了");
+          
+          // 🌟 復元したプロジェクトと全カードを Supabase へ一括書き込み
+          syncAllCardsToCloud();
+          saveAndRender(); 
+          alert("復元およびクラウド同期が完了しました！");
         }
       } catch (err) { alert("読み込み失敗"); }
     };
