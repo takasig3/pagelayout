@@ -729,30 +729,34 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
-// 🌟 モーダル内の画像プレビュー表示（セレクタを全網羅）
+// 🌟 修正版: モーダル表示・画像プレビュー描画・左右矢印ボタンのページ切り替え
 function openModal(card) {
-  currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
-  tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
+  currentEditingCard = card; 
+  tempThumbnailBase64 = card.thumbnail || "";
+  tempFilesList = card.files ? card.files.slice() : []; 
+  tempLinksList = card.links ? card.links.slice() : []; 
+  tempChatsList = card.chats ? card.chats.slice() : [];
   
+  // テキスト項目のセット
   var tEl = document.getElementById("editTitle"); if (tEl) tEl.value = card.title || ""; 
   var cEl = document.getElementById("editCategory"); if (cEl) cEl.value = card.category || "";
   var aEl = document.getElementById("editAssignee"); if (aEl) aEl.value = card.assignee || ""; 
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
-  var previewBox = document.querySelector(".drop-zone-box") || document.querySelector(".modal-preview-area") || document.getElementById("imageDropZone") || document.querySelector(".card-modal-left");
-  if (previewBox) {
-    if (card.thumbnail) {
-      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:360px; object-fit:contain; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.1);" alt="プレビュー">';
-    } else {
-      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
-    }
-  }
+  // 1. 画像プレビュー描画処理（点線エリア）
+  renderModalPreviewImage(card);
 
+  // 2. 左右矢印ボタンのイベント割り当て（前後カードへの切り替え）
+  setupModalPageNavigation(card);
+
+  // ユーザー名セット
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser) {
     if (currentUser) {
-      var name = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
+      var name = (currentUser.user_metadata && currentUser.user_metadata.full_name) 
+        ? currentUser.user_metadata.full_name 
+        : currentUser.email.split('@')[0];
       chatUser.value = name;
     } else {
       chatUser.value = "担当者";
@@ -765,6 +769,76 @@ function openModal(card) {
     saveBtn.style.cssText = "background:none; border:none; color:#a0aec0; font-size:12px; font-weight:normal; box-shadow:none; cursor:default; padding:4px 8px;";
     saveBtn.innerText = "✓ 自動保存中...";
   }
+
+  populateStatusOptions(card.status || "未設定"); 
+  renderChatThread();
+  
+  var editM = document.getElementById("editModal");
+  if (editM) editM.classList.add("active");
+}
+
+// 🌟 画像プレビュー描画の共通関数
+function renderModalPreviewImage(card) {
+  var modalLeft = document.querySelector("#editModal .modal-body-left") || 
+                  document.querySelector("#editModal .edit-modal-left") || 
+                  document.querySelector(".modal-left-area");
+  
+  var previewBox = document.getElementById("imageDropZone") || 
+                  document.querySelector(".drop-zone-box") || 
+                  (modalLeft ? modalLeft.querySelector("div[style*='border']") : null);
+
+  if (previewBox) {
+    if (card && card.thumbnail) {
+      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:480px; object-fit:contain; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,0.15);" alt="プレビュー">';
+    } else {
+      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px; font-size:13px; line-height:1.6;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
+    }
+  }
+}
+
+// 🌟 左右矢印ボタンでのページ前後移動処理
+function setupModalPageNavigation(currentCard) {
+  var prevBtn = document.querySelector("#editModal .modal-prev-btn") || 
+                document.querySelectorAll("#editModal button")[0] ||
+                document.querySelector(".modal-arrow-left");
+  var nextBtn = document.querySelector("#editModal .modal-next-btn") || 
+                document.querySelectorAll("#editModal button")[1] ||
+                document.querySelector(".modal-arrow-right");
+
+  // 現在のページ番号から隣のカードを探す
+  var allCards = projectState.cards || [];
+  var sortedCards = allCards.slice().sort(function(a, b) {
+    var pA = parseInt(a.page, 10) || 999;
+    var pB = parseInt(b.page, 10) || 999;
+    return pA - pB;
+  });
+
+  var currentIndex = sortedCards.findIndex(function(c) { return c.id === currentCard.id; });
+
+  // 左矢印（前ページへ）
+  var leftArrow = document.querySelector("svg[class*='left']")?.parentElement || prevBtn;
+  if (leftArrow) {
+    leftArrow.onclick = function(e) {
+      e.stopPropagation();
+      if (currentIndex > 0) {
+        saveModalCardDataToMemory();
+        openModal(sortedCards[currentIndex - 1]);
+      }
+    };
+  }
+
+  // 右矢印（次ページへ）
+  var rightArrow = document.querySelector("svg[class*='right']")?.parentElement || nextBtn;
+  if (rightArrow) {
+    rightArrow.onclick = function(e) {
+      e.stopPropagation();
+      if (currentIndex < sortedCards.length - 1) {
+        saveModalCardDataToMemory();
+        openModal(sortedCards[currentIndex + 1]);
+      }
+    };
+  }
+}
 
   populateStatusOptions(card.status || "未設定"); 
   renderChatThread();
