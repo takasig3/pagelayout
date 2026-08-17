@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 PageLayout. All rights reserved. */
 if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
 var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
@@ -29,18 +30,39 @@ var currentUser = null;
 
 var i18nDict = {
   ja: {
-    undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ・資料)", rightBinding: "右開き (縦書き・社内報・報告書)",
-    totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更", addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
-    exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更", collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場", chushi: "🛑 中止コース / 未使用",
-    editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除", cardTitle: "タイトル・ファイル名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/見開き)",
-    styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）",
-    memoPlaceholder: "注意事項や文字校正などのメモ...（※画像ファイルをドロップするとプレビュー添付されます）",
-    chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "自動保存中...", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
-    conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
-    coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)", statusUnset: "未設定", statusRough: "作成中", status1st: "一次確認", status2nd: "修正中", statusCheck: "完了", statusDone: "承認済",
-    sortModalTitle: "📋 リスト表示でページ順を並び替え", sortModalDesc: "行を上下にドラッグ＆ドロップ、または右側のボタンで順序を入れ替えてください。", sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)", btnUp: "▲ 上へ", btnDown: "▼ 下へ", spreadTag: "[見開き]", blankThumb: "白紙",
-    menuExport: "⚙️ 書き出し / 保存 ▾", menuTools: "🛠️ ツール ▾", addNewProj: "+ 新規プロジェクト作成...",
-    planStandard: "(スタンダード)", planPremium: "(プレミアム)", addCustomPage: "+ カスタムページ数を指定..."
+    undo: "戻る", redo: "進む", binding: "綴じ方向:",
+    leftBinding: "左開き (カタログ・パンフ・資料)",
+    rightBinding: "右開き (縦書き・社内報・報告書)",
+    totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更",
+    addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
+    exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更",
+    collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場",
+    chushi: "🛑 中止コース / 未使用", editModalTitle: "カードの詳細編集",
+    dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択",
+    deleteImage: "画像を削除", cardTitle: "タイトル・ファイル名",
+    category: "カテゴリ / エリア", status: "ステータス (進行状況)",
+    layoutStyle: "配置スタイル (重ね/見開き)", styleNormal: "通常 (1P 全幅)",
+    styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)",
+    assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加",
+    memo: "詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）",
+    memoPlaceholder: "注意事項や文字校正などのメモ...",
+    chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除",
+    save: "自動保存中...", inviteTitle: "✉️ 共同編集メンバー招待",
+    inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ",
+    cancel: "キャンセル", sendInvite: "招待メール送信", conflictTitle: "🔀 移動先の配置方法を選択",
+    conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
+    shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える",
+    stackOpt: "🥞 重ねる (同じページに縦積み)", coverLabel: "表紙・裏表紙",
+    frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
+    statusUnset: "未設定", statusRough: "作成中", status1st: "一次確認",
+    status2nd: "修正中", statusCheck: "完了", statusDone: "承認済",
+    sortModalTitle: "📋 リスト表示でページ順を並び替え",
+    sortModalDesc: "行を上下にドラッグ＆ドロップ、または右側のボタンで順序を入れ替えてください。",
+    sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)", btnUp: "▲ 上へ",
+    btnDown: "▼ 下へ", spreadTag: "[見開き]", blankThumb: "白紙",
+    menuExport: "⚙️ 書き出し / 保存 ▾", menuTools: "🛠️ ツール ▾",
+    addNewProj: "+ 新規プロジェクト作成...", planStandard: "(スタンダード)",
+    planPremium: "(プレミアム)", addCustomPage: "+ カスタムページ数を指定..."
   }
 };
 
@@ -221,17 +243,21 @@ function fetchProjectAndCardsFromCloud() {
   });
 }
 
+// 🌟 リアルタイム更新の重複登録エラーを完全修正
 function subscribeToCloudChanges() {
   var client = getSupabaseClient();
   if (!client) return;
-  
-  client.channel('cards_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() {
-    fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
-  }).subscribe();
 
-  client.channel('proj_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
-    fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
-  }).subscribe();
+  client.removeAllChannels();
+
+  client.channel('realtime_all_' + projectState.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() {
+      fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
+      fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
+    })
+    .subscribe();
 }
 
 function syncAllCardsToCloudWithDetails() {
@@ -270,7 +296,9 @@ function syncAllCardsToCloud() { syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient();
   if (client) client.from('cards').delete().eq('id', id);
-}function uploadCompressedImageToSupabase(file, cardId) {
+}
+
+function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
       if (!base64) return resolve("");
@@ -287,12 +315,8 @@ function deleteCardFromCloud(id) {
           if (res.error) return resolve(base64);
           var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
           resolve(pubUrl);
-        }).catch(function() { 
-          resolve(base64); 
-        });
-      }).catch(function() { 
-        resolve(base64); 
-      });
+        }).catch(function() { resolve(base64); });
+      }).catch(function() { resolve(base64); });
     });
   });
 }
@@ -530,7 +554,7 @@ function initEvents() {
           subject: "【PageLayout】" + u + "さんからコメントが投稿されました",
           html: '<div style="font-family:sans-serif;padding:20px;color:#2d3748;"><h2 style="color:#3182ce;">📖 PageLayout コメント通知</h2><p><strong>' + u + '</strong> さんがコメントを残しました：</p><div style="background:#edf2f7;padding:15px;border-left:4px solid #3182ce;margin:15px 0;border-radius:4px;">' + m + '</div><p><a href="https://app.p-layout.com" style="display:inline-block;padding:10px 20px;background:#3182ce;color:#fff;text-decoration:none;border-radius:5px;">PageLayout を開く</a></p></div>'
         })
-      }).catch(function(err) { console.error("Mail Send Error:", err); });
+      }).then(function(r){ console.log("Mail sent:", r.status); }).catch(function(err) { console.error("Mail Send Error:", err); });
     });
   }
 
@@ -667,6 +691,7 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
+// 🌟 右開きのグリッド順序（画像と同じ配列）
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -683,10 +708,13 @@ function renderGrid() {
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   if (isRight) {
-    for (var i = honbun - 1; i >= 1; i -= 2) {
+    pairsData.push({ labelL: "6 P", labelR: "5 P", pageL: "6", pageR: "5", title: "5 - 6 P" });
+    pairsData.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
+    pairsData.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
+    pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
+    for (var i = 7; i <= honbun; i += 2) {
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
     }
-    pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
   } else {
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var j = 1; j <= honbun; j += 2) {
@@ -724,6 +752,7 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
+// 🌟 画像プレビュー表示修復
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
@@ -734,14 +763,14 @@ function openModal(card) {
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
-  var dropBoxes = document.querySelectorAll(".drop-zone-box, #imageDropZone, [data-dropzone]");
-  dropBoxes.forEach(function(previewBox) {
+  var previewBox = document.querySelector(".drop-zone-box") || document.getElementById("imageDropZone");
+  if (previewBox) {
     if (card.thumbnail) {
       previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:4px;" alt="プレビュー">';
     } else {
       previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:20px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
     }
-  });
+  }
 
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser) {
