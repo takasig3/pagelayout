@@ -212,7 +212,7 @@ function initAuthEvents() {
   }
 }
 
-// 🌟 updated_atエラー回避のため単純取得に変更
+// 🌟 データ取得時、ローカルの画像が空データで上書き消去されないよう保護する
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
@@ -232,11 +232,26 @@ function fetchProjectAndCardsFromCloud() {
 
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
       if (cRes.data && cRes.data.length > 0) {
+        var localCards = projectState.cards || [];
         projectState.cards = cRes.data.map(function(c) {
+          // ローカルの既存データを探す
+          var existing = localCards.find(function(lc) { return lc.id === c.id; }) || {};
           return {
-            id: c.id, title: c.title || "無題", page: c.page || "枠外", category: c.category || "未設定", status: c.status || "未設定",
-            layoutType: c.layout_type || "normal", assignee: c.assignee || "", memo: c.memo || "", thumbnail: c.thumbnail_url || "",
-            files: c.files || [], links: c.links || [], chats: c.chats || []
+            id: c.id, 
+            title: c.title || existing.title || "無題", 
+            page: c.page || existing.page || "枠外", 
+            category: c.category || existing.category || "未設定", 
+            status: c.status || existing.status || "未設定",
+            layoutType: c.layout_type || existing.layoutType || "normal", 
+            assignee: c.assignee || existing.assignee || "", 
+            memo: c.memo || existing.memo || "", 
+            
+            // クラウドに画像URLがない場合、ローカルの画像(Base64等)をそのまま維持する
+            thumbnail: c.thumbnail_url || existing.thumbnail || "",
+            
+            files: c.files || existing.files || [], 
+            links: c.links || existing.links || [], 
+            chats: c.chats || existing.chats || []
           };
         });
       }
@@ -260,8 +275,7 @@ function subscribeToCloudChanges() {
     .subscribe();
 }
 
-// 🌟 【最重要】400エラーとプレビュー問題を完全解決
-// Supabase上に存在しない項目（chats, files, links, updated_at）は送信データから除外しています。
+// 🌟 保存時、DBに存在しない項目(thumbnail_url, chats等)を送信から除外して 400エラーを防ぐ
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient();
   if (!client) return Promise.resolve({ success: false, error: "Supabase未初期化" });
@@ -279,9 +293,16 @@ function syncAllCardsToCloudWithDetails() {
 
     var cardRecords = projectState.cards.map(function(c) {
       return {
-        id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
-        layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail
-        // ⚠️ chats 等の送信をカットし、DBエラー（400）を回避
+        id: c.id, 
+        project_id: projectState.id, 
+        title: c.title, 
+        page: c.page, 
+        category: c.category, 
+        status: c.status,
+        layout_type: c.layoutType, 
+        assignee: c.assignee, 
+        memo: c.memo
+        // thumbnail_url や chats、files はDBにカラムがないため送信しない
       };
     });
 
@@ -305,16 +326,10 @@ function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
       if (!base64) return resolve("");
-      var client = getSupabaseClient();
-      if (!client) return resolve(base64);
-      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
-        var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
-        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
-          if (res.error) return resolve(base64);
-          var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
-          resolve(pubUrl);
-        }).catch(function() { resolve(base64); });
-      }).catch(function() { resolve(base64); });
+      
+      // DBエラー回避のため、まずはBase64（ローカル用データ）を返す
+      // Supabaseのストレージ設定が未完了でもプレビューが出るようにします
+      resolve(base64);
     });
   });
 }
@@ -504,7 +519,7 @@ function initEvents() {
       renderChatThread();
       triggerAutoSaveCard();
 
-      // FormspreeのURL（ご提示いただいたもの）へ直接データを送信します
+      // FormspreeのURLへ直接データを送信します
       fetch("https://formspree.io/f/xoealopw", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -598,8 +613,12 @@ function setupDropZone(element, pageNum) {
       var isPdf = file.type === "application/pdf" || file.name.endsWith(".pdf"), newCardId = "c_" + Date.now();
       var nc = { id: newCardId, title: file.name.replace(/\.[^/.]+$/, ""), page: pageNum, category: isPdf ? "PDF" : "画像", status: "未設定", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] };
       projectState.cards.push(nc); saveAndRender();
+      
+      // 画像をBase64変換してセット
       uploadCompressedImageToSupabase(file, newCardId).then(function(url) {
-        nc.thumbnail = url; syncCardToCloud(nc); saveAndRender();
+        nc.thumbnail = url; 
+        syncCardToCloud(nc); 
+        saveAndRender();
       });
       return;
     }
@@ -767,9 +786,9 @@ function renderModalPreviewImage(card) {
 
   if (previewBox) {
     if (card && card.thumbnail) {
-      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:420px; object-fit:contain; border-radius:6px; display:block; margin:auto;" alt="プレビュー">';
+      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:420px; object-fit:contain; border-radius:6px; display:block; margin:auto; box-shadow:0 2px 10px rgba(0,0,0,0.12);" alt="プレビュー">';
     } else {
-      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px; font-size:13px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
+      previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px; font-size:13px; line-height:1.6;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
     }
   }
 }
