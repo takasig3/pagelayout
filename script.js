@@ -4,7 +4,7 @@ if (window.pdfjsLib) {
 }
 
 var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_ae2OJ-oienvwuEAcC6hPsQ_rjf9g..'; // ※お使いのキーを指定してください
+var SUPABASE_KEY = 'sb_publishable_ae2OJ-oienvwuEAcC6hPsQ_rjf9g..';
 
 var supabaseClient = null;
 
@@ -58,7 +58,7 @@ var defaultCustomStatuses = [
 var allProjectsStore = {
   currentProjectId: "proj_default",
   projects: [{
-    id: "proj_default", title: "製品カタログ構成案", totalPages: 20, binding: "left", bgImage: "",
+    id: "proj_default", title: "新冊子企画", totalPages: 60, binding: "left", bgImage: "",
     collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
     customStatuses: defaultCustomStatuses, cards: []
   }]
@@ -74,7 +74,6 @@ document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
   initEvents();
   initAuthEvents();
-  initPaymentEvents();
   initMentionAutoComplete();
   
   var client = getSupabaseClient();
@@ -82,11 +81,9 @@ document.addEventListener("DOMContentLoaded", function() {
     client.auth.onAuthStateChange(function(event, session) {
       if (session && session.user) {
         currentUser = session.user;
-        checkUserSubscription().then(function() {
-          fetchProjectAndCardsFromCloud().then(function() {
-            subscribeToCloudChanges();
-            saveAndRender();
-          });
+        fetchProjectAndCardsFromCloud().then(function() {
+          subscribeToCloudChanges();
+          saveAndRender();
         });
       }
     });
@@ -96,16 +93,12 @@ document.addEventListener("DOMContentLoaded", function() {
         fetchProjectAndCardsFromCloud().then(function() {
           subscribeToCloudChanges();
           saveAndRender();
-        }).catch(function(err) {
-          console.error("Cloud fetch error:", err);
-          saveAndRender();
-        });
+        }).catch(function() { saveAndRender(); });
       } else {
         showLoginModal();
         saveAndRender();
       }
-    }).catch(function(err) {
-      console.error("Session check error:", err);
+    }).catch(function() {
       showLoginModal();
       saveAndRender();
     });
@@ -119,13 +112,6 @@ function showLoginModal() {
   var lm = document.getElementById("loginModal");
   if (lm) { lm.classList.add("active"); lm.style.display = "flex"; }
 }
-
-function openPaymentModal() {
-  var pm = document.getElementById("paymentModal");
-  if (pm) { pm.classList.add("active"); pm.style.display = "flex"; }
-}
-
-function initPaymentEvents() {}
 
 function initAuthEvents() {
   var signInBtn = document.getElementById("emailSignInBtn");
@@ -158,11 +144,6 @@ function initAuthEvents() {
   }
 }
 
-function checkUserSubscription() {
-  userSubscriptionPlan = 'premium';
-  return Promise.resolve();
-}
-
 function checkUserSession() {
   var client = getSupabaseClient();
   if (!client) return Promise.resolve();
@@ -174,7 +155,6 @@ function checkUserSession() {
       if (chatUser) { chatUser.value = userName; chatUser.readOnly = true; }
       var lm = document.getElementById("loginModal");
       if (lm) { lm.classList.remove("active"); lm.style.display = "none"; }
-      return checkUserSubscription();
     }
   });
 }
@@ -261,13 +241,48 @@ function deleteCardFromCloud(id) {
   if (client) client.from('cards').delete().eq('id', id);
 }
 
-// 🌟 1. カスタムステータスの追加 (ダイアログ＆カラーパレット)
+function uploadCompressedImageToSupabase(file, cardId) {
+  return new Promise(function(resolve) {
+    processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
+      if (!base64) return resolve("");
+      var client = getSupabaseClient();
+      if (!client) return resolve(base64);
+      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
+        var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
+        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+          if (res.error) return resolve(base64);
+          var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
+          resolve(pubUrl);
+        }).catch(function() { resolve(base64); });
+      }).catch(function() { resolve(base64); });
+    });
+  });
+}
+
+function uploadBackgroundImageToSupabase(file) {
+  return new Promise(function(resolve) {
+    processFileToFastThumbnail(file, 1600, 0.8, function(base64) {
+      if (!base64) return resolve("");
+      var client = getSupabaseClient();
+      if (!client) return resolve(base64);
+      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
+        var filePath = 'bg/' + projectState.id + '_' + Date.now() + '.jpg';
+        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+          if (res.error) return resolve(base64);
+          var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
+          resolve(pubUrl);
+        }).catch(function() { resolve(base64); });
+      }).catch(function() { resolve(base64); });
+    });
+  });
+}
+
 function promptAddNewStatus() {
   var statusName = prompt("新しいステータス名を入力してください:");
   if (!statusName || statusName.trim() === "") return null;
   statusName = statusName.trim();
 
-  var colorHex = prompt("ステータスの表示カラー（Hex形式または英語名）を指定してください:\n例: #ff4757, #2ed573, #1e90ff, purple", "#1e90ff");
+  var colorHex = prompt("ステータスの表示カラー（Hex形式）を指定してください:\n例: #ff4757, #2ed573, #1e90ff, #9b59b6", "#1e90ff");
   if (!colorHex || colorHex.trim() === "") colorHex = "#1e90ff";
 
   var currentList = getStatusList();
@@ -296,7 +311,8 @@ function getStatusColor(statusName) {
 }
 
 function populateStatusOptions(selVal) {
-  var s = document.getElementById("editStatus"); s.innerHTML = "";
+  var s = document.getElementById("editStatus"); if (!s) return;
+  s.innerHTML = "";
   var list = getStatusList();
   
   list.forEach(function(stObj) {
@@ -314,7 +330,6 @@ function populateStatusOptions(selVal) {
   s.appendChild(ao);
 }
 
-// 🌟 2. チャットの @ メンション自動補完ポップアップ
 function initMentionAutoComplete() {
   var msgInput = document.getElementById("chatMsgInput");
   if (!msgInput) return;
@@ -367,23 +382,65 @@ function initMentionAutoComplete() {
 }
 
 function initEvents() {
-  document.getElementById("langSelect").addEventListener("change", function(e) { applyLanguage(e.target.value); renderGrid(); });
+  var langSel = document.getElementById("langSelect");
+  if (langSel) langSel.addEventListener("change", function(e) { applyLanguage(e.target.value); renderGrid(); });
 
-  document.getElementById("editStatus").addEventListener("change", function(e) {
-    if (e.target.value === "__add_new_status__") {
-      var newSt = promptAddNewStatus();
-      if (newSt) {
-        populateStatusOptions(newSt);
-        triggerAutoSaveCard();
+  var ps = document.getElementById("projectSelect");
+  if (ps) {
+    ps.addEventListener("change", function(e) {
+      var val = e.target.value;
+      if (val === "__add_new_project__") {
+        var pTitle = prompt("新プロジェクト名:", "新冊子企画");
+        if (pTitle && pTitle.trim() !== "") {
+          var newProj = {
+            id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 60, binding: "left", bgImage: "",
+            collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: []
+          };
+          allProjectsStore.projects.push(newProj);
+          allProjectsStore.currentProjectId = newProj.id;
+          projectState = newProj;
+          syncProjectToCloud();
+          saveAndRender();
+        } else {
+          ps.value = allProjectsStore.currentProjectId;
+        }
       } else {
-        e.target.value = currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定";
+        allProjectsStore.currentProjectId = val;
+        projectState = allProjectsStore.projects.find(function(p) { return p.id === val; }) || allProjectsStore.projects[0];
+        if (getSupabaseClient()) fetchProjectAndCardsFromCloud();
+        saveAndRender();
       }
-    } else {
-      triggerAutoSaveCard();
-    }
-  });
+    });
+  }
 
-  // 🌟 3. 片ページから「見開き」変更時のオートシフト（1Pずらし）ロジック
+  var bindSel = document.getElementById("bindingSelect");
+  if (bindSel) {
+    bindSel.addEventListener("change", function(e) { 
+      pushUndo(); projectState.binding = e.target.value; syncProjectToCloud(); saveAndRender(); 
+    });
+  }
+
+  var pageSel = document.getElementById("pageSelect");
+  if (pageSel) {
+    pageSel.addEventListener("change", function(e) {
+      var val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) {
+        pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender();
+      }
+    });
+  }
+
+  var editSt = document.getElementById("editStatus");
+  if (editSt) {
+    editSt.addEventListener("change", function(e) {
+      if (e.target.value === "__add_new_status__") {
+        var newSt = promptAddNewStatus();
+        if (newSt) { populateStatusOptions(newSt); triggerAutoSaveCard(); }
+        else { e.target.value = currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定"; }
+      } else { triggerAutoSaveCard(); }
+    });
+  }
+
   var layoutSelect = document.getElementById("editLayoutType");
   if (layoutSelect) {
     layoutSelect.addEventListener("change", function(e) {
@@ -399,7 +456,6 @@ function initEvents() {
 
           if (partnerCards.length > 0) {
             pushUndo();
-            // 隣のページ以降にあるカードをすべて 1 ページ後ろにシフト
             projectState.cards.forEach(function(c) {
               var cP = parseInt(c.page, 10);
               if (!isNaN(cP) && cP >= parseInt(partnerPage, 10) && c.id !== currentEditingCard.id) {
@@ -423,18 +479,71 @@ function initEvents() {
     }
   });
 
-  document.getElementById("sendChatBtn").addEventListener("click", function() {
-    var u = document.getElementById("chatUserInput").value.trim() || "担当者", m = document.getElementById("chatMsgInput").value.trim();
-    if (!m) return;
-    var d = new Date();
-    tempChatsList.push({ user: u, msg: m, time: (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0') });
-    document.getElementById("chatMsgInput").value = ""; 
-    renderChatThread();
-    triggerAutoSaveCard();
-  });
+  var sendBtn = document.getElementById("sendChatBtn");
+  if (sendBtn) {
+    sendBtn.addEventListener("click", function() {
+      var u = document.getElementById("chatUserInput").value.trim() || "担当者", m = document.getElementById("chatMsgInput").value.trim();
+      if (!m) return;
+      var d = new Date();
+      tempChatsList.push({ user: u, msg: m, time: (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0') });
+      document.getElementById("chatMsgInput").value = ""; 
+      renderChatThread();
+      triggerAutoSaveCard();
+    });
+  }
 
-  document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
-  document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
+  var mClose = document.getElementById("modalCloseBtn");
+  if (mClose) mClose.addEventListener("click", closeModal);
+  var delBtn = document.getElementById("deleteCardBtn");
+  if (delBtn) delBtn.addEventListener("click", deleteModalCard);
+
+  var addCardBtn = document.getElementById("addCardBtn");
+  if (addCardBtn) {
+    addCardBtn.addEventListener("click", function() {
+      var t = prompt("カード名:", "新規カード");
+      if (t) {
+        pushUndo();
+        var nc = { id: "c_" + Date.now(), title: t, page: "枠外", category: "未設定", status: "未設定", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] };
+        projectState.cards.push(nc); syncCardToCloud(nc); saveAndRender();
+      }
+    });
+  }
+
+  var bgBtn = document.getElementById("bgChangeBtn"), bgInput = document.getElementById("bgFileInput");
+  if (bgBtn && bgInput) {
+    bgBtn.addEventListener("click", function() {
+      if (projectState.bgImage && confirm("背景画像をリセットしますか？")) { 
+        pushUndo(); projectState.bgImage = ""; syncProjectToCloud(); saveAndRender(); 
+      }
+      else bgInput.click();
+    });
+    bgInput.addEventListener("change", function(e) {
+      if (e.target.files && e.target.files[0]) {
+        uploadBackgroundImageToSupabase(e.target.files[0]).then(function(url) {
+          pushUndo(); projectState.bgImage = url; syncProjectToCloud(); saveAndRender();
+        });
+      }
+    });
+  }
+
+  var impInput = document.getElementById("importJsonInput");
+  if (impInput) {
+    impInput.addEventListener("change", function(e) {
+      var f = e.target.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function(evt) {
+        try {
+          var imp = JSON.parse(evt.target.result);
+          if (imp && imp.projects) {
+            allProjectsStore = imp;
+            projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
+            syncAllCardsToCloud(); saveAndRender(); alert("復元完了しました！");
+          }
+        } catch (err) { alert("読み込み失敗"); }
+      };
+      r.readAsText(f);
+    });
+  }
 }
 
 function triggerAutoSaveCard() {
@@ -443,6 +552,26 @@ function triggerAutoSaveCard() {
   syncCardToCloud(currentEditingCard);
   saveToLocalStorage();
   renderGrid();
+}
+
+function renderProjectDropdown() {
+  var ps = document.getElementById("projectSelect"); if (!ps) return; ps.innerHTML = "";
+  var dict = i18nDict[currentLang] || i18nDict.ja;
+  allProjectsStore.projects.forEach(function(p) {
+    var opt = document.createElement("option"); opt.value = p.id; opt.innerText = p.title || "無題のプロジェクト";
+    if (p.id === allProjectsStore.currentProjectId) opt.selected = true; ps.appendChild(opt);
+  });
+  var addOpt = document.createElement("option"); addOpt.value = "__add_new_project__"; addOpt.innerText = dict.addNewProj; ps.appendChild(addOpt);
+}
+
+function renderPageSelectOptions() {
+  var ps = document.getElementById("pageSelect"); if (!ps) return;
+  var currentVal = projectState.totalPages || 60;
+  ps.innerHTML = "";
+  [16, 20, 24, 28, 32, 36, 40, 48, 52, 60, 64, 100].forEach(function(p) {
+    var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P";
+    if (p === currentVal) opt.selected = true; ps.appendChild(opt);
+  });
 }
 
 function createCardElement(card) {
@@ -458,8 +587,48 @@ function createCardElement(card) {
   var statusHtml = statusText ? ('<span class="card-badge card-badge-status" style="background-color:' + statusColor + '; color:#fff;">' + statusText + '</span>') : "";
 
   el.innerHTML = imgHtml + '<div class="card-badges-row"><span class="card-badge">' + (card.category || "未設定") + '</span>' + statusHtml + '</div><div class="card-title">' + card.title + '</div>' + (card.assignee ? ('<div class="card-footer">👤 ' + card.assignee + '</div>') : "");
+  
+  el.addEventListener("dragstart", function(e) {
+    if (!selectedCardIds.has(card.id)) { selectedCardIds.clear(); selectedCardIds.add(card.id); }
+    e.dataTransfer.setData("text/plain", JSON.stringify(Array.from(selectedCardIds)));
+  });
+
   el.addEventListener("click", function() { openModal(card); });
   return el;
+}
+
+function setupDropZone(element, pageNum) {
+  element.setAttribute("data-page", pageNum);
+  element.addEventListener("dragover", function(e) { e.preventDefault(); e.stopPropagation(); });
+  element.addEventListener("drop", function(e) {
+    e.preventDefault(); e.stopPropagation();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      var file = e.dataTransfer.files[0]; pushUndo();
+      var isPdf = file.type === "application/pdf" || file.name.endsWith(".pdf"), newCardId = "c_" + Date.now();
+      var nc = { id: newCardId, title: file.name.replace(/\.[^/.]+$/, ""), page: pageNum, category: isPdf ? "PDF" : "画像", status: "未設定", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] };
+      projectState.cards.push(nc); saveAndRender();
+      uploadCompressedImageToSupabase(file, newCardId).then(function(url) {
+        nc.thumbnail = url; syncCardToCloud(nc); saveAndRender();
+      });
+      return;
+    }
+
+    var rawData = e.dataTransfer.getData("text/plain"); var draggedIds = [];
+    try { draggedIds = JSON.parse(rawData); } catch (err) { if (rawData) draggedIds = [rawData]; }
+    if (!draggedIds.length) return;
+
+    pushUndo();
+    var targetP = parseInt(pageNum, 10);
+    draggedIds.forEach(function(id, idx) {
+      var card = projectState.cards.find(function(c) { return c.id === id; });
+      if (card) {
+        if (!isNaN(targetP)) card.page = String(targetP + idx);
+        else card.page = pageNum;
+        syncCardToCloud(card);
+      }
+    });
+    selectedCardIds.clear(); saveAndRender();
+  });
 }
 
 function applyLanguage(lang) {
@@ -469,6 +638,7 @@ function applyLanguage(lang) {
     var key = el.getAttribute("data-i18n");
     if (dict[key]) el.innerHTML = dict[key];
   });
+  renderProjectDropdown();
   renderPageSelectOptions();
 }
 
@@ -476,16 +646,6 @@ function getTranslatedStatus(key) {
   var dict = i18nDict[currentLang] || i18nDict.ja;
   var map = { "未設定": dict.statusUnset, "作成中": dict.statusRough, "一次確認": dict.status1st, "修正中": dict.status2nd, "完了": dict.statusCheck, "承認済": dict.statusDone };
   return map[key] || key;
-}
-
-function renderPageSelectOptions() {
-  var ps = document.getElementById("pageSelect"); if (!ps) return;
-  var currentVal = projectState.totalPages || 20;
-  ps.innerHTML = "";
-  [16, 20, 24, 28, 32, 36, 40, 48, 52, 60, 64, 100].forEach(function(p) {
-    var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P";
-    if (p === currentVal) opt.selected = true; ps.appendChild(opt);
-  });
 }
 
 function saveToLocalStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allProjectsStore)); } catch (e) { console.error(e); } }
@@ -502,8 +662,12 @@ function loadFromLocalStorage() {
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
 function renderGrid() {
-  document.getElementById("projectTitle").innerText = projectState.title || "📖 PageLayout";
+  var titleEl = document.getElementById("projectTitle");
+  if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
   document.body.style.backgroundImage = projectState.bgImage ? ("url(" + projectState.bgImage + ")") : "none";
+
+  renderProjectDropdown();
+  renderPageSelectOptions();
 
   var grid = document.getElementById("daiwariGrid"), wg = document.getElementById("wakugaiGrid"), cg = document.getElementById("chushiGrid");
   if (!grid) return;
@@ -521,8 +685,8 @@ function renderGrid() {
   }
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
-  if (wg) projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); });
-  if (cg) projectState.cards.filter(function(c) { return c.page === "中止"; }).forEach(function(c) { cg.appendChild(createCardElement(c)); });
+  if (wg) { setupDropZone(wg, "枠外"); projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); }); }
+  if (cg) { setupDropZone(cg, "中止"); projectState.cards.filter(function(c) { return c.page === "中止"; }).forEach(function(c) { cg.appendChild(createCardElement(c)); }); }
 }
 
 function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pairTitle) {
@@ -541,6 +705,7 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
 function createPageBox(pageNum, labelText, hasSpread) {
   var box = document.createElement("div"); box.className = "page-box";
   box.innerHTML = '<div class="page-label">' + labelText + '</div>';
+  setupDropZone(box, pageNum);
   if (!hasSpread) {
     projectState.cards.filter(function(c) { return c.page === pageNum && c.layoutType !== "spread"; }).forEach(function(c) { box.appendChild(createCardElement(c)); });
   }
@@ -550,15 +715,17 @@ function createPageBox(pageNum, labelText, hasSpread) {
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
-  document.getElementById("editTitle").value = card.title || ""; 
-  document.getElementById("editCategory").value = card.category || "";
-  document.getElementById("editAssignee").value = card.assignee || ""; 
-  document.getElementById("editMemo").value = card.memo || ""; 
-  document.getElementById("editLayoutType").value = card.layoutType || "normal";
+  
+  var tEl = document.getElementById("editTitle"); if (tEl) tEl.value = card.title || ""; 
+  var cEl = document.getElementById("editCategory"); if (cEl) cEl.value = card.category || "";
+  var aEl = document.getElementById("editAssignee"); if (aEl) aEl.value = card.assignee || ""; 
+  var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
+  var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
   populateStatusOptions(card.status || "未設定"); 
   renderChatThread();
-  document.getElementById("editModal").classList.add("active");
+  var editM = document.getElementById("editModal");
+  if (editM) editM.classList.add("active");
 }
 
 function renderChatThread() {
@@ -578,16 +745,21 @@ function saveModalCardDataToMemory() {
   var targetCard = projectState.cards.find(function(c) { return c.id === currentEditingCard.id; });
   if (!targetCard) targetCard = currentEditingCard;
 
-  targetCard.title = document.getElementById("editTitle").value.trim() || "無題";
-  targetCard.category = document.getElementById("editCategory").value.trim() || "未設定";
-  targetCard.status = document.getElementById("editStatus").value || "未設定";
-  targetCard.layoutType = document.getElementById("editLayoutType").value || "normal";
-  targetCard.assignee = document.getElementById("editAssignee").value.trim() || "";
-  targetCard.memo = document.getElementById("editMemo").value.trim();
+  var tEl = document.getElementById("editTitle"); if (tEl) targetCard.title = tEl.value.trim() || "無題";
+  var cEl = document.getElementById("editCategory"); if (cEl) targetCard.category = cEl.value.trim() || "未設定";
+  var sEl = document.getElementById("editStatus"); if (sEl) targetCard.status = sEl.value || "未設定";
+  var lEl = document.getElementById("editLayoutType"); if (lEl) targetCard.layoutType = lEl.value || "normal";
+  var aEl = document.getElementById("editAssignee"); if (aEl) targetCard.assignee = aEl.value.trim() || "";
+  var mEl = document.getElementById("editMemo"); if (mEl) targetCard.memo = mEl.value.trim();
   targetCard.chats = tempChatsList;
 }
 
-function closeModal() { document.getElementById("editModal").classList.remove("active"); currentEditingCard = null; }
+function closeModal() { 
+  var editM = document.getElementById("editModal");
+  if (editM) editM.classList.remove("active"); 
+  currentEditingCard = null; 
+}
+
 function deleteModalCard() {
   if (!currentEditingCard) return;
   if (confirm("カードを削除しますか？")) {
@@ -595,6 +767,21 @@ function deleteModalCard() {
     projectState.cards = projectState.cards.filter(function(c) { return c.id !== currentEditingCard.id; });
     closeModal(); saveAndRender();
   }
+}
+
+function processFileToFastThumbnail(file, maxPx, quality, cb) {
+  if (!file) return cb("");
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var cv = document.createElement("canvas"); var w = img.width, h = img.height;
+      if (w > maxPx) { h *= maxPx / w; w = maxPx; } cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h); cb(cv.toDataURL("image/jpeg", quality));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); }
