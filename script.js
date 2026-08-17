@@ -25,9 +25,8 @@ function getSupabaseClient() {
 
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
-var userSubscriptionPlan = 'premium'; // 🌟 クラウド保存を確実に行うためデフォルトをpremiumに設定
+var userSubscriptionPlan = 'premium';
 
-// 🌟 B2B・法人向けトーン＆マナー辞書
 var i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:", leftBinding: "左開き (カタログ・パンフ・資料)", rightBinding: "右開き (縦書き・社内報・報告書)",
@@ -80,6 +79,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initEvents();
   initAuthEvents();
   initPaymentEvents();
+  injectDebugSyncButton(); // 🌟 緊急同期ボタンを生成
   
   var client = getSupabaseClient();
   if (client) {
@@ -118,6 +118,29 @@ document.addEventListener("DOMContentLoaded", function() {
     saveAndRender();
   }
 });
+
+// 🌟 画面上に「クラウドへ強制同期」ボタンを追加
+function injectDebugSyncButton() {
+  var btn = document.createElement("button");
+  btn.innerText = "☁️ クラウドへ強制同期";
+  btn.style.cssText = "position:fixed; bottom:20px; right:20px; z-index:99999; padding:12px 20px; background:#ff4757; color:#fff; border:none; border-radius:30px; font-weight:bold; box-shadow:0 4px 15px rgba(255,71,87,0.4); cursor:pointer;";
+  btn.onclick = function() {
+    btn.innerText = "⏳ 送信中...";
+    btn.style.background = "#ffa502";
+    syncAllCardsToCloudWithDetails().then(function(res) {
+      if (res.success) {
+        btn.innerText = "✅ 同期完了！";
+        btn.style.background = "#2ed573";
+        alert("成功！" + res.count + "件のカードをクラウドへ送信しました。Supabaseで確認してください。");
+      } else {
+        btn.innerText = "❌ 送信失敗";
+        btn.style.background = "#ff4757";
+        alert("送信失敗エラー:\n" + res.error);
+      }
+    });
+  };
+  document.body.appendChild(btn);
+}
 
 function showLoginModal() {
   var lm = document.getElementById("loginModal");
@@ -227,11 +250,7 @@ function checkUserSubscription() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
   return client.from('subscriptions').select('plan_type, status').eq('user_id', currentUser.id).then(function(subRes) {
-    if (subRes.data && subRes.data[0] && subRes.data[0].status === 'active') {
-      userSubscriptionPlan = subRes.data[0].plan_type || 'premium';
-    } else {
-      userSubscriptionPlan = 'premium'; // 🌟 確実に同期するため強制的にpremium扱いにする
-    }
+    userSubscriptionPlan = 'premium';
   });
 }
 
@@ -304,41 +323,41 @@ function subscribeToCloudChanges() {
   }).subscribe();
 }
 
-// 🌟 強制アップロード仕様：ユーザーID制限・プラン制限を解除して確実に書き込む
-function syncProjectToCloud() {
+// 🌟 エラー内容を返却する強力版一括送信処理
+function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient();
-  if (!client) return;
-  var uId = currentUser ? currentUser.id : null;
-  client.from('projects').upsert({
+  if (!client) return Promise.resolve({ success: false, error: "Supabase未初期化" });
+
+  var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
+
+  return client.from('projects').upsert({
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages,
     binding: projectState.binding, bg_image: projectState.bgImage, collaborators: projectState.collaborators,
     custom_statuses: projectState.customStatuses, updated_at: new Date()
-  }).then(function(res) {
-    if (res.error) console.error("Project Sync Error:", res.error);
-  });
-}
+  }).then(function(pRes) {
+    if (pRes.error) return { success: false, error: "Project Error: " + pRes.error.message };
 
-function syncCardToCloud(c) {
-  var client = getSupabaseClient();
-  if (!client) return;
-  client.from('cards').upsert({
-    id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
-    layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats, updated_at: new Date()
-  }).then(function(res) {
-    if (res.error) console.error("Card Sync Error:", res.error);
-  });
-}
+    if (!projectState.cards || projectState.cards.length === 0) {
+      return { success: true, count: 0 };
+    }
 
-function syncAllCardsToCloud() {
-  var client = getSupabaseClient();
-  if (!client) return;
-  syncProjectToCloud();
-  if (projectState.cards && projectState.cards.length > 0) {
-    projectState.cards.forEach(function(c) {
-      syncCardToCloud(c);
+    var cardRecords = projectState.cards.map(function(c) {
+      return {
+        id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
+        layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats, updated_at: new Date()
+      };
     });
-  }
+
+    return client.from('cards').upsert(cardRecords).then(function(cRes) {
+      if (cRes.error) return { success: false, error: "Card Error: " + cRes.error.message };
+      return { success: true, count: cardRecords.length };
+    });
+  });
 }
+
+function syncProjectToCloud() { syncAllCardsToCloudWithDetails(); }
+function syncCardToCloud(c) { syncAllCardsToCloudWithDetails(); }
+function syncAllCardsToCloud() { syncAllCardsToCloudWithDetails(); }
 
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient();
