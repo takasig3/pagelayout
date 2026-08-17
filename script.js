@@ -688,12 +688,12 @@ function renderGrid() {
     pairsData.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
     pairsData.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
     // 表紙(H1)を右（pageR）、裏表紙(H4)を左（pageL）に修正
-    pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
+    pairsData.push({ labelL: d.backCover + "(H1)", labelR: d.frontCover + "(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel });
     for (var i = 7; i <= honbun; i += 2) {
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
     }
   } else {
-    pairsData.push({ labelL: d.backCover + "(H1)", labelR: d.frontCover + "(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel });
+    pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var j = 1; j <= honbun; j += 2) {
       pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" });
     }
