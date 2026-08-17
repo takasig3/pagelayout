@@ -26,7 +26,6 @@ function getSupabaseClient() {
 
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
-var userSubscriptionPlan = 'premium';
 
 var i18nDict = {
   ja: {
@@ -75,6 +74,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initEvents();
   initAuthEvents();
   initMentionAutoComplete();
+  initModalBackdropEvents(); // モーダル外枠クリック閉じを初期化
   
   var client = getSupabaseClient();
   if (client) {
@@ -107,6 +107,19 @@ document.addEventListener("DOMContentLoaded", function() {
     saveAndRender();
   }
 });
+
+// モーダル外枠（背景余白）をクリックした時に閉じる処理
+function initModalBackdropEvents() {
+  document.querySelectorAll(".modal-backdrop, .modal-overlay, #editModal, #sortModal, #conflictModal, #inviteModal").forEach(function(modal) {
+    modal.addEventListener("click", function(e) {
+      if (e.target === modal) {
+        modal.classList.remove("active");
+        if (modal.style) modal.style.display = "none";
+        currentEditingCard = null;
+      }
+    });
+  });
+}
 
 function showLoginModal() {
   var lm = document.getElementById("loginModal");
@@ -249,24 +262,6 @@ function uploadCompressedImageToSupabase(file, cardId) {
       if (!client) return resolve(base64);
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var filePath = 'thumbs/' + projectState.id + '/' + cardId + '_' + Date.now() + '.jpg';
-        client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
-          if (res.error) return resolve(base64);
-          var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
-          resolve(pubUrl);
-        }).catch(function() { resolve(base64); });
-      }).catch(function() { resolve(base64); });
-    });
-  });
-}
-
-function uploadBackgroundImageToSupabase(file) {
-  return new Promise(function(resolve) {
-    processFileToFastThumbnail(file, 1600, 0.8, function(base64) {
-      if (!base64) return resolve("");
-      var client = getSupabaseClient();
-      if (!client) return resolve(base64);
-      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
-        var filePath = 'bg/' + projectState.id + '_' + Date.now() + '.jpg';
         client.storage.from('thumbnails').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
           if (res.error) return resolve(base64);
           var pubUrl = client.storage.from('thumbnails').getPublicUrl(filePath).data.publicUrl;
@@ -479,7 +474,7 @@ function initEvents() {
     }
   });
 
-  // 🌟 コメント送信 & JS側からのResend直送処理
+  // 🌟 メール通知機能（Resend API直接呼び出し）
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
@@ -494,23 +489,20 @@ function initEvents() {
       renderChatThread();
       triggerAutoSaveCard();
 
-      if (m.includes("@")) {
-        fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer re_eCyzSQNc_AFmynZoJNRSm6kXQHeRko85V"
-          },
-          body: JSON.stringify({
-            from: "PageLayout <no-reply@p-layout.com>",
-            to: ["takasig3@gmail.com"],
-            subject: "【PageLayout】" + u + "さんからメッセージでメンションされました",
-            html: '<div style="font-family:sans-serif;padding:20px;color:#2d3748;"><h2 style="color:#3182ce;">📖 PageLayout コメント通知</h2><p><strong>' + u + '</strong> さんがあなた宛にコメントを残しました：</p><div style="background:#edf2f7;padding:15px;border-left:4px solid #3182ce;margin:15px 0;border-radius:4px;">' + m + '</div><p><a href="https://app.p-layout.com" style="display:inline-block;padding:10px 20px;background:#3182ce;color:#fff;text-decoration:none;border-radius:5px;">PageLayout を開く</a></p></div>'
-          })
-        }).then(function(res) { return res.json(); }).then(function(data) {
-          console.log("メール送信成功:", data);
-        }).catch(function(err) { console.error("メール送信エラー:", err); });
-      }
+      // メッセージ送信時に通知メールをPOST送信
+      fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer re_eCyzSQNc_AFmynZoJNRSm6kXQHeRko85V"
+        },
+        body: JSON.stringify({
+          from: "PageLayout <no-reply@p-layout.com>",
+          to: ["takasig3@gmail.com"],
+          subject: "【PageLayout】" + u + "さんから新メッセージが投稿されました",
+          html: '<div style="font-family:sans-serif;padding:20px;color:#2d3748;"><h2 style="color:#3182ce;">📖 PageLayout コメント通知</h2><p><strong>' + u + '</strong> さんがコメントを残しました：</p><div style="background:#edf2f7;padding:15px;border-left:4px solid #3182ce;margin:15px 0;border-radius:4px;">' + m + '</div><p><a href="https://app.p-layout.com" style="display:inline-block;padding:10px 20px;background:#3182ce;color:#fff;text-decoration:none;border-radius:5px;">PageLayout を開く</a></p></div>'
+        })
+      }).catch(function(err) { console.error("Mail Send Error:", err); });
     });
   }
 
@@ -527,23 +519,6 @@ function initEvents() {
         pushUndo();
         var nc = { id: "c_" + Date.now(), title: t, page: "枠外", category: "未設定", status: "未設定", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] };
         projectState.cards.push(nc); syncCardToCloud(nc); saveAndRender();
-      }
-    });
-  }
-
-  var bgBtn = document.getElementById("bgChangeBtn"), bgInput = document.getElementById("bgFileInput");
-  if (bgBtn && bgInput) {
-    bgBtn.addEventListener("click", function() {
-      if (projectState.bgImage && confirm("背景画像をリセットしますか？")) { 
-        pushUndo(); projectState.bgImage = ""; syncProjectToCloud(); saveAndRender(); 
-      }
-      else bgInput.click();
-    });
-    bgInput.addEventListener("change", function(e) {
-      if (e.target.files && e.target.files[0]) {
-        uploadBackgroundImageToSupabase(e.target.files[0]).then(function(url) {
-          pushUndo(); projectState.bgImage = url; syncProjectToCloud(); saveAndRender();
-        });
       }
     });
   }
@@ -664,7 +639,7 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
-// 🌟 1. 右開き時の表紙・裏表紙の左右位置を正しく反転修正
+// 🌟 右開きのページレイアウト順を画像の通りに修正
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -681,13 +656,17 @@ function renderGrid() {
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   if (isRight) {
-    // 右開き：表紙(H1)が右、裏表紙(H4)が左
+    // 右開き：右上から 1-2P, 3-4P, 5-6P ... と順に並び、各ペア内は右が奇数(1P)、左が偶数(2P)
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
-    for (var i = 1; i <= honbun; i += 2) pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
+    for (var i = 1; i <= honbun; i += 2) {
+      pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
+    }
   } else {
-    // 左開き：裏表紙(H4)が左、表紙(H1)が右
+    // 左開き
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
-    for (var j = 1; j <= honbun; j += 2) pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" });
+    for (var j = 1; j <= honbun; j += 2) {
+      pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" });
+    }
   }
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
@@ -701,8 +680,16 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   var body = document.createElement("div"); body.className = "pair-body";
   var spreadCard = projectState.cards.find(function(c) { return (c.page === pageValL || c.page === pageValR) && c.layoutType === "spread"; });
 
-  body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
-  body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
+  // 右開きのペア内要素並び（右が奇数、左が偶数）
+  var isRight = projectState.binding === "right";
+  if (isRight) {
+    body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
+    body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
+  } else {
+    body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
+    body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
+  }
+
   if (spreadCard) body.appendChild(createCardElement(spreadCard));
 
   container.appendChild(header); container.appendChild(body); targetGrid.appendChild(container);
@@ -718,7 +705,6 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
-// 🌟 2 & 3. 自動保存ボタンのデザイン除去＆コメント名自動セット
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
@@ -729,7 +715,6 @@ function openModal(card) {
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
-  // 🌟 コメント入力欄にお名前を自動セット
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser) {
     if (currentUser) {
@@ -740,10 +725,9 @@ function openModal(card) {
     }
   }
 
-  // 🌟 自動保存表示をボタンデザインからテキスト表現へ変更
   var saveBtn = document.getElementById("saveCardBtn");
   if (saveBtn) {
-    saveBtn.className = ""; // ボタンクラスを破棄
+    saveBtn.className = "";
     saveBtn.style.cssText = "background:none; border:none; color:#a0aec0; font-size:12px; font-weight:normal; box-shadow:none; cursor:default; padding:4px 8px;";
     saveBtn.innerText = "✓ 自動保存中...";
   }
