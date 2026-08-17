@@ -4,7 +4,7 @@ if (window.pdfjsLib) {
 }
 
 var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_ae2OJ-oienvwuEAcC6hPsQ_rjf9g..';
+var SUPABASE_KEY = 'sb_publishable_ae2OJ-oienvWuEAcC6hPsQ_rjf9gi9V';
 
 var supabaseClient = null;
 
@@ -133,13 +133,11 @@ function hideLoginModal() {
   if (lm) { lm.classList.remove("active"); lm.style.display = "none"; }
 }
 
-// 🌟 新規アカウント登録処理 & ログイン処理を完全定義
 function initAuthEvents() {
   var signInBtn = document.getElementById("emailSignInBtn");
   var signUpBtn = document.getElementById("emailSignUpBtn");
   var googleBtn = document.getElementById("googleLoginBtn");
 
-  // ログインボタン
   if (signInBtn) {
     signInBtn.addEventListener("click", function() {
       var email = document.getElementById("loginEmail").value.trim();
@@ -160,7 +158,6 @@ function initAuthEvents() {
     });
   }
 
-  // 新規アカウント登録ボタン
   if (signUpBtn) {
     signUpBtn.addEventListener("click", function() {
       var email = document.getElementById("loginEmail").value.trim();
@@ -183,7 +180,6 @@ function initAuthEvents() {
     });
   }
 
-  // Googleログインボタン
   if (googleBtn) {
     googleBtn.addEventListener("click", function() {
       var client = getSupabaseClient();
