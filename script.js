@@ -122,11 +122,16 @@ function initPaymentEvents() {
   document.querySelectorAll(".checkout-plan-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
       var plan = btn.getAttribute("data-plan");
-      var stripeUrl = plan === 'standard' ? "https://buy.stripe.com/test_standard_link" : "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
+      
+      // Stripeの決済リンク設定 (必要に応じてご自身のStripeリンクに書き換えてください)
+      var standardUrl = "https://buy.stripe.com/YOUR_STANDARD_LINK";
+      var premiumUrl = "https://buy.stripe.com/YOUR_PREMIUM_LINK";
+      var targetUrl = (plan === 'standard') ? standardUrl : premiumUrl;
+
       if (currentUser) {
-        window.location.href = stripeUrl + "?prefilled_email=" + encodeURIComponent(currentUser.email) + "&client_reference_id=" + currentUser.id;
+        window.location.href = targetUrl + "?prefilled_email=" + encodeURIComponent(currentUser.email) + "&client_reference_id=" + currentUser.id;
       } else {
-        window.location.href = stripeUrl;
+        window.location.href = targetUrl;
       }
     });
   });
