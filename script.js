@@ -35,7 +35,7 @@ var i18nDict = {
     editModalTitle: "カードの詳細編集", dropPlaceholder: "画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択", deleteImage: "画像を削除", cardTitle: "タイトル・ファイル名", category: "カテゴリ / エリア", status: "ステータス (進行状況)", layoutStyle: "配置スタイル (重ね/見開き)",
     styleNormal: "通常 (1P 全幅)", styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)", assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加", memo: "詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）",
     memoPlaceholder: "注意事項や文字校正などのメモ...（※画像ファイルをドロップするとプレビュー添付されます）",
-    chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "保存する", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
+    chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除", save: "自動保存中...", inviteTitle: "✉️ 共同編集メンバー招待", inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ", cancel: "キャンセル", sendInvite: "招待メール送信",
     conflictTitle: "🔀 移動先の配置方法を選択", conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？", shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える", stackOpt: "🥞 重ねる (同じページに縦積み)",
     coverLabel: "表紙・裏表紙", frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)", statusUnset: "未設定", statusRough: "ラフ", status1st: "初校", status2nd: "再校", statusCheck: "責了", statusDone: "校了",
     sortModalTitle: "📋 リスト表示でページ順を並び替え", sortModalDesc: "行を上下にドラッグ＆ドロップ、または右側のボタンで順序を入れ替えてください。", sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)", btnUp: "▲ 上へ", btnDown: "▼ 下へ", spreadTag: "[見開き]", blankThumb: "白紙",
@@ -49,7 +49,7 @@ var i18nDict = {
     editModalTitle: "Card Details & Edit", dropPlaceholder: "Drag & Drop Image/PDF<br>or click to select", deleteImage: "Delete Image", cardTitle: "Title / File Name", category: "Category / Area", status: "Status", layoutStyle: "Layout Style",
     styleNormal: "Normal (1 Page)", styleSpread: "Spread (2 Pages)", styleStack: "Stack (Vertical)", assignee: "Assignee", links: "🔗 Web Links & Folders", addLink: "+ Add", memo: "Notes & Instructions (*Drop screenshots/files directly to attach)",
     memoPlaceholder: "Notes, proofreading instructions, etc... (*Dropping a file adds its name as a reference note)",
-    chat: "💬 Comments Thread", send: "Send", deleteCard: "Delete Card", save: "Save Changes", inviteTitle: "✉️ Invite Collaborator", inviteEmail: "Email Address", inviteMsg: "Invitation Message", cancel: "Cancel", sendInvite: "Send Invitation",
+    chat: "💬 Comments Thread", send: "Send", deleteCard: "Delete Card", save: "Auto Saved", inviteTitle: "✉️ Invite Collaborator", inviteEmail: "Email Address", inviteMsg: "Invitation Message", cancel: "Cancel", sendInvite: "Send Invitation",
     conflictTitle: "🔀 Choose Placement Action", conflictMsg: "A card already exists at the destination. How would you like to place it?", shiftOpt: "➡️ Shift pages backward", swapOpt: "🔄 Swap card positions", stackOpt: "🥞 Stack vertically",
     coverLabel: "Covers", frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)", statusUnset: "Unset", statusRough: "Draft", status1st: "1st Proof", status2nd: "2nd Proof", statusCheck: "Approved w/ Changes", statusDone: "Approved",
     sortModalTitle: "📋 Reorder Pages in List View", sortModalDesc: "Drag and drop rows or use the arrow buttons to reorder pages.", sortSaveBtn: "Confirm Order", emptyPageTitle: "(Blank Page)", btnUp: "▲ Up", btnDown: "▼ Down", spreadTag: "[Spread]", blankThumb: "Blank",
@@ -122,8 +122,6 @@ function initPaymentEvents() {
   document.querySelectorAll(".checkout-plan-btn").forEach(function(btn) {
     btn.addEventListener("click", function() {
       var plan = btn.getAttribute("data-plan");
-      
-      // Stripeの決済リンク設定 (必要に応じてご自身のStripeリンクに書き換えてください)
       var standardUrl = "https://buy.stripe.com/YOUR_STANDARD_LINK";
       var premiumUrl = "https://buy.stripe.com/YOUR_PREMIUM_LINK";
       var targetUrl = (plan === 'standard') ? standardUrl : premiumUrl;
@@ -470,11 +468,28 @@ function initEvents() {
       if (newSt && newSt.trim() !== "") {
         if (!projectState.customStatuses.includes(newSt.trim())) projectState.customStatuses.push(newSt.trim());
         populateStatusOptions(newSt.trim());
+        triggerAutoSaveCard();
       } else {
         e.target.value = currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定";
       }
+    } else {
+      triggerAutoSaveCard();
     }
   });
+
+  // 🌟 モーダル内の全入力フォームに「自動保存（Auto-Save）」リスナーを登録
+  ["editTitle", "editCategory", "editAssignee", "editMemo"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", triggerAutoSaveCard);
+      el.addEventListener("change", triggerAutoSaveCard);
+    }
+  });
+
+  var layoutSelect = document.getElementById("editLayoutType");
+  if (layoutSelect) {
+    layoutSelect.addEventListener("change", triggerAutoSaveCard);
+  }
 
   document.getElementById("addLinkBtn").addEventListener("click", function() {
     var nameInput = document.getElementById("linkNameInput"), urlInput = document.getElementById("linkUrlInput");
@@ -482,6 +497,7 @@ function initEvents() {
     if (!uv) { alert("URLを入力してください。"); return; }
     tempLinksList.push({ name: nv || uv, url: uv });
     nameInput.value = ""; urlInput.value = ""; renderLinksList();
+    triggerAutoSaveCard();
   });
 
   var memo = document.getElementById("editMemo");
@@ -494,10 +510,12 @@ function initEvents() {
           uploadCompressedImageToSupabase(f, "memo_" + Date.now()).then(function(imgUrl) {
             tempFilesList.push({ name: f.name, url: imgUrl, isImage: true });
             renderAttachmentsList();
+            triggerAutoSaveCard();
           });
         } else {
           tempFilesList.push({ name: f.name, isImage: false });
           renderAttachmentsList();
+          triggerAutoSaveCard();
         }
       });
     }
@@ -517,6 +535,7 @@ function initEvents() {
 
     tempChatsList.push({ user: u, msg: m, time: (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0') });
     document.getElementById("chatMsgInput").value = ""; renderChatThread();
+    triggerAutoSaveCard();
   });
 
   document.getElementById("prevPageBtn").addEventListener("click", function() { navigateCardByPageOrder(-1); });
@@ -535,7 +554,11 @@ function initEvents() {
   });
 
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
-  document.getElementById("saveCardBtn").addEventListener("click", saveModalCard);
+  
+  // 🌟 「保存する」ボタンを自動保存化（ボタン自体を非表示・補助機能化）
+  var saveBtn = document.getElementById("saveCardBtn");
+  if (saveBtn) saveBtn.style.display = "none";
+
   document.getElementById("deleteCardBtn").addEventListener("click", deleteModalCard);
 
   var dropzone = document.getElementById("thumbDropzone"), fileInput = document.getElementById("thumbFileInput");
@@ -546,6 +569,7 @@ function initEvents() {
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       uploadCompressedImageToSupabase(e.dataTransfer.files[0], currentEditingCard ? currentEditingCard.id : "temp").then(function(url) {
         tempThumbnailBase64 = url; updateModalThumbPreview(url);
+        triggerAutoSaveCard();
       });
     }
   });
@@ -554,11 +578,16 @@ function initEvents() {
     if (e.target.files && e.target.files[0]) {
       uploadCompressedImageToSupabase(e.target.files[0], currentEditingCard ? currentEditingCard.id : "temp").then(function(url) {
         tempThumbnailBase64 = url; updateModalThumbPreview(url);
+        triggerAutoSaveCard();
       });
     }
   });
 
-  document.getElementById("removeThumbBtn").addEventListener("click", function() { tempThumbnailBase64 = ""; updateModalThumbPreview(""); });
+  document.getElementById("removeThumbBtn").addEventListener("click", function() {
+    tempThumbnailBase64 = ""; updateModalThumbPreview("");
+    triggerAutoSaveCard();
+  });
+  
   document.getElementById("undoBtn").addEventListener("click", executeUndo);
   document.getElementById("redoBtn").addEventListener("click", executeRedo);
   document.getElementById("exportPdfBtn").addEventListener("click", function() { exportBoardToImage('pdf'); });
@@ -641,6 +670,15 @@ function initEvents() {
       }
     });
   }
+}
+
+// 🌟 変更時に即座にメモリ＆クラウドへ保存し画面再描画する関数
+function triggerAutoSaveCard() {
+  if (!currentEditingCard) return;
+  saveModalCardDataToMemory();
+  syncCardToCloud(currentEditingCard);
+  saveToLocalStorage();
+  renderGrid();
 }
 
 function openSortModal() {
@@ -777,7 +815,7 @@ function renderLinksList() {
     c.appendChild(d);
   });
 }
-window.removeTempLink = function(i) { tempLinksList.splice(i, 1); renderLinksList(); };
+window.removeTempLink = function(i) { tempLinksList.splice(i, 1); renderLinksList(); triggerAutoSaveCard(); };
 
 function renderAttachmentsList() {
   var c = document.getElementById("fileAttachmentsList"); c.innerHTML = "";
@@ -798,7 +836,7 @@ window.openLargeImageModal = function(url) {
   document.body.appendChild(modal);
 };
 
-window.removeTempFile = function(i) { tempFilesList.splice(i, 1); renderAttachmentsList(); };
+window.removeTempFile = function(i) { tempFilesList.splice(i, 1); renderAttachmentsList(); triggerAutoSaveCard(); };
 
 function renderChatThread() {
   var b = document.getElementById("chatThreadBox"); b.innerHTML = "";
@@ -847,15 +885,6 @@ function saveModalCardDataToMemory() {
 }
 
 function closeModal() { document.getElementById("editModal").classList.remove("active"); currentEditingCard = null; }
-
-function saveModalCard() { 
-  if (!currentEditingCard) return; 
-  pushUndo(); 
-  saveModalCardDataToMemory(); 
-  closeModal(); 
-  syncCardToCloud(currentEditingCard); 
-  saveAndRender();
-}
 
 function deleteModalCard() {
   if (!currentEditingCard) return;
