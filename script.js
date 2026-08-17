@@ -58,7 +58,7 @@ var defaultCustomStatuses = [
 var allProjectsStore = {
   currentProjectId: "proj_default",
   projects: [{
-    id: "proj_default", title: "新冊子企画", totalPages: 60, binding: "left", bgImage: "",
+    id: "proj_default", title: "新冊子企画", totalPages: 60, binding: "right", bgImage: "",
     collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
     customStatuses: defaultCustomStatuses, cards: []
   }]
@@ -152,7 +152,7 @@ function checkUserSession() {
       currentUser = res.data.user;
       var userName = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
       var chatUser = document.getElementById("chatUserInput");
-      if (chatUser) { chatUser.value = userName; chatUser.readOnly = true; }
+      if (chatUser) { chatUser.value = userName; }
       var lm = document.getElementById("loginModal");
       if (lm) { lm.classList.remove("active"); lm.style.display = "none"; }
     }
@@ -393,7 +393,7 @@ function initEvents() {
         var pTitle = prompt("新プロジェクト名:", "新冊子企画");
         if (pTitle && pTitle.trim() !== "") {
           var newProj = {
-            id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 60, binding: "left", bgImage: "",
+            id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 60, binding: "right", bgImage: "",
             collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: []
           };
           allProjectsStore.projects.push(newProj);
@@ -479,16 +479,38 @@ function initEvents() {
     }
   });
 
+  // 🌟 コメント送信 & JS側からのResend直送処理
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
-      var u = document.getElementById("chatUserInput").value.trim() || "担当者", m = document.getElementById("chatMsgInput").value.trim();
+      var u = document.getElementById("chatUserInput").value.trim() || "担当者";
+      var m = document.getElementById("chatMsgInput").value.trim();
       if (!m) return;
       var d = new Date();
-      tempChatsList.push({ user: u, msg: m, time: (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0') });
+      var timeStr = (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0');
+      
+      tempChatsList.push({ user: u, msg: m, time: timeStr });
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread();
       triggerAutoSaveCard();
+
+      if (m.includes("@")) {
+        fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer re_eCyzSQNc_AFmynZoJNRSm6kXQHeRko85V"
+          },
+          body: JSON.stringify({
+            from: "PageLayout <no-reply@p-layout.com>",
+            to: ["takasig3@gmail.com"],
+            subject: "【PageLayout】" + u + "さんからメッセージでメンションされました",
+            html: '<div style="font-family:sans-serif;padding:20px;color:#2d3748;"><h2 style="color:#3182ce;">📖 PageLayout コメント通知</h2><p><strong>' + u + '</strong> さんがあなた宛にコメントを残しました：</p><div style="background:#edf2f7;padding:15px;border-left:4px solid #3182ce;margin:15px 0;border-radius:4px;">' + m + '</div><p><a href="https://app.p-layout.com" style="display:inline-block;padding:10px 20px;background:#3182ce;color:#fff;text-decoration:none;border-radius:5px;">PageLayout を開く</a></p></div>'
+          })
+        }).then(function(res) { return res.json(); }).then(function(data) {
+          console.log("メール送信成功:", data);
+        }).catch(function(err) { console.error("メール送信エラー:", err); });
+      }
     });
   }
 
@@ -523,25 +545,6 @@ function initEvents() {
           pushUndo(); projectState.bgImage = url; syncProjectToCloud(); saveAndRender();
         });
       }
-    });
-  }
-
-  var impInput = document.getElementById("importJsonInput");
-  if (impInput) {
-    impInput.addEventListener("change", function(e) {
-      var f = e.target.files[0]; if (!f) return;
-      var r = new FileReader();
-      r.onload = function(evt) {
-        try {
-          var imp = JSON.parse(evt.target.result);
-          if (imp && imp.projects) {
-            allProjectsStore = imp;
-            projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
-            syncAllCardsToCloud(); saveAndRender(); alert("復元完了しました！");
-          }
-        } catch (err) { alert("読み込み失敗"); }
-      };
-      r.readAsText(f);
     });
   }
 }
@@ -661,6 +664,7 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
+// 🌟 1. 右開き時の表紙・裏表紙の左右位置を正しく反転修正
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -677,9 +681,11 @@ function renderGrid() {
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   if (isRight) {
-    pairsData.push({ labelL: d.frontCover + "(H1)", labelR: d.backCover + "(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel });
+    // 右開き：表紙(H1)が右、裏表紙(H4)が左
+    pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var i = 1; i <= honbun; i += 2) pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
   } else {
+    // 左開き：裏表紙(H4)が左、表紙(H1)が右
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var j = 1; j <= honbun; j += 2) pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" });
   }
@@ -712,6 +718,7 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
+// 🌟 2 & 3. 自動保存ボタンのデザイン除去＆コメント名自動セット
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
   tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
@@ -722,6 +729,25 @@ function openModal(card) {
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
+  // 🌟 コメント入力欄にお名前を自動セット
+  var chatUser = document.getElementById("chatUserInput");
+  if (chatUser) {
+    if (currentUser) {
+      var name = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
+      chatUser.value = name;
+    } else {
+      chatUser.value = "担当者";
+    }
+  }
+
+  // 🌟 自動保存表示をボタンデザインからテキスト表現へ変更
+  var saveBtn = document.getElementById("saveCardBtn");
+  if (saveBtn) {
+    saveBtn.className = ""; // ボタンクラスを破棄
+    saveBtn.style.cssText = "background:none; border:none; color:#a0aec0; font-size:12px; font-weight:normal; box-shadow:none; cursor:default; padding:4px 8px;";
+    saveBtn.innerText = "✓ 自動保存中...";
+  }
+
   populateStatusOptions(card.status || "未設定"); 
   renderChatThread();
   var editM = document.getElementById("editModal");
