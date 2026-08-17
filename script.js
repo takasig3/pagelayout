@@ -75,6 +75,7 @@ var currentEditingCard = null;
 var tempThumbnailBase64 = ""; var tempFilesList = []; var tempLinksList = []; var tempChatsList = [];
 var selectedCardIds = new Set(); var pendingDropAction = null; var tempSortItemsList = []; var draggedSortIndex = null;
 
+// 🌟 起動時の非同期処理順序を厳密化（完全にログイン＆データ取得を待ってから描画）
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
   initEvents();
@@ -85,15 +86,20 @@ document.addEventListener("DOMContentLoaded", function() {
   if (client) {
     checkUserSession().then(function() {
       if (currentUser) {
+        // ログイン済みの場合、クラウドから最新データと設定を取得して描画
         fetchProjectAndCardsFromCloud().then(function() {
           subscribeToCloudChanges();
           saveAndRender();
-        }).catch(function() { saveAndRender(); });
+        }).catch(function(err) {
+          console.error("Cloud fetch error:", err);
+          saveAndRender();
+        });
       } else {
         showLoginModal();
         saveAndRender();
       }
     }).catch(function(err) {
+      console.error("Session check error:", err);
       showLoginModal();
       saveAndRender();
     });
@@ -243,15 +249,17 @@ function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
 
-  return client.from('projects').select('*').eq('id', projectState.id).then(function(pRes) {
+  return client.from('projects').select('*').limit(1).then(function(pRes) {
     if (pRes.data && pRes.data[0]) {
       var p = pRes.data[0];
+      projectState.id = p.id || projectState.id;
       projectState.title = p.title || projectState.title;
       projectState.totalPages = p.total_pages || projectState.totalPages;
       projectState.binding = p.binding || projectState.binding;
       projectState.bgImage = p.bg_image || "";
       projectState.collaborators = p.collaborators || projectState.collaborators;
       projectState.customStatuses = p.custom_statuses || projectState.customStatuses;
+      allProjectsStore.currentProjectId = projectState.id;
     }
 
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
@@ -274,18 +282,18 @@ function subscribeToCloudChanges() {
   
   // カード変更検知
   client.channel('cards_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() {
-    fetchProjectAndCardsFromCloud().then(function() { renderGrid(); });
+    fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
   }).subscribe();
 
   // プロジェクト設定（背景含む）変更検知
   client.channel('proj_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
-    fetchProjectAndCardsFromCloud().then(function() { renderGrid(); });
+    fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
   }).subscribe();
 }
 
 function syncProjectToCloud() {
   var client = getSupabaseClient();
-  if (!client || !currentUser) return;
+  if (!client || !currentUser || userSubscriptionPlan === 'free') return;
   client.from('projects').upsert({
     id: projectState.id, user_id: currentUser.id, title: projectState.title, total_pages: projectState.totalPages,
     binding: projectState.binding, bg_image: projectState.bgImage, collaborators: projectState.collaborators,
@@ -295,7 +303,7 @@ function syncProjectToCloud() {
 
 function syncCardToCloud(c) {
   var client = getSupabaseClient();
-  if (!client || !currentUser) return;
+  if (!client || !currentUser || userSubscriptionPlan === 'free') return;
   client.from('cards').upsert({
     id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
     layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats, updated_at: new Date()
@@ -304,7 +312,7 @@ function syncCardToCloud(c) {
 
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient();
-  if (client && currentUser) client.from('cards').delete().eq('id', id);
+  if (client && currentUser && userSubscriptionPlan !== 'free') client.from('cards').delete().eq('id', id);
 }
 
 function uploadCompressedImageToSupabase(file, cardId) {
