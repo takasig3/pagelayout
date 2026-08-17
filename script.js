@@ -216,7 +216,7 @@ function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
 
-  return client.from('projects').select('*').order('updated_at', { ascending: false }).limit(1).then(function(pRes) {
+  return client.from('projects').select('*').limit(1).then(function(pRes) {
     if (pRes.data && pRes.data[0]) {
       var p = pRes.data[0];
       projectState.id = p.id || projectState.id;
