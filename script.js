@@ -74,33 +74,38 @@ document.addEventListener("DOMContentLoaded", function() {
   initEvents();
   initAuthEvents();
   initMentionAutoComplete();
-  initModalBackdropEvents(); // モーダル外枠クリック閉じを初期化
-  
+  initModalBackdropEvents();
+
   var client = getSupabaseClient();
   if (client) {
+    // 認証状態の変化をリスナーで安全に受け取る
     client.auth.onAuthStateChange(function(event, session) {
       if (session && session.user) {
         currentUser = session.user;
+        hideLoginModal();
         fetchProjectAndCardsFromCloud().then(function() {
           subscribeToCloudChanges();
           saveAndRender();
         });
-      }
-    });
-
-    checkUserSession().then(function() {
-      if (currentUser) {
-        fetchProjectAndCardsFromCloud().then(function() {
-          subscribeToCloudChanges();
-          saveAndRender();
-        }).catch(function() { saveAndRender(); });
-      } else {
+      } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
         showLoginModal();
         saveAndRender();
       }
-    }).catch(function() {
-      showLoginModal();
-      saveAndRender();
+    });
+
+    // 初期セッションチェック（OAuthリダイレクトのハッシュ処理を妨げない）
+    client.auth.getSession().then(function(res) {
+      if (res.data && res.data.session) {
+        currentUser = res.data.session.user;
+        hideLoginModal();
+        fetchProjectAndCardsFromCloud().then(function() {
+          subscribeToCloudChanges();
+          saveAndRender();
+        });
+      } else if (!window.location.hash.includes('access_token')) {
+        showLoginModal();
+        saveAndRender();
+      }
     });
   } else {
     showLoginModal();
@@ -108,7 +113,6 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 
-// モーダル外枠（背景余白）をクリックした時に閉じる処理
 function initModalBackdropEvents() {
   document.querySelectorAll(".modal-backdrop, .modal-overlay, #editModal, #sortModal, #conflictModal, #inviteModal").forEach(function(modal) {
     modal.addEventListener("click", function(e) {
@@ -124,6 +128,11 @@ function initModalBackdropEvents() {
 function showLoginModal() {
   var lm = document.getElementById("loginModal");
   if (lm) { lm.classList.add("active"); lm.style.display = "flex"; }
+}
+
+function hideLoginModal() {
+  var lm = document.getElementById("loginModal");
+  if (lm) { lm.classList.remove("active"); lm.style.display = "none"; }
 }
 
 function initAuthEvents() {
@@ -145,31 +154,18 @@ function initAuthEvents() {
     });
   }
 
+  // 🌟 Googleログイン時にリダイレクトURLをリクエスト発生元（Origin）へ明示指定
   if (googleBtn) {
     googleBtn.addEventListener("click", function() {
       var client = getSupabaseClient();
       if (!client) return alert("Supabase初期化エラー");
+      var redirectTarget = window.location.origin + window.location.pathname;
       client.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname }
+        options: { redirectTo: redirectTarget }
       });
     });
   }
-}
-
-function checkUserSession() {
-  var client = getSupabaseClient();
-  if (!client) return Promise.resolve();
-  return client.auth.getUser().then(function(res) {
-    if (res.data && res.data.user) {
-      currentUser = res.data.user;
-      var userName = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
-      var chatUser = document.getElementById("chatUserInput");
-      if (chatUser) { chatUser.value = userName; }
-      var lm = document.getElementById("loginModal");
-      if (lm) { lm.classList.remove("active"); lm.style.display = "none"; }
-    }
-  });
 }
 
 function fetchProjectAndCardsFromCloud() {
@@ -474,7 +470,6 @@ function initEvents() {
     }
   });
 
-  // 🌟 メール通知機能（Resend API直接呼び出し）
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
@@ -489,7 +484,6 @@ function initEvents() {
       renderChatThread();
       triggerAutoSaveCard();
 
-      // メッセージ送信時に通知メールをPOST送信
       fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -639,7 +633,6 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
-// 🌟 右開きのページレイアウト順を画像の通りに修正
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -656,13 +649,11 @@ function renderGrid() {
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   if (isRight) {
-    // 右開き：右上から 1-2P, 3-4P, 5-6P ... と順に並び、各ペア内は右が奇数(1P)、左が偶数(2P)
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var i = 1; i <= honbun; i += 2) {
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
     }
   } else {
-    // 左開き
     pairsData.push({ labelL: d.backCover + "(H4)", labelR: d.frontCover + "(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel });
     for (var j = 1; j <= honbun; j += 2) {
       pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" });
@@ -680,15 +671,8 @@ function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pai
   var body = document.createElement("div"); body.className = "pair-body";
   var spreadCard = projectState.cards.find(function(c) { return (c.page === pageValL || c.page === pageValR) && c.layoutType === "spread"; });
 
-  // 右開きのペア内要素並び（右が奇数、左が偶数）
-  var isRight = projectState.binding === "right";
-  if (isRight) {
-    body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
-    body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
-  } else {
-    body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
-    body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
-  }
+  body.appendChild(createPageBox(pageValL, labelL, !!spreadCard));
+  body.appendChild(createPageBox(pageValR, labelR, !!spreadCard));
 
   if (spreadCard) body.appendChild(createCardElement(spreadCard));
 
