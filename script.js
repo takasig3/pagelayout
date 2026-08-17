@@ -78,7 +78,6 @@ document.addEventListener("DOMContentLoaded", function() {
 
   var client = getSupabaseClient();
   if (client) {
-    // 認証状態の変化をリスナーで安全に受け取る
     client.auth.onAuthStateChange(function(event, session) {
       if (session && session.user) {
         currentUser = session.user;
@@ -93,7 +92,6 @@ document.addEventListener("DOMContentLoaded", function() {
       }
     });
 
-    // 初期セッションチェック（OAuthリダイレクトのハッシュ処理を妨げない）
     client.auth.getSession().then(function(res) {
       if (res.data && res.data.session) {
         currentUser = res.data.session.user;
@@ -135,10 +133,13 @@ function hideLoginModal() {
   if (lm) { lm.classList.remove("active"); lm.style.display = "none"; }
 }
 
+// 🌟 新規アカウント登録処理 & ログイン処理を完全定義
 function initAuthEvents() {
   var signInBtn = document.getElementById("emailSignInBtn");
+  var signUpBtn = document.getElementById("emailSignUpBtn");
   var googleBtn = document.getElementById("googleLoginBtn");
 
+  // ログインボタン
   if (signInBtn) {
     signInBtn.addEventListener("click", function() {
       var email = document.getElementById("loginEmail").value.trim();
@@ -148,13 +149,41 @@ function initAuthEvents() {
       var client = getSupabaseClient();
       if (!client) return alert("Supabase初期化エラー");
       client.auth.signInWithPassword({ email: email, password: password }).then(function(res) {
-        if (res.error) alert("ログインエラー: " + res.error.message);
-        else location.reload();
+        if (res.error) {
+          alert("ログインエラー: " + res.error.message);
+        } else {
+          currentUser = res.data.user;
+          hideLoginModal();
+          fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
+        }
       });
     });
   }
 
-  // 🌟 Googleログイン時にリダイレクトURLをリクエスト発生元（Origin）へ明示指定
+  // 新規アカウント登録ボタン
+  if (signUpBtn) {
+    signUpBtn.addEventListener("click", function() {
+      var email = document.getElementById("loginEmail").value.trim();
+      var password = document.getElementById("loginPassword").value.trim();
+      if (!email || !password) return alert("メールアドレスとパスワードを入力してください。");
+      if (password.length < 6) return alert("パスワードは6文字以上で入力してください。");
+
+      var client = getSupabaseClient();
+      if (!client) return alert("Supabase初期化エラー");
+      client.auth.signUp({ email: email, password: password }).then(function(res) {
+        if (res.error) {
+          alert("登録エラー: " + res.error.message);
+        } else {
+          alert("新規アカウント登録が完了しました！");
+          currentUser = res.data.user;
+          hideLoginModal();
+          fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); });
+        }
+      });
+    });
+  }
+
+  // Googleログインボタン
   if (googleBtn) {
     googleBtn.addEventListener("click", function() {
       var client = getSupabaseClient();
