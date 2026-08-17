@@ -212,6 +212,7 @@ function initAuthEvents() {
   }
 }
 
+// 🌟 updated_at カラム不整合による 400 エラーを完全解消
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
@@ -259,6 +260,7 @@ function subscribeToCloudChanges() {
     .subscribe();
 }
 
+// 🌟 保存時の updated_at 指定を削除して 400 エラーを防止
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient();
   if (!client) return Promise.resolve({ success: false, error: "Supabase未初期化" });
@@ -268,7 +270,7 @@ function syncAllCardsToCloudWithDetails() {
   return client.from('projects').upsert({
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages,
     binding: projectState.binding, bg_image: projectState.bgImage, collaborators: projectState.collaborators,
-    custom_statuses: projectState.customStatuses, updated_at: new Date()
+    custom_statuses: projectState.customStatuses
   }).then(function(pRes) {
     if (pRes.error) return { success: false, error: "Project Error: " + pRes.error.message };
 
@@ -277,7 +279,7 @@ function syncAllCardsToCloudWithDetails() {
     var cardRecords = projectState.cards.map(function(c) {
       return {
         id: c.id, project_id: projectState.id, title: c.title, page: c.page, category: c.category, status: c.status,
-        layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats, updated_at: new Date()
+        layout_type: c.layoutType, assignee: c.assignee, memo: c.memo, thumbnail_url: c.thumbnail, files: c.files, links: c.links, chats: c.chats
       };
     });
 
@@ -295,7 +297,9 @@ function syncAllCardsToCloud() { syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient();
   if (client) client.from('cards').delete().eq('id', id);
-}function uploadCompressedImageToSupabase(file, cardId) {
+}
+
+function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 1200, 0.75, function(base64) {
       if (!base64) return resolve("");
@@ -664,7 +668,7 @@ function loadFromLocalStorage() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); }
 
-// 🌟 右開きのH1(左)/H4(右)を完全固定＆見開き順制御
+// 🌟 右開きの H1(左)/H4(右) を完全固定
 function renderGrid() {
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) titleEl.innerText = projectState.title || "📖 新冊子企画";
@@ -684,7 +688,7 @@ function renderGrid() {
     pairsData.push({ labelL: "6 P", labelR: "5 P", pageL: "6", pageR: "5", title: "5 - 6 P" });
     pairsData.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
     pairsData.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
-    // 🌟 表紙(H1)を左(pageL)、裏表紙(H4)を右(pageR)へ固定割り当て
+    // 🌟 左に表紙(H1)、右に裏表紙(H4)を配置
     pairsData.push({ labelL: d.frontCover + "(H1)", labelR: d.backCover + "(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel });
     for (var i = 7; i <= honbun; i += 2) {
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
@@ -726,14 +730,10 @@ function createPageBox(pageNum, labelText, hasSpread) {
   return box;
 }
 
-// 🌟 モーダル内画像プレビューおよび左右矢印ナビゲーション完全修復
-// 🌟 修正版 openModal（プレビュー表示確実化）
+// 🌟 モーダル内の画像プレビュー＆左右矢印のページ送りを完全修復
 function openModal(card) {
-  currentEditingCard = card; 
-  tempThumbnailBase64 = card.thumbnail || "";
-  tempFilesList = card.files ? card.files.slice() : []; 
-  tempLinksList = card.links ? card.links.slice() : []; 
-  tempChatsList = card.chats ? card.chats.slice() : [];
+  currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || "";
+  tempFilesList = card.files ? card.files.slice() : []; tempLinksList = card.links ? card.links.slice() : []; tempChatsList = card.chats ? card.chats.slice() : [];
   
   var tEl = document.getElementById("editTitle"); if (tEl) tEl.value = card.title || ""; 
   var cEl = document.getElementById("editCategory"); if (cEl) cEl.value = card.category || "";
@@ -741,30 +741,16 @@ function openModal(card) {
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
-  // 🌟 プレビュー要素の確実な取得と描画
-  var modalEl = document.getElementById("editModal");
-  if (modalEl) {
-    // 点線エリア、またはモーダル左側枠を広く検索
-    var previewContainer = modalEl.querySelector(".drop-zone-box") || 
-                           modalEl.querySelector("#imageDropZone") || 
-                           modalEl.querySelector(".modal-preview-area") ||
-                           modalEl.querySelector("div[style*='border']");
+  // 点線エリアへの画像プレビュー表示
+  renderModalPreviewImage(card);
 
-    if (previewContainer) {
-      if (card && card.thumbnail) {
-        previewContainer.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:420px; object-fit:contain; border-radius:6px; display:block; margin:auto;" alt="プレビュー">';
-      } else {
-        previewContainer.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
-      }
-    }
-  }
+  // 左右矢印ボタンによる前後のカード切り替え処理
+  setupModalPageNavigation(card);
 
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser) {
     if (currentUser) {
-      var name = (currentUser.user_metadata && currentUser.user_metadata.full_name) 
-        ? currentUser.user_metadata.full_name 
-        : currentUser.email.split('@')[0];
+      var name = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0];
       chatUser.value = name;
     } else {
       chatUser.value = "担当者";
@@ -780,8 +766,8 @@ function openModal(card) {
 
   populateStatusOptions(card.status || "未設定"); 
   renderChatThread();
-  
-  if (modalEl) modalEl.classList.add("active");
+  var editM = document.getElementById("editModal");
+  if (editM) editM.classList.add("active");
 }
 
 function renderModalPreviewImage(card) {
@@ -792,7 +778,7 @@ function renderModalPreviewImage(card) {
 
   if (previewBox) {
     if (card && card.thumbnail) {
-      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:450px; object-fit:contain; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,0.12);" alt="プレビュー">';
+      previewBox.innerHTML = '<img src="' + card.thumbnail + '" style="max-width:100%; max-height:450px; object-fit:contain; border-radius:6px; display:block; margin:auto; box-shadow:0 2px 10px rgba(0,0,0,0.12);" alt="プレビュー">';
     } else {
       previewBox.innerHTML = '<div style="color:#a0aec0; text-align:center; padding:40px 20px; font-size:13px; line-height:1.6;">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</div>';
     }
