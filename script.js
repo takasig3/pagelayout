@@ -27,7 +27,8 @@ var currentUser = null;
 var i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:",
-    leftBinding: "左開き (カタログ・パンフ・資料)", rightBinding: "右開き (マンガ・同人誌・縦書き)",
+    leftBinding: "左開き (カタログ・パンフ・提案資料)", 
+    rightBinding: "右開き (縦書き・社内報・報告書)",
     totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更",
     addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更",
@@ -54,7 +55,8 @@ var i18nDict = {
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:",
-    leftBinding: "Left-to-Right", rightBinding: "Right-to-Left",
+    leftBinding: "Left-to-Right (Catalogs, Pamphlets)", 
+    rightBinding: "Right-to-Left (Vertical, Reports)",
     totalPages: "Total Pages:", invite: "Invite Members", bgChange: "Change BG",
     addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
     exportJson: "Save (JSON)", importJson: "Load (JSON)", sortModalBtn: "Sort Pages",
@@ -83,9 +85,9 @@ var i18nDict = {
 var currentLang = "ja";
 
 var defaultCustomStatuses = [
-  { name: "未設定", color: "#a0aec0" }, { name: "ラフ", color: "#ff9f43" },
-  { name: "初校", color: "#54a0ff" }, { name: "再校", color: "#2e86de" },
-  { name: "責了", color: "#1dd1a1" }, { name: "校了", color: "#10ac84" }
+  { name: "未設定", color: "#a0aec0" }, { name: "ラフ", color: "#f1c40f" },
+  { name: "初校", color: "#3498db" }, { name: "再校", color: "#e74c3c" },
+  { name: "責了", color: "#2ecc71" }, { name: "校了", color: "#9b59b6" }
 ];
 
 var allProjectsStore = {
@@ -165,7 +167,7 @@ function initModalBackdropEvents() {
 
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
-function initAuthEvents() { /* ログインイベント */ }
+function initAuthEvents() { /* 省略 */ }
 
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
@@ -225,10 +227,10 @@ function getStatusColor(statusName) {
   var list = getStatusList();
   var found = list.find(function(s) { return (typeof s === 'object') ? s.name === statusName : s === statusName; });
   if (found && typeof found === 'object' && found.color) return found.color;
-  return "#718096";
+  return "#718096"; // デフォルトのグレー
 }
 
-// 🌟 修正: チェックマーク対応のカラーパレット 🌟
+// 🌟 レイアウトを崩さず、チェックマークが付く新カラーパレット
 function populateStatusOptions(selVal) {
   var s = document.getElementById("editStatus"); if (!s) return;
   s.innerHTML = "";
@@ -240,31 +242,32 @@ function populateStatusOptions(selVal) {
     var o = document.createElement("option"); o.value = name; o.innerText = d[name] || name;
     if (name === selVal) o.selected = true; s.appendChild(o);
   });
-  var addOpt = document.createElement("option"); addOpt.value = "__add_new_status__"; addOpt.innerText = "+ カスタマイズ (追加・色変更)..."; s.appendChild(addOpt);
 
   var existingPalette = document.getElementById("miniColorPalette");
   if(existingPalette) existingPalette.remove();
 
   var palette = document.createElement("div");
   palette.id = "miniColorPalette";
-  palette.style.cssText = "display:flex; gap:6px; margin-top:8px; align-items:center; flex-wrap:wrap;";
+  // 2段×5列に収まるようにし、親要素のレイアウトを壊さないよう固定幅にする
+  palette.style.cssText = "display:flex; flex-wrap:wrap; width:210px; gap:8px; margin-top:12px;";
   
-  var colors = ["#a0aec0", "#f1c40f", "#ff9f43", "#54a0ff", "#2e86de", "#1dd1a1", "#10ac84", "#ff4757", "#9b59b6"];
+  // 提供いただいた画像に近い10色
+  var colors = ["#2ecc71", "#f1c40f", "#f39c12", "#ff6b81", "#a29bfe", "#54a0ff", "#48dbfb", "#8dc63f", "#e056fd", "#7f8c8d"];
   var currentColor = getStatusColor(selVal);
 
   colors.forEach(function(c) {
     var dot = document.createElement("div");
-    if (c === currentColor) {
-      // 選択中の色：チェックマーク ＋ 枠線のハイライト
-      dot.style.cssText = "width:22px; height:22px; border-radius:50%; cursor:pointer; background-color:" + c + "; display:flex; align-items:center; justify-content:center; color:white; font-size:12px; font-weight:bold; box-shadow: 0 0 0 2px #fff, 0 0 0 3px " + c + "; transition:transform 0.1s;";
+    // 画像のような角丸長方形のカラーチップ
+    dot.style.cssText = "width:34px; height:24px; border-radius:4px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:white; font-size:14px; font-weight:bold; background-color:" + c + "; transition:transform 0.1s;";
+    
+    // 現在選択中の色にはチェックマーク
+    if (c === currentColor && selVal !== "未設定") {
       dot.innerHTML = "✓";
-    } else {
-      // 未選択の色
-      dot.style.cssText = "width:22px; height:22px; border-radius:50%; cursor:pointer; border:1px solid #cbd5e0; background-color:" + c + "; transition:transform 0.1s;";
     }
     
-    dot.onclick = function() {
-      if(selVal === "未設定" || selVal === "__add_new_status__") return;
+    dot.onclick = function(e) {
+      e.stopPropagation();
+      if(selVal === "未設定") return;
       var stList = getStatusList();
       var st = stList.find(x => (typeof x === 'object' ? x.name : x) === selVal);
       if(st) st.color = c;
@@ -274,12 +277,13 @@ function populateStatusOptions(selVal) {
       saveAndRender(); 
       triggerAutoSaveCard();
     };
-    dot.onmouseover = function() { dot.style.transform = "scale(1.15)"; };
+    dot.onmouseover = function() { dot.style.transform = "scale(1.1)"; };
     dot.onmouseout = function() { dot.style.transform = "scale(1)"; };
     palette.appendChild(dot);
   });
   
-  s.parentNode.insertBefore(palette, s.nextSibling);
+  // selectボックスの後ろに安全に配置
+  s.parentNode.appendChild(palette);
 }
 
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); redoStack = []; updateUndoRedoButtons(); }
@@ -312,13 +316,12 @@ function updateUndoRedoButtons() {
   }
 }
 
-// 🌟 修正: ドロップダウンが確実に機能するイベントロジック 🌟
 function initEvents() {
   var langSel = document.getElementById("langSelect");
   if (langSel) langSel.addEventListener("change", function(e) { applyLanguage(e.target.value); });
 
   var ps = document.getElementById("projectSelect");
-  if (ps) { /* 省略（通常動作）*/ }
+  if (ps) { /* 省略 */ }
   var bindSel = document.getElementById("bindingSelect");
   if (bindSel) bindSel.addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; syncProjectToCloud(); saveAndRender(); });
 
@@ -333,9 +336,9 @@ function initEvents() {
     }
   });
 
-  // ドロップダウンメニューと順序変更ボタンの作動を確実にする
+  // ドロップダウンを確実に動作させる処理
   document.addEventListener("click", function(e) {
-    var btn = e.target.closest("button, .btn");
+    var btn = e.target.closest("button, .btn, .dropdown-btn");
     if (btn) {
       var txt = btn.innerText || "";
       if (txt.includes("順序変更") || btn.id === "sortModalBtn") {
@@ -353,7 +356,6 @@ function initEvents() {
       }
     }
     
-    // メニュー外クリックで閉じる
     var clickedInsideMenu = e.target.closest(".dropdown-menu");
     if (!clickedInsideMenu) { document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none"); }
   });
@@ -397,17 +399,7 @@ function initEvents() {
 
   var editSt = document.getElementById("editStatus");
   if (editSt) {
-    editSt.addEventListener("change", function(e) {
-      if (e.target.value === "__add_new_status__") {
-        var newName = prompt("新しいステータス名を入力してください:");
-        if (newName && newName.trim()) {
-           var list = getStatusList();
-           list.push({ name: newName.trim(), color: "#3498db" });
-           projectState.customStatuses = list; syncProjectToCloud(); populateStatusOptions(newName.trim());
-           if(currentEditingCard) { currentEditingCard.status = newName.trim(); triggerAutoSaveCard(); }
-        } else { populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定"); }
-      } else { triggerAutoSaveCard(); }
-    });
+    editSt.addEventListener("change", function(e) { triggerAutoSaveCard(); populateStatusOptions(e.target.value); });
   }
 
   ["editTitle", "editCategory", "editAssignee", "editMemo"].forEach(function(id) {
@@ -552,13 +544,15 @@ function saveSortedOrder() {
   syncProjectToCloud(); saveAndRender();
 }
 
+// 🌟 ボタンっぽさを完全に消した「自動保存中」のテキスト化 🌟
 function triggerAutoSaveCard() {
   if (!currentEditingCard) return;
   saveModalCardDataToMemory(); syncCardToCloud(currentEditingCard); saveToLocalStorage(); renderGrid();
 
   var saveIndicator = document.getElementById("saveCardBtn") || document.querySelector(".save-indicator");
   if (saveIndicator) {
-    saveIndicator.style.cssText = "background:none; border:none; color:#a0aec0; font-size:12px; cursor:default; padding: 4px 12px;";
+    saveIndicator.className = ""; 
+    saveIndicator.style.cssText = "background:transparent !important; border:none !important; color:#718096 !important; font-size:13px !important; box-shadow:none !important; cursor:default; pointer-events:none; padding:0; text-align:right;";
     saveIndicator.innerText = (currentLang === "en") ? "Saving..." : "自動保存中...";
     setTimeout(function() { saveIndicator.innerText = (currentLang === "en") ? "✓ Saved" : "✓ 保存完了"; }, 800);
   }
@@ -572,7 +566,6 @@ function loadFromLocalStorage() {
   }
 }
 
-// 🌟 修正: 言語切り替え時にモーダルの各要素を確実に翻訳する 🌟
 function applyLanguage(lang) {
   currentLang = lang;
   var dict = i18nDict[lang] || i18nDict.ja;
@@ -582,9 +575,7 @@ function applyLanguage(lang) {
     if (dict[key]) el.innerHTML = dict[key];
   });
   
-  // モーダル内の文字を動的に翻訳
   translateModal();
-  
   renderProjectDropdown(); renderPageSelectOptions(); renderGrid(); updateUndoRedoButtons();
 }
 
@@ -593,15 +584,6 @@ function translateModal() {
   var editM = document.getElementById("editModal");
   if (!editM) return;
 
-  var layoutSelect = document.getElementById("editLayoutType");
-  if (layoutSelect) {
-    Array.from(layoutSelect.options).forEach(opt => {
-      if (opt.value === 'normal' || opt.text.includes('通常') || opt.text.includes('Normal')) opt.text = d.styleNormal;
-      if (opt.value === 'spread' || opt.text.includes('見開き') || opt.text.includes('Spread')) opt.text = d.styleSpread;
-    });
-  }
-
-  // ラベルなどのテキストを安全に置換
   var labels = editM.querySelectorAll("label, div, span, b, h3");
   labels.forEach(l => {
      var t = l.innerText.trim();
@@ -645,7 +627,7 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); updateUndoRedoButtons(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
 
 function renderGrid() {
   renderProjectDropdown(); renderPageSelectOptions();
@@ -747,7 +729,7 @@ function openModal(card) {
   populateStatusOptions(card.status || "未設定"); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
   
-  translateModal(); // 開いた時にモーダル内の文字を現在の言語に置換
+  translateModal(); 
 }
 
 function renderModalPreviewImage(card) {
@@ -781,8 +763,11 @@ function getPageSortValue(pageStr) {
   var num = parseInt(p, 10); return isNaN(num) ? 9999 : num;
 }
 
+// 🌟 修正: 競合するイベントを破壊して矢印クリックを確実に発動させる 🌟
 function setupModalPageNavigation(currentCard) {
-  var prevBtn = document.getElementById("prevPageBtn"); var nextBtn = document.getElementById("nextPageBtn");
+  var prevBtn = document.getElementById("prevPageBtn") || document.querySelector(".left-arrow"); 
+  var nextBtn = document.getElementById("nextPageBtn") || document.querySelector(".right-arrow");
+  
   var allCards = projectState.cards || [];
   var sortedCards = allCards.slice().sort(function(a, b) { return getPageSortValue(a.page) - getPageSortValue(b.page); });
   
@@ -792,15 +777,19 @@ function setupModalPageNavigation(currentCard) {
   var isRightBinding = projectState.binding === "right";
 
   if (prevBtn) {
-    prevBtn.onclick = function(e) {
-      e.stopPropagation();
+    var newPrev = prevBtn.cloneNode(true);
+    prevBtn.parentNode.replaceChild(newPrev, prevBtn);
+    newPrev.onclick = function(e) {
+      e.preventDefault(); e.stopPropagation();
       var nextIndex = isRightBinding ? (currentIndex + 1) % len : (currentIndex - 1 + len) % len;
       saveModalCardDataToMemory(); openModal(sortedCards[nextIndex]);
     };
   }
   if (nextBtn) {
-    nextBtn.onclick = function(e) {
-      e.stopPropagation();
+    var newNext = nextBtn.cloneNode(true);
+    nextBtn.parentNode.replaceChild(newNext, nextBtn);
+    newNext.onclick = function(e) {
+      e.preventDefault(); e.stopPropagation();
       var nextIndex = isRightBinding ? (currentIndex - 1 + len) % len : (currentIndex + 1) % len;
       saveModalCardDataToMemory(); openModal(sortedCards[nextIndex]);
     };
