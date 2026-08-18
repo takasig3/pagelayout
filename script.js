@@ -27,8 +27,7 @@ var currentUser = null;
 var i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:",
-    leftBinding: "左開き (カタログ・パンフ・資料)",
-    rightBinding: "右開き (マンガ・同人誌・縦書き)",
+    leftBinding: "左開き (カタログ・パンフ・資料)", rightBinding: "右開き (マンガ・同人誌・縦書き)",
     totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更",
     addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更",
@@ -40,29 +39,49 @@ var i18nDict = {
     layoutStyle: "配置スタイル (重ね/見開き)", styleNormal: "通常 (1P 全幅)",
     styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)",
     assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加",
-    memo: "詳細メモ・指示事項",
-    memoPlaceholder: "注意事項や文字校正などのメモ...",
+    memo: "詳細メモ・指示事項", memoPlaceholder: "注意事項や文字校正などのメモ...",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除",
-    save: "自動保存中...", inviteTitle: "✉️ 共同編集メンバー招待",
-    inviteEmail: "招待するメンバーのメールアドレス", inviteMsg: "挨拶文・招待メッセージ",
-    cancel: "キャンセル", sendInvite: "招待メール送信", conflictTitle: "🔀 移動先の配置方法を選択",
-    conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
-    shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える",
-    stackOpt: "🥞 重ねる (同じページに縦積み)", coverLabel: "表紙・裏表紙",
+    save: "自動保存中...", cancel: "キャンセル", sendInvite: "招待メール送信",
     frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
-    statusUnset: "未設定", statusRough: "作成中", status1st: "一次確認",
-    status2nd: "修正中", statusCheck: "完了", statusDone: "承認済",
+    statusUnset: "未設定", statusRough: "ラフ", status1st: "初校",
+    status2nd: "再校", statusCheck: "責了", statusDone: "校了",
     sortModalTitle: "📋 リスト表示でページ順を並び替え",
     sortModalDesc: "行を上下にドラッグ＆ドロップして順序を入れ替えてください。",
-    sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)", btnUp: "▲ 上へ",
-    btnDown: "▼ 下へ", spreadTag: "[見開き]", blankThumb: "白紙",
+    sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)",
     menuExport: "⚙️ 書き出し / 保存 ▾", menuTools: "🛠️ ツール ▾",
     addNewProj: "+ 新規プロジェクト作成...", planStandard: "(スタンダード)",
     planPremium: "(プレミアム)", addCustomPage: "+ カスタムページ数を指定..."
+  },
+  en: {
+    undo: "Undo", redo: "Redo", binding: "Binding:",
+    leftBinding: "Left-to-Right", rightBinding: "Right-to-Left",
+    totalPages: "Total Pages:", invite: "Invite Members", bgChange: "Change BG",
+    addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
+    exportJson: "Save (JSON)", importJson: "Load (JSON)", sortModalBtn: "Sort Pages",
+    collaborators: "Collaborators", wakugai: "Unplaced Cards",
+    chushi: "Unused Cards", editModalTitle: "Card Details",
+    dropPlaceholder: "Drag & Drop Image/PDF<br>or Click to Select",
+    deleteImage: "Delete Image", cardTitle: "Title / Filename",
+    category: "Category", status: "Status",
+    layoutStyle: "Layout Style", styleNormal: "Normal (1P)",
+    styleSpread: "Spread (2P)", styleStack: "Stack",
+    assignee: "Assignee", links: "Links", addLink: "+ Add",
+    memo: "Memo / Instructions", memoPlaceholder: "Notes, corrections...",
+    chat: "Chat / Comments", send: "Send", deleteCard: "Delete Card",
+    save: "Saving...", cancel: "Cancel", sendInvite: "Send Invite",
+    frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)",
+    statusUnset: "Unset", statusRough: "Rough", status1st: "1st Check",
+    status2nd: "Revising", statusCheck: "Done", statusDone: "Approved",
+    sortModalTitle: "Sort Pages", sortModalDesc: "Drag to reorder.",
+    sortSaveBtn: "Save Order", emptyPageTitle: "(Empty)",
+    menuExport: "Export ▾", menuTools: "Tools ▾",
+    addNewProj: "+ New Project...", planStandard: "(Standard)",
+    planPremium: "(Premium)", addCustomPage: "+ Custom Pages..."
   }
 };
 
 var currentLang = "ja";
+
 var defaultCustomStatuses = [
   { name: "未設定", color: "#a0aec0" }, { name: "ラフ", color: "#ff9f43" },
   { name: "初校", color: "#54a0ff" }, { name: "再校", color: "#2e86de" },
@@ -129,25 +148,16 @@ function checkUrlAndOpenCard() {
   }
 }
 
-// 🌟 修正: 招待モーダル等の✕ボタンおよび枠外クリックをより確実に閉じる処理
 function initModalBackdropEvents() {
   document.addEventListener("click", function(e) {
-    // 枠外（背景）クリック
     if (e.target.classList.contains("modal-backdrop") || e.target.classList.contains("modal-overlay") || e.target.id === "inviteModal" || e.target.id === "sortModal" || e.target.id === "editModal") {
-      e.target.classList.remove("active");
-      e.target.style.display = "none";
+      e.target.classList.remove("active"); e.target.style.display = "none";
       if(e.target.id === "editModal") currentEditingCard = null;
     }
-    // ✕ボタンクリック
     if (e.target.closest(".close-btn") || e.target.closest(".modal-close") || e.target.innerText === "×" || e.target.innerText === "✖") {
       var modal = e.target.closest(".modal-backdrop, .modal-overlay, [id*='Modal']");
-      if (modal) {
-        modal.classList.remove("active");
-        modal.style.display = "none";
-        if(modal.id === "editModal") currentEditingCard = null;
-      }
+      if (modal) { modal.classList.remove("active"); modal.style.display = "none"; if(modal.id === "editModal") currentEditingCard = null; }
     }
-    // キャンセルボタンクリック
     if (e.target.innerText && e.target.innerText.includes("キャンセル")) {
       var m = e.target.closest(".modal-backdrop, .modal-overlay, [id*='Modal']");
       if (m) { m.classList.remove("active"); m.style.display = "none"; }
@@ -158,7 +168,21 @@ function initModalBackdropEvents() {
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
 
-function initAuthEvents() { /* ログイン処理省略 */ }
+function initAuthEvents() {
+  var signInBtn = document.getElementById("emailSignInBtn");
+  if (signInBtn) {
+    signInBtn.addEventListener("click", function() {
+      var email = document.getElementById("loginEmail").value.trim();
+      var password = document.getElementById("loginPassword").value.trim();
+      if (!email || !password) return alert("メールアドレスとパスワードを入力してください。");
+      var client = getSupabaseClient();
+      if (!client) return alert("Supabase初期化エラー");
+      client.auth.signInWithPassword({ email: email, password: password }).then(function(res) {
+        if (!res.error) { currentUser = res.data.user; hideLoginModal(); fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); checkUrlAndOpenCard(); }); }
+      });
+    });
+  }
+}
 
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
@@ -166,11 +190,9 @@ function fetchProjectAndCardsFromCloud() {
   return client.from('projects').select('*').limit(1).then(function(pRes) {
     if (pRes.data && pRes.data[0]) {
       var p = pRes.data[0];
-      projectState.id = p.id || projectState.id;
-      projectState.title = p.title || projectState.title;
+      projectState.id = p.id || projectState.id; projectState.title = p.title || projectState.title;
       projectState.totalPages = p.total_pages || projectState.totalPages;
-      projectState.binding = p.binding || projectState.binding;
-      projectState.bgImage = p.bg_image || projectState.bgImage;
+      projectState.binding = p.binding || projectState.binding; projectState.bgImage = p.bg_image || projectState.bgImage;
     }
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
       if (cRes.data && cRes.data.length > 0) {
@@ -191,17 +213,14 @@ function fetchProjectAndCardsFromCloud() {
 }
 
 function subscribeToCloudChanges() {
-  var client = getSupabaseClient();
-  if (!client) return;
+  var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
   client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); }); }).subscribe();
 }
 
 function syncAllCardsToCloudWithDetails() {
-  var client = getSupabaseClient();
-  if (!client) return Promise.resolve({ success: false });
+  var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
-
   return client.from('projects').upsert({ id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, binding: projectState.binding, bg_image: projectState.bgImage })
   .then(function(pRes) {
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
@@ -215,9 +234,7 @@ function syncCardToCloud(c) { syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) { var client = getSupabaseClient(); if (client) client.from('cards').delete().eq('id', id); }
 
 function uploadCompressedImageToSupabase(file, cardId) {
-  return new Promise(function(resolve) {
-    processFileToFastThumbnail(file, 1200, 0.75, function(base64) { resolve(base64); });
-  });
+  return new Promise(function(resolve) { processFileToFastThumbnail(file, 1200, 0.75, function(base64) { resolve(base64); }); });
 }
 
 function getStatusList() { return projectState.customStatuses || defaultCustomStatuses.slice(); }
@@ -228,19 +245,59 @@ function getStatusColor(statusName) {
   return "#718096";
 }
 
+// 🌟 ミニカラーパレットをステータス横に表示する処理 🌟
 function populateStatusOptions(selVal) {
   var s = document.getElementById("editStatus"); if (!s) return;
   s.innerHTML = "";
   var list = getStatusList();
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  
   list.forEach(function(stObj) {
     var name = typeof stObj === 'object' ? stObj.name : stObj;
-    var o = document.createElement("option"); o.value = name; o.innerText = name;
+    var o = document.createElement("option"); o.value = name; o.innerText = d[name] || name;
     if (name === selVal) o.selected = true; s.appendChild(o);
   });
-  var addOpt = document.createElement("option"); addOpt.value = "__add_new_status__"; addOpt.innerText = "+ カスタマイズ (追加・色変更)..."; s.appendChild(addOpt);
+  var addOpt = document.createElement("option"); addOpt.value = "__add_new_status__"; addOpt.innerText = "+ 新規追加..."; s.appendChild(addOpt);
+
+  // 既存のパレットがあれば削除
+  var existingPalette = document.getElementById("miniColorPalette");
+  if(existingPalette) existingPalette.remove();
+
+  // 横に並べるミニカラーパレットを生成
+  var palette = document.createElement("div");
+  palette.id = "miniColorPalette";
+  palette.style.cssText = "display:inline-flex; gap:6px; margin-left:12px; vertical-align:middle; align-items:center;";
+  
+  var colors = ["#a0aec0", "#ff9f43", "#54a0ff", "#2e86de", "#1dd1a1", "#10ac84", "#ff4757", "#9b59b6"];
+  var currentColor = getStatusColor(selVal);
+
+  colors.forEach(function(c) {
+    var dot = document.createElement("div");
+    dot.style.cssText = "width:18px; height:18px; border-radius:50%; cursor:pointer; border:1px solid #cbd5e0; background-color:" + c + "; transition:transform 0.1s;";
+    if(c === currentColor) dot.style.border = "3px solid #2d3748";
+    
+    // パレットの丸をクリックした時の色変更処理
+    dot.onclick = function() {
+      if(selVal === "未設定" || selVal === "__add_new_status__") return;
+      var stList = getStatusList();
+      var st = stList.find(x => (typeof x === 'object' ? x.name : x) === selVal);
+      if(st) st.color = c;
+      projectState.customStatuses = stList;
+      syncProjectToCloud();
+      populateStatusOptions(selVal); // パレットを再描画
+      saveAndRender(); 
+      triggerAutoSaveCard();
+    };
+    
+    dot.onmouseover = function() { dot.style.transform = "scale(1.2)"; };
+    dot.onmouseout = function() { dot.style.transform = "scale(1)"; };
+    palette.appendChild(dot);
+  });
+  
+  // ドロップダウンのすぐ後ろにパレットを挿入
+  s.parentNode.insertBefore(palette, s.nextSibling);
 }
 
-// 🌟 修正: 戻る・進むボタンが機能した時に「ボタンらしく」表示させる
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); redoStack = []; updateUndoRedoButtons(); }
 function performUndo() {
   if (undoStack.length === 0) return;
@@ -259,31 +316,39 @@ function updateUndoRedoButtons() {
   var allBtns = Array.from(document.querySelectorAll("button, .btn, span"));
   var uBtn = document.getElementById("undoBtn") || allBtns.find(b => b.innerText && b.innerText.includes("戻る"));
   var rBtn = document.getElementById("redoBtn") || allBtns.find(b => b.innerText && b.innerText.includes("進む"));
+  var d = i18nDict[currentLang] || i18nDict.ja;
   
   if (uBtn) {
-    uBtn.id = "undoBtn"; uBtn.innerText = "戻る (" + undoStack.length + ")"; uBtn.onclick = performUndo;
-    if (undoStack.length > 0) {
-      uBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid #cbd5e0; background:#fff; color:#2d3748; cursor:pointer; font-weight:bold; box-shadow:0 1px 2px rgba(0,0,0,0.05); margin-right:8px;";
-    } else {
-      uBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid transparent; background:transparent; color:#a0aec0; cursor:default; margin-right:8px;";
-    }
+    uBtn.id = "undoBtn"; uBtn.innerText = d.undo + " (" + undoStack.length + ")"; uBtn.onclick = performUndo;
+    if (undoStack.length > 0) { uBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid #cbd5e0; background:#fff; color:#2d3748; cursor:pointer; font-weight:bold; margin-right:8px;"; } 
+    else { uBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid transparent; background:transparent; color:#a0aec0; cursor:default; margin-right:8px;"; }
   }
   if (rBtn) {
-    rBtn.id = "redoBtn"; rBtn.innerText = "進む (" + redoStack.length + ")"; rBtn.onclick = performRedo;
-    if (redoStack.length > 0) {
-      rBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid #cbd5e0; background:#fff; color:#2d3748; cursor:pointer; font-weight:bold; box-shadow:0 1px 2px rgba(0,0,0,0.05);";
-    } else {
-      rBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid transparent; background:transparent; color:#a0aec0; cursor:default;";
-    }
+    rBtn.id = "redoBtn"; rBtn.innerText = d.redo + " (" + redoStack.length + ")"; rBtn.onclick = performRedo;
+    if (redoStack.length > 0) { rBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid #cbd5e0; background:#fff; color:#2d3748; cursor:pointer; font-weight:bold;"; } 
+    else { rBtn.style.cssText = "padding:6px 12px; border-radius:6px; border:1px solid transparent; background:transparent; color:#a0aec0; cursor:default;"; }
   }
 }
 
 function initEvents() {
   var langSel = document.getElementById("langSelect");
-  if (langSel) langSel.addEventListener("change", function(e) { applyLanguage(e.target.value); renderGrid(); });
+  if (langSel) langSel.addEventListener("change", function(e) { applyLanguage(e.target.value); });
 
   var ps = document.getElementById("projectSelect");
-  if (ps) { /* 新規作成省略 */ }
+  if (ps) {
+    ps.addEventListener("change", function(e) {
+      if (e.target.value === "__add_new_project__") {
+        var pTitle = prompt("新プロジェクト名:", "新冊子企画");
+        if (pTitle && pTitle.trim() !== "") {
+          var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
+          allProjectsStore.projects.push(newProj); allProjectsStore.currentProjectId = newProj.id; projectState = newProj; syncProjectToCloud(); saveAndRender();
+        } else { ps.value = allProjectsStore.currentProjectId; }
+      } else {
+        allProjectsStore.currentProjectId = e.target.value; projectState = allProjectsStore.projects.find(function(p) { return p.id === e.target.value; }) || allProjectsStore.projects[0];
+        fetchProjectAndCardsFromCloud(); saveAndRender();
+      }
+    });
+  }
 
   var bindSel = document.getElementById("bindingSelect");
   if (bindSel) bindSel.addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; syncProjectToCloud(); saveAndRender(); });
@@ -291,24 +356,21 @@ function initEvents() {
   var pageSel = document.getElementById("pageSelect");
   if (pageSel) pageSel.addEventListener("change", function(e) {
     if (e.target.value === "__custom__") {
-      var val = prompt("総ページ数を入力してください (例: 120)", projectState.totalPages);
-      val = parseInt(val, 10);
-      if (!isNaN(val) && val > 0) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); } 
-      else { e.target.value = projectState.totalPages; }
+      var val = parseInt(prompt("総ページ数を入力してください (例: 120)", projectState.totalPages), 10);
+      if (!isNaN(val) && val > 0) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); } else { e.target.value = projectState.totalPages; }
     } else {
       var val = parseInt(e.target.value, 10);
       if (!isNaN(val)) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); }
     }
   });
 
-  // 🌟 修正: 順序変更ボタンのアクション (専用モーダル表示)
   var allBtns = Array.from(document.querySelectorAll("button, .btn"));
   allBtns.forEach(function(btn) {
     var txt = btn.innerText || "";
     if (txt.includes("順序変更") || btn.id === "sortModalBtn") {
       btn.onclick = function(e) { e.stopPropagation(); createAndShowSortModal(); };
     }
-    if (txt.includes("書き出し") || txt.includes("保存") || txt.includes("ツール")) {
+    if (txt.includes("書き出し") || txt.includes("保存") || txt.includes("ツール") || txt.includes("Export") || txt.includes("Tools")) {
       btn.onclick = function(e) {
         var menu = btn.nextElementSibling;
         if (menu && menu.classList.contains("dropdown-menu")) {
@@ -321,38 +383,32 @@ function initEvents() {
   });
 
   document.addEventListener("click", function(e) {
-    document.querySelectorAll(".dropdown-menu").forEach(function(m) {
-      if (!m.previousElementSibling.contains(e.target) && !m.contains(e.target)) { m.style.display = "none"; }
-    });
+    document.querySelectorAll(".dropdown-menu").forEach(function(m) { if (!m.previousElementSibling.contains(e.target) && !m.contains(e.target)) { m.style.display = "none"; } });
   });
 
-  // 🌟 修正: 背景変更を「ファイルアップロード」方式に変更
   document.addEventListener("click", function(e) {
-    if(e.target.innerText && e.target.innerText.includes("メンバー招待")) {
+    if(e.target.innerText && (e.target.innerText.includes("メンバー招待") || e.target.innerText.includes("Invite"))) {
       var im = document.getElementById("inviteModal");
       if (!im) {
-        // もしHTMLに無ければ生成
         im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
         im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
         im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">
-          <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;">✖</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>
           <input type="email" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">
-          <button style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;">招待を送信</button>
+          <button style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待を送信</button>
         </div>`;
         document.body.appendChild(im);
       }
       im.classList.add("active"); im.style.display = "flex";
       document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
     }
-    if(e.target.innerText && e.target.innerText.includes("背景変更")) {
+    if(e.target.innerText && (e.target.innerText.includes("背景変更") || e.target.innerText.includes("Change BG"))) {
       document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
       var fileInput = document.createElement("input");
       fileInput.type = "file"; fileInput.accept = "image/*";
       fileInput.onchange = function(evt) {
         if(evt.target.files && evt.target.files.length > 0) {
-          uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) {
-            projectState.bgImage = url; syncProjectToCloud(); saveAndRender();
-          });
+          uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) { projectState.bgImage = url; syncProjectToCloud(); saveAndRender(); });
         }
       };
       fileInput.click();
@@ -371,7 +427,13 @@ function initEvents() {
   if (editSt) {
     editSt.addEventListener("change", function(e) {
       if (e.target.value === "__add_new_status__") {
-        triggerStatusCustomization();
+        var newName = prompt("新しいステータス名を入力してください:");
+        if (newName && newName.trim()) {
+           var list = getStatusList();
+           list.push({ name: newName.trim(), color: "#3498db" });
+           projectState.customStatuses = list; syncProjectToCloud(); populateStatusOptions(newName.trim());
+           if(currentEditingCard) { currentEditingCard.status = newName.trim(); triggerAutoSaveCard(); }
+        } else { populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定"); }
       } else { triggerAutoSaveCard(); }
     });
   }
@@ -388,8 +450,7 @@ function initEvents() {
       var u = document.getElementById("chatUserInput").value.trim() || "担当者";
       var m = document.getElementById("chatMsgInput").value.trim();
       if (!m) return;
-      var d = new Date();
-      var timeStr = (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0');
+      var d = new Date(); var timeStr = (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0');
       
       tempChatsList.push({ user: u, msg: m, time: timeStr });
       document.getElementById("chatMsgInput").value = ""; 
@@ -405,105 +466,44 @@ function initEvents() {
       }).catch(function(){});
     });
   }
+
+  var mClose = document.getElementById("modalCloseBtn");
+  if (mClose) mClose.addEventListener("click", closeModal);
+  var delBtn = document.getElementById("deleteCardBtn");
+  if (delBtn) delBtn.addEventListener("click", deleteModalCard);
 }
 
-// 🌟 修正: ステータスのカラーパレット選択UI 🌟
-function triggerStatusCustomization() {
-  var overlay = document.createElement("div");
-  overlay.className = "modal-overlay active";
-  overlay.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-  
-  var modal = document.createElement("div");
-  modal.style.cssText = "background:#fff;padding:24px;border-radius:8px;width:300px;box-shadow:0 4px 12px rgba(0,0,0,0.15);";
-  
-  modal.innerHTML = `
-    <div style="font-weight:bold;margin-bottom:12px;font-size:16px;">ステータスのカスタマイズ</div>
-    <input type="text" id="customStatusName" placeholder="ステータス名 (例: 確認待ち)" style="width:100%;padding:10px;margin-bottom:16px;border:1px solid #ccc;border-radius:4px;box-sizing:border-box;">
-    <div style="font-size:13px;color:#666;margin-bottom:8px;">カラーを選択:</div>
-    <div id="colorPalette" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;">
-      <button id="cancelStatusBtn" style="padding:8px 16px;border:none;background:#e2e8f0;border-radius:4px;cursor:pointer;">キャンセル</button>
-      <button id="saveStatusBtn" style="padding:8px 16px;border:none;background:#3182ce;color:#fff;border-radius:4px;cursor:pointer;font-weight:bold;">追加・保存</button>
-    </div>
-  `;
-  overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-
-  var colors = ["#2ecc71", "#f1c40f", "#f39c12", "#e74c3c", "#9b59b6", "#3498db", "#00cec9", "#8e44ad", "#fd79a8", "#718096"];
-  var selectedColor = colors[5];
-  var palette = modal.querySelector("#colorPalette");
-
-  colors.forEach(function(c) {
-    var cb = document.createElement("div");
-    cb.style.cssText = `width:36px;height:36px;border-radius:6px;background:${c};cursor:pointer;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;font-size:16px;`;
-    if(c === selectedColor) cb.innerHTML = "✓";
-    cb.onclick = function() {
-      selectedColor = c;
-      Array.from(palette.children).forEach(child => child.innerHTML = "");
-      cb.innerHTML = "✓";
-    };
-    palette.appendChild(cb);
-  });
-
-  var cleanup = function() { document.body.removeChild(overlay); };
-  
-  modal.querySelector("#cancelStatusBtn").onclick = function() {
-    cleanup();
-    var editSt = document.getElementById("editStatus");
-    if(editSt) editSt.value = currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定";
-  };
-  
-  modal.querySelector("#saveStatusBtn").onclick = function() {
-    var name = modal.querySelector("#customStatusName").value.trim();
-    cleanup();
-    if(!name) {
-      var editSt = document.getElementById("editStatus");
-      if(editSt) editSt.value = currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定";
-      return; 
-    }
-    
-    var currentList = getStatusList();
-    var existsIdx = currentList.findIndex(function(s) { return (typeof s === 'object' ? s.name : s) === name; });
-    if (existsIdx >= 0) { currentList[existsIdx] = { name: name, color: selectedColor }; } 
-    else { currentList.push({ name: name, color: selectedColor }); }
-    
-    projectState.customStatuses = currentList;
-    syncProjectToCloud();
-    populateStatusOptions(name);
-    if(currentEditingCard) currentEditingCard.status = name;
-    triggerAutoSaveCard();
-  };
-}
-
-// 🌟 修正: 順序変更（ドラッグ＆ドロップ）モーダルの復旧 🌟
+// 🌟 修正: 順序変更（リスト表示・ドラッグ＆ドロップ）モーダルの復旧 🌟
 function createAndShowSortModal() {
   var sm = document.getElementById("sortModal");
+  var d = i18nDict[currentLang] || i18nDict.ja;
   if(!sm) {
-    sm = document.createElement("div");
-    sm.id = "sortModal";
-    sm.className = "modal-overlay";
+    sm = document.createElement("div"); sm.id = "sortModal"; sm.className = "modal-overlay";
     sm.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
     sm.innerHTML = `
       <div style="background:#fff;padding:24px;border-radius:8px;width:400px;max-height:85vh;display:flex;flex-direction:column;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;">📋 リスト表示で順序を並び替え</h3>
+          <h3 id="sortTitle" style="margin:0;">${d.sortModalTitle}</h3>
           <button class="close-btn" style="border:none;background:none;font-size:24px;cursor:pointer;color:#a0aec0;">&times;</button>
         </div>
-        <p style="font-size:12px;color:#718096;margin-top:0;">行を上下にドラッグ＆ドロップして順序を入れ替えてください。</p>
-        <div id="sortItemsContainer" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;background:#f7fafc;"></div>
+        <p id="sortDesc" style="font-size:12px;color:#718096;margin-top:0;">${d.sortModalDesc}</p>
+        <div id="sortItemsContainer" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;background:#f7fafc;display:flex;flex-direction:column;"></div>
         <div style="margin-top:16px;text-align:right;">
-          <button id="saveSortBtn" style="padding:10px 20px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">順序を確定する</button>
+          <button id="saveSortBtn" style="padding:10px 20px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">${d.sortSaveBtn}</button>
         </div>
       </div>
     `;
     document.body.appendChild(sm);
-    
     sm.querySelector(".close-btn").onclick = function() { sm.style.display="none"; };
-    sm.onclick = function(e) { if(e.target===sm) sm.style.display="none"; };
     sm.querySelector("#saveSortBtn").onclick = function() { saveSortedOrder(); sm.style.display="none"; };
   }
-  sm.style.display = "flex";
-  sm.classList.add("active");
+  
+  // 多言語対応用にテキストを再セット
+  sm.querySelector("#sortTitle").innerText = d.sortModalTitle;
+  sm.querySelector("#sortDesc").innerText = d.sortModalDesc;
+  sm.querySelector("#saveSortBtn").innerText = d.sortSaveBtn;
+
+  sm.style.display = "flex"; sm.classList.add("active");
   renderSortItems();
 }
 
@@ -517,19 +517,15 @@ function renderSortItems() {
 
   sortedCards.forEach(function(card, index) {
     var item = document.createElement("div");
-    item.className = "sort-item";
-    item.draggable = true;
-    item.dataset.id = card.id;
+    item.className = "sort-item"; item.draggable = true; item.dataset.id = card.id;
     item.style.cssText = "padding:12px;margin-bottom:6px;background:#fff;border:1px solid #cbd5e0;border-radius:6px;cursor:grab;display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px rgba(0,0,0,0.05);";
     
     var thumb = card.thumbnail ? `<img src="${card.thumbnail}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #e2e8f0;">` : `<div style="width:36px;height:36px;background:#edf2f7;border-radius:4px;border:1px solid #e2e8f0;"></div>`;
-    var title = card.title || "無題";
-    var page = card.page || "枠外";
     
     item.innerHTML = `
       <div style="color:#a0aec0;cursor:grab;font-size:18px;">☰</div>
       ${thumb}
-      <div style="flex:1;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title} <span style="color:#718096;font-size:12px;font-weight:normal;margin-left:8px;">(${page}P)</span></div>
+      <div style="flex:1;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.title || "無題"} <span style="color:#718096;font-size:12px;font-weight:normal;margin-left:8px;">(${card.page || "枠外"}P)</span></div>
     `;
 
     item.ondragstart = function(e) { draggedSortIndex = index; e.dataTransfer.effectAllowed = "move"; item.style.opacity = "0.4"; };
@@ -555,8 +551,7 @@ function renderSortItemsWithArray(arr) {
   if(!container) return;
   container.innerHTML = "";
   arr.forEach(function(card, index) {
-    var item = document.createElement("div");
-    item.draggable = true;
+    var item = document.createElement("div"); item.draggable = true;
     item.style.cssText = "padding:12px;margin-bottom:6px;background:#fff;border:1px solid #cbd5e0;border-radius:6px;cursor:grab;display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px rgba(0,0,0,0.05);";
     var thumb = card.thumbnail ? `<img src="${card.thumbnail}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #e2e8f0;">` : `<div style="width:36px;height:36px;background:#edf2f7;border-radius:4px;border:1px solid #e2e8f0;"></div>`;
     item.innerHTML = `<div style="color:#a0aec0;cursor:grab;font-size:18px;">☰</div>${thumb}<div style="flex:1;font-size:14px;font-weight:500;">${card.title || "無題"} <span style="color:#718096;font-size:12px;font-weight:normal;margin-left:8px;">(${card.page || "枠外"}P)</span></div>`;
@@ -578,10 +573,8 @@ function renderSortItemsWithArray(arr) {
 
 function saveSortedOrder() {
   pushUndo();
-  // 元のページ位置を順番に取得し、並び替えたカードに順次割り当てる（位置の交換）
   var originalPages = tempSortItemsList.map(c => c.page);
   originalPages.sort(function(a, b) { return getPageSortValue(a) - getPageSortValue(b); });
-  
   tempSortItemsList.forEach((c, idx) => {
     var targetCard = projectState.cards.find(pc => pc.id === c.id);
     if (targetCard) targetCard.page = originalPages[idx];
@@ -609,14 +602,24 @@ function loadFromLocalStorage() {
   }
 }
 
+// 🌟 言語切り替えロジックの改善 🌟
 function applyLanguage(lang) {
   currentLang = lang;
   var dict = i18nDict[lang] || i18nDict.ja;
+  
+  // HTML上の data-i18n を置換
   document.querySelectorAll("[data-i18n]").forEach(function(el) {
     var key = el.getAttribute("data-i18n");
     if (dict[key]) el.innerHTML = dict[key];
   });
-  renderProjectDropdown(); renderPageSelectOptions();
+  
+  // プレースホルダーの置換
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(function(el) {
+    var key = el.getAttribute("data-i18n-placeholder");
+    if (dict[key]) el.setAttribute("placeholder", dict[key]);
+  });
+
+  renderProjectDropdown(); renderPageSelectOptions(); renderGrid(); updateUndoRedoButtons();
 }
 
 function renderProjectDropdown() {
@@ -643,10 +646,9 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); applyLanguage(currentLang); updateUndoRedoButtons(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
 
 function renderGrid() {
-  renderProjectDropdown(); renderPageSelectOptions();
   var grid = document.getElementById("daiwariGrid"), wg = document.getElementById("wakugaiGrid"), cg = document.getElementById("chushiGrid");
   if (!grid) return;
   grid.innerHTML = ""; if (wg) wg.innerHTML = ""; if (cg) cg.innerHTML = "";
@@ -657,15 +659,16 @@ function renderGrid() {
   } else { document.body.style.backgroundImage = "none"; }
 
   var pairsData = []; var isRight = projectState.binding === "right", honbun = projectState.totalPages - 2;
+  var d = i18nDict[currentLang] || i18nDict.ja;
   
   if (isRight) {
     pairsData.push({ labelL: "6 P", labelR: "5 P", pageL: "6", pageR: "5", title: "5 - 6 P" });
     pairsData.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
     pairsData.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
-    pairsData.push({ labelL: "表紙(H1)", labelR: "裏表紙(H4)", pageL: "H1", pageR: "H4", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: d.frontCover+"(H1)", labelR: d.backCover+"(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel || "表紙・裏表紙" });
     for (var i = 7; i <= honbun; i += 2) { pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" }); }
   } else {
-    pairsData.push({ labelL: "裏表紙(H4)", labelR: "表紙(H1)", pageL: "H4", pageR: "H1", title: "表紙・裏表紙" });
+    pairsData.push({ labelL: d.backCover+"(H4)", labelR: d.frontCover+"(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel || "表紙・裏表紙" });
     for (var j = 1; j <= honbun; j += 2) { pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" }); }
   }
 
@@ -691,7 +694,12 @@ function createCardElement(card) {
   var el = document.createElement("div"); el.className = "layout-card"; el.draggable = true; el.id = card.id;
   var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">') : "";
   var statusColor = getStatusColor(card.status);
-  var statusHtml = card.status ? ('<span class="card-badge card-badge-status" style="background-color:' + statusColor + '; color:#fff;">' + card.status + '</span>') : "";
+  
+  // 辞書で翻訳があれば適用、なければそのまま
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  var dispStatus = d[card.status] || card.status;
+  
+  var statusHtml = card.status ? ('<span class="card-badge card-badge-status" style="background-color:' + statusColor + '; color:#fff;">' + dispStatus + '</span>') : "";
   el.innerHTML = imgHtml + '<div class="card-badges-row"><span class="card-badge">' + (card.category || "未設定") + '</span>' + statusHtml + '</div><div class="card-title">' + card.title + '</div>';
   
   el.addEventListener("dragstart", function(e) { selectedCardIds.clear(); selectedCardIds.add(card.id); e.dataTransfer.setData("text/plain", JSON.stringify(Array.from(selectedCardIds))); });
@@ -736,15 +744,16 @@ function openModal(card) {
   setupModalImageDropZone(card); setupModalPageNavigation(card);
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser && currentUser) { chatUser.value = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0]; }
-  populateStatusOptions(card.status || "未設定"); renderChatThread();
   
+  populateStatusOptions(card.status || "未設定"); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
 }
 
 function renderModalPreviewImage(card) {
   var previewContainer = document.getElementById("thumbPreviewContainer"); if (!previewContainer) return;
+  var d = i18nDict[currentLang] || i18nDict.ja;
   if (card && card.thumbnail) { previewContainer.innerHTML = '<img src="' + card.thumbnail + '" style="width:100%; height:100%; object-fit:contain; border-radius:4px;" alt="プレビュー">'; } 
-  else { previewContainer.innerHTML = '<span class="thumb-placeholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>'; }
+  else { previewContainer.innerHTML = '<span class="thumb-placeholder">' + (d.dropPlaceholder || "画像・PDFをドラッグ＆ドロップ") + '</span>'; }
 }
 
 function setupModalImageDropZone(card) {
