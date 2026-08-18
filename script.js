@@ -24,7 +24,6 @@ function getSupabaseClient() {
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
 
-// 🌟 B2B向けに文言を完全刷新（マンガ・同人誌表記の排除）
 var i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:",
@@ -168,7 +167,80 @@ function initModalBackdropEvents() {
 
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
-function initAuthEvents() { /* 省略 */ }
+
+// 🌟 【復元・強化】認証機能（ログイン・新規登録・Googleログイン）の完全動作コード
+function initAuthEvents() {
+  var signInBtn = document.getElementById("emailSignInBtn") || document.querySelector("button[onclick*='signIn']");
+  var signUpBtn = document.getElementById("emailSignUpBtn") || document.querySelector("button[onclick*='signUp']");
+  var googleBtn = document.getElementById("googleLoginBtn") || document.querySelector("button[onclick*='google']");
+
+  // アラート用の文言判定
+  var getInputs = function() {
+    var inputs = document.querySelectorAll("#loginModal input");
+    var email = "", password = "";
+    inputs.forEach(i => {
+      if (i.type === "email" || i.placeholder.includes("メール")) email = i.value.trim();
+      if (i.type === "password" || i.placeholder.includes("パスワード")) password = i.value.trim();
+    });
+    return { email: email, password: password };
+  };
+
+  // 1. メールでログイン
+  document.addEventListener("click", function(e) {
+    var txt = e.target.innerText || "";
+    
+    if (txt.includes("ログイン") && !txt.includes("Google") && e.target.id !== "googleLoginBtn") {
+      var data = getInputs();
+      if (!data.email || !data.password) return;
+      var client = getSupabaseClient();
+      if (!client) return alert("Supabaseの初期化に失敗しました。");
+
+      client.auth.signInWithPassword({ email: data.email, password: data.password }).then(function(res) {
+        if (res.error) {
+          alert("ログイン失敗: " + res.error.message);
+        } else {
+          currentUser = res.data.user;
+          hideLoginModal();
+          fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+        }
+      });
+    }
+
+    // 2. 新規アカウント登録
+    if (txt.includes("新規アカウント登録")) {
+      var data = getInputs();
+      if (!data.email || !data.password) return alert("メールアドレスとパスワードを入力してください。");
+      if (data.password.length < 6) return alert("パスワードは6文字以上で入力してください。");
+
+      var client = getSupabaseClient();
+      if (!client) return alert("Supabaseの初期化に失敗しました。");
+
+      client.auth.signUp({ email: data.email, password: data.password }).then(function(res) {
+        if (res.error) {
+          alert("新規登録失敗: " + res.error.message);
+        } else {
+          alert("アカウント登録手続きを行いました！\n確認メールが送信された場合はリンクをクリックしてからログインしてください。");
+          if (res.data && res.data.session) {
+            currentUser = res.data.user;
+            hideLoginModal();
+            fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); });
+          }
+        }
+      });
+    }
+
+    // 3. Googleアカウントでログイン
+    if (txt.includes("Googleアカウントでログイン") || e.target.id === "googleLoginBtn") {
+      var client = getSupabaseClient();
+      if (!client) return alert("Supabaseの初期化に失敗しました。");
+      var redirectTarget = window.location.origin + window.location.pathname;
+      client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: redirectTarget }
+      });
+    }
+  });
+}
 
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
@@ -234,7 +306,6 @@ function getStatusColor(statusName) {
   return "#718096";
 }
 
-// 🌟 元からあるステータスの色変更・オリジナルステータス作成・カラーパレット完全修復
 function populateStatusOptions(selVal) {
   var s = document.getElementById("editStatus"); if (!s) return;
   s.innerHTML = "";
@@ -328,7 +399,6 @@ function updateUndoRedoButtons() {
   }
 }
 
-// 🌟 全イベントバインド処理（上部ボタン完全固定化）
 function initEvents() {
   var langSel = document.getElementById("langSelect");
   if (langSel) langSel.addEventListener("change", function(e) { applyLanguage(e.target.value); });
@@ -351,7 +421,6 @@ function initEvents() {
 
   var bindSel = document.getElementById("bindingSelect");
   if (bindSel) {
-    // 綴じ方向オプションをB2B向けに更新
     var d = i18nDict[currentLang] || i18nDict.ja;
     if(bindSel.options && bindSel.options.length >= 2) {
       bindSel.options[0].text = d.rightBinding;
@@ -368,64 +437,6 @@ function initEvents() {
     } else {
       var val = parseInt(e.target.value, 10);
       if (!isNaN(val)) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); }
-    }
-  });
-
-  // 🌟 上部ボタン（順序変更・書き出し）のクリックをグローバルキャッチで完全保護
-  document.addEventListener("click", function(e) {
-    var target = e.target;
-    var btn = target.closest("button, .btn, div, span, a");
-    var txt = btn ? (btn.innerText || "") : "";
-
-    if (txt.includes("順序変更")) {
-      e.preventDefault(); e.stopPropagation();
-      createAndShowSortModal();
-      return;
-    }
-
-    if (txt.includes("書き出し") || txt.includes("保存 ▾") || txt.includes("ツール") || txt.includes("Export") || txt.includes("Tools")) {
-      e.preventDefault(); e.stopPropagation();
-      var menu = btn.parentElement.querySelector('.dropdown-menu') || btn.nextElementSibling;
-      if (menu && menu.classList.contains("dropdown-menu")) {
-        var isBlock = menu.style.display === "block";
-        document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
-        menu.style.display = isBlock ? "none" : "block";
-      }
-      return;
-    }
-
-    // 画面外クリックでメニューを消す
-    if (!target.closest(".dropdown-menu")) {
-      document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
-    }
-  });
-
-  document.addEventListener("click", function(e) {
-    if(e.target.innerText && (e.target.innerText.includes("メンバー招待") || e.target.innerText.includes("Invite"))) {
-      var im = document.getElementById("inviteModal");
-      if (!im) {
-        im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
-        im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-        im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">
-          <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>
-          <input type="email" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">
-          <button style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待を送信</button>
-        </div>`;
-        document.body.appendChild(im);
-      }
-      im.classList.add("active"); im.style.display = "flex";
-      document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
-    }
-    if(e.target.innerText && (e.target.innerText.includes("背景変更") || e.target.innerText.includes("Change BG"))) {
-      document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
-      var fileInput = document.createElement("input");
-      fileInput.type = "file"; fileInput.accept = "image/*";
-      fileInput.onchange = function(evt) {
-        if(evt.target.files && evt.target.files.length > 0) {
-          uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) { projectState.bgImage = url; syncProjectToCloud(); saveAndRender(); });
-        }
-      };
-      fileInput.click();
     }
   });
 
@@ -742,7 +753,6 @@ function setupDropZone(element, pageNum) {
   });
 }
 
-// 🌟 モーダル表示ロジック（HTMLの要素削除によるDOM破壊を完全に防ぐ）
 function openModal(card) {
   currentEditingCard = card; tempThumbnailBase64 = card.thumbnail || ""; tempChatsList = card.chats ? card.chats.slice() : [];
   tempLinksList = card.links ? card.links.slice() : [];
@@ -753,11 +763,10 @@ function openModal(card) {
   var aEl = document.getElementById("editAssignee"); if (aEl) aEl.value = card.assignee || ""; 
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   
-  // 安全な非表示（要素の中身を破壊せずCSSのdisplayだけ消す）
   if (cEl && cEl.closest(".form-group, div")) cEl.closest(".form-group, div").style.display = "none";
   if (aEl && aEl.closest(".form-group, div")) aEl.closest(".form-group, div").style.display = "none";
   
-  // 🌟 メモ欄の画像ドロップ ＆ プレビュー表示エリアの自動生成
+  // 🌟 詳細メモの上の画像プレビュー領域を完全生成（テキストエリアに文字が入るのを防ぐ）
   if (mEl) {
     var memoBox = mEl.parentElement;
     var previewContainer = document.getElementById("memoImagePreviews");
@@ -788,17 +797,15 @@ function openModal(card) {
     };
   }
 
-  // 🌟 関連Webリンクの追加ロジック実装
   setupLinkAddLogic(card);
-
   setupModalImageDropZone(card); setupModalPageNavigation(card);
+  
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser && currentUser) { chatUser.value = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0]; }
   
   populateStatusOptions(card.status || "未設定"); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
   
-  // 「保存する」ボタンの削除
   document.querySelectorAll("#editModal button").forEach(b => {
     if (b.innerText && (b.innerText.includes("保存する") || b.innerText.includes("Save"))) {
       b.style.display = "none";
@@ -806,7 +813,6 @@ function openModal(card) {
   });
 }
 
-// 🌟 メモ欄ドロップ画像のプレビュー描画 🌟
 function renderMemoImagePreviews() {
   var container = document.getElementById("memoImagePreviews");
   if (!container) return;
@@ -825,18 +831,19 @@ function renderMemoImagePreviews() {
   });
 }
 
-// 🌟 関連Webリンク追加のロジック 🌟
+// 🌟 関連Webリンクの追加・削除・一覧表示ロジック 🌟
 function setupLinkAddLogic(card) {
-  var linkNameInput = document.querySelector("#editModal input[placeholder*='リンク名']");
-  var linkUrlInput = document.querySelector("#editModal input[placeholder*='URL']");
-  var addBtn = document.querySelector("#editModal button[innerText*='追加']") || Array.from(document.querySelectorAll("#editModal button")).find(b => b.innerText.includes("追加") || b.innerText.includes("Add"));
+  var inputs = Array.from(document.querySelectorAll("#editModal input"));
+  var linkNameInput = inputs.find(i => i.placeholder.includes("リンク名"));
+  var linkUrlInput = inputs.find(i => i.placeholder.includes("URL"));
+  var addBtn = Array.from(document.querySelectorAll("#editModal button, #editModal .btn")).find(b => b.innerText.includes("追加") || b.innerText.includes("Add"));
 
   var listContainer = document.getElementById("linksListContainer");
-  if (!listContainer && linkNameInput) {
+  if (!listContainer && linkUrlInput) {
     listContainer = document.createElement("div");
     listContainer.id = "linksListContainer";
     listContainer.style.cssText = "margin-top:8px; display:flex; flex-direction:column; gap:4px;";
-    linkNameInput.closest(".form-group, div").appendChild(listContainer);
+    linkUrlInput.closest(".form-group, div").appendChild(listContainer);
   }
 
   var renderLinks = function() {
@@ -858,7 +865,7 @@ function setupLinkAddLogic(card) {
 
   if (addBtn) {
     addBtn.onclick = function(e) {
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       var title = linkNameInput ? linkNameInput.value.trim() : "";
       var url = linkUrlInput ? linkUrlInput.value.trim() : "";
       if (!url) return;
