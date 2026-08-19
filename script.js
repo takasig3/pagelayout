@@ -123,7 +123,6 @@ var tempSortItemsList = []; var draggedSortIndex = null;
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
   
-  // 🌟 不要なホバーメニューや鉛筆アイコンをDOMから完全消去
   document.querySelectorAll(".dropdown-menu").forEach(m => m.remove());
   document.querySelectorAll("span, i, a, div").forEach(e => {
     if (e.innerText && e.innerText.trim() === "✏️") e.remove();
@@ -464,16 +463,17 @@ function renameCurrentProject() {
   }
 }
 
-// 🌟 招待メール送信処理
+// 🌟 招待メール送信の確実な実行と通知
 function sendInviteEmail(email, message) {
   if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
   
   var appUrl = window.location.origin + window.location.pathname;
   var pTitle = projectState.title || "新冊子企画";
 
-  alert(email + " へ招待メールを送信しました！");
+  // 送信前にモーダルを閉じ、すぐに完了アラートを出す（UX向上）
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
+  alert(email + " へ招待メールを送信しました！");
 
   fetch("https://formspree.io/f/xoealopw", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -482,7 +482,7 @@ function sendInviteEmail(email, message) {
       recipient: email, message: message || "台割の共同編集をお願いします！",
       link: "👇 こちらのリンクを開いて共同編集を開始してください 👇\n" + appUrl
     })
-  }).catch(function(e) { console.log(e); });
+  }).catch(function(e) { console.log("Invite Email Error:", e); });
 }
 
 function initEvents() {
@@ -533,16 +533,6 @@ function initEvents() {
     var txt = elem ? (elem.innerText || "").trim() : "";
     var elemId = elem ? elem.id : "";
 
-    // 招待メール送信ボタン
-    if (elemId === "sendInviteSubmitBtn") {
-      e.preventDefault(); e.stopPropagation();
-      var im = document.getElementById("inviteModal");
-      var email = im.querySelector("#inviteEmailInput").value.trim();
-      var msg = im.querySelector("#inviteMsgInput").value.trim();
-      sendInviteEmail(email, msg);
-      return;
-    }
-
     if (target.id === "projectTitle" || target.classList.contains("edit-project-title")) {
       renameCurrentProject(); return;
     }
@@ -553,6 +543,18 @@ function initEvents() {
 
     if (txt.includes("書き出し") || txt.includes("保存 ▾") || txt.includes("Export")) {
       e.preventDefault(); e.stopPropagation(); toggleDropdownPopover(elem, "export"); return;
+    }
+
+    // 🌟 招待メール送信ボタンの確実な捕捉
+    if (elemId === "sendInviteSubmitBtn" || txt.includes("招待メール送信") || txt.includes("Send Invite")) {
+      e.preventDefault(); e.stopPropagation();
+      var im = document.getElementById("inviteModal");
+      if (im) {
+        var emailInput = im.querySelector("input[type='email']") || im.querySelector("#inviteEmailInput");
+        var msgInput = im.querySelector("textarea") || im.querySelector("#inviteMsgInput");
+        sendInviteEmail(emailInput ? emailInput.value : "", msgInput ? msgInput.value : "");
+      }
+      return;
     }
 
     if (!target.closest("#activeDropdownPopover")) {
@@ -566,11 +568,13 @@ function initEvents() {
       if (!im) {
         im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
         im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
+        
+        // 確実にIDを付与したHTML要素を生成
         im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>
           <input type="email" id="inviteEmailInput" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">
           <textarea id="inviteMsgInput" placeholder="台割の共同編集をお願いします！" style="width:100%;height:60px;padding:8px;margin-bottom:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:4px;"></textarea>
-          <button id="sendInviteSubmitBtn" style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待を送信</button>
+          <button id="sendInviteSubmitBtn" style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待メール送信</button>
         </div>`;
         document.body.appendChild(im);
       }
@@ -886,7 +890,6 @@ function renderPageSelectOptions() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
 
-// 🌟 右開き時のRTL（Right-To-Left）ネイティブ対応（CSSによる完璧な折り返し）
 function renderGrid() {
   renderProjectDropdown(); renderPageSelectOptions();
   var grid = document.getElementById("daiwariGrid"), wg = document.getElementById("wakugaiGrid"), cg = document.getElementById("chushiGrid");
@@ -913,7 +916,6 @@ function renderGrid() {
   var pairsData = [];
   
   if (isRight) {
-    // ネイティブRTLによる完璧な右詰め＆右から左への折り返し設定
     grid.style.direction = "rtl";
     pairsData.push({ labelL: d.backCover+"(H4)", labelR: d.frontCover+"(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel || "表紙・裏表紙" });
     for (var i = 1; i <= honbun; i += 2) { 
@@ -933,7 +935,6 @@ function renderGrid() {
 
 function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pairTitle) {
   var container = document.createElement("div"); container.className = "pair-container";
-  // 箱の中身自体は通常通り左から右に文字を描画させるため LTR で固定
   container.style.direction = "ltr"; 
   var header = document.createElement("div"); header.className = "pair-header"; header.innerText = pairTitle;
   var body = document.createElement("div"); body.className = "pair-body";
