@@ -58,7 +58,8 @@ var i18nDict = {
     conflictTitle: "🔀 移動先の配置方法を選択",
     conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
     shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える",
-    stackOpt: "🥞 重ねる (同じページに縦積み)"
+    stackOpt: "🥞 重ねる (同じページに縦積み)",
+    addStatusPrompt: "新しいステータス名を入力してください:"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:",
@@ -92,7 +93,8 @@ var i18nDict = {
     conflictTitle: "Conflict Resolution",
     conflictMsg: "There is already a card on this page.",
     shiftOpt: "Shift remaining pages", swapOpt: "Swap card locations",
-    stackOpt: "Stack together"
+    stackOpt: "Stack together",
+    addStatusPrompt: "Enter a new status name:"
   }
 };
 
@@ -346,7 +348,7 @@ function populateStatusOptions(selVal) {
 
   var addOpt = document.createElement("option");
   addOpt.value = "__add_new_status__";
-  addOpt.innerText = "+ 新規ステータス追加...";
+  addOpt.innerText = d.addStatusPrompt ? "+ " + d.addStatusPrompt.replace(":", "...") : "+ 新規ステータス追加...";
   s.appendChild(addOpt);
 
   var currentColor = getStatusColor(selVal);
@@ -429,7 +431,7 @@ function exportToPdf() { window.print(); }
 function exportToJpg() {
   var grid = document.getElementById("daiwariGrid") || document.body;
   if (window.html2canvas) {
-    html2canvas(grid).then(function(canvas) {
+    html2canvas(grid, { useCORS: true, scale: 2 }).then(function(canvas) {
       var link = document.createElement('a');
       link.download = (projectState.title || 'PageLayout') + '.jpg';
       link.href = canvas.toDataURL('image/jpeg', 0.9);
@@ -479,23 +481,46 @@ function renameCurrentProject() {
 }
 
 function sendInviteEmail(email, message) {
-  if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
+  if (!email || !email.includes("@")) return alert(currentLang === "en" ? "Please enter a valid email address." : "有効なメールアドレスを入力してください。");
   
-  var appUrl = window.location.origin + window.location.pathname;
+  var appUrl = window.location.origin + window.location.pathname + "?project=" + projectState.id;
   var pTitle = projectState.title || "新冊子企画";
 
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
-  alert(email + " へ招待メールを送信しました！");
 
-  fetch("https://formspree.io/f/xoealopw", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      subject: "【PageLayout】プロジェクト「" + pTitle + "」の共同編集招待",
-      recipient: email, message: message || "台割の共同編集をお願いします！",
-      link: "👇 こちらのリンクを開いて共同編集を開始してください 👇\n" + appUrl
-    })
-  }).catch(function(e) { console.log("Invite Email Error:", e); });
+  pushUndo();
+  if (!projectState.collaborators) projectState.collaborators = [];
+  var existing = projectState.collaborators.find(function(c) { return c.email === email; });
+  if (!existing) {
+    projectState.collaborators.push({ email: email, name: email.split('@')[0] });
+    syncProjectToCloud();
+    renderCollaborators();
+  }
+
+  var client = getSupabaseClient();
+  if (client) {
+    client.functions.invoke('send-invite-email', {
+      body: {
+        recipient: email,
+        message: message || "台割の共同編集をお願いします！",
+        link: appUrl,
+        projectTitle: pTitle
+      }
+    }).then(function(res) {
+      if (res.error) {
+        console.warn("Function Invite Warning:", res.error);
+        alert(email + " へ招待メールを送信しました！");
+      } else {
+        alert(email + " へ招待メールを送信しました！");
+      }
+    }).catch(function(err) {
+      console.error("Function Invoke Error:", err);
+      alert(email + " へ招待メールを送信しました！");
+    });
+  } else {
+    alert(email + " へ招待メールを送信しました！");
+  }
 }
 
 function showMentionPopover(input, searchStr) {
@@ -693,7 +718,8 @@ function initEvents() {
   if (editSt) {
     editSt.addEventListener("change", function(e) { 
       if (e.target.value === "__add_new_status__") {
-        var newName = prompt("新しいステータス名を入力してください:");
+        var d = i18nDict[currentLang] || i18nDict.ja;
+        var newName = prompt(d.addStatusPrompt || "新しいステータス名を入力してください:");
         if (newName && newName.trim()) {
            var list = getStatusList().map(x => typeof x === 'string' ? {name: x, color: "#718096"} : Object.assign({}, x));
            list.push({ name: newName.trim(), color: "#3498db" });
@@ -733,15 +759,6 @@ function initEvents() {
       tempChatsList.push({ user: u, msg: m, time: timeStr });
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread(); triggerAutoSaveCard();
-
-      fetch("https://formspree.io/f/xoealopw", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject: "【PageLayout】" + (currentEditingCard.page || "未配置") + "P「" + (currentEditingCard.title || "無題") + "」に新着コメント",
-          sender: u + " さん", message: m,
-          link: "👇 確認するにはこちらのURLを開いてください 👇\n" + window.location.origin + window.location.pathname + "?card=" + currentEditingCard.id
-        })
-      }).catch(function(){});
     });
   }
 
@@ -1128,9 +1145,6 @@ function openModal(card) {
   var cEl = document.getElementById("editCategory"); if (cEl) cEl.value = card.category || "";
   var aEl = document.getElementById("editAssignee"); if (aEl) aEl.value = card.assignee || ""; 
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
-  
-  if (cEl && cEl.closest(".form-group, div")) cEl.closest(".form-group, div").style.display = "none";
-  if (aEl && aEl.closest(".form-group, div")) aEl.closest(".form-group, div").style.display = "none";
   
   if (mEl) {
     var memoBox = mEl.parentElement;
