@@ -43,10 +43,9 @@ var i18nDict = {
     memo: "詳細メモ・指示事項", memoPlaceholder: "注意事項や文字校正などのメモ...",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除",
     save: "自動保存中...", cancel: "キャンセル", sendInvite: "招待メール送信",
-    frontCover: "表紙", backCover: "裏表紙", coverLabel: "表紙・裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
+    frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
     statusUnset: "未設定", statusRough: "ラフ", status1st: "初校",
     status2nd: "再校", statusCheck: "責了", statusDone: "校了",
-    "未設定": "未設定", "ラフ": "ラフ", "初校": "初校", "再校": "再校", "責了": "責了", "校了": "校了",
     sortModalTitle: "📋 リスト表示でページ順を並び替え",
     sortModalDesc: "行を上下にドラッグ＆ドロップして順序を入れ替えてください。(空白ページも含みます)",
     sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)",
@@ -79,10 +78,9 @@ var i18nDict = {
     memo: "Memo / Instructions", memoPlaceholder: "Notes, corrections...",
     chat: "Chat / Comments", send: "Send", deleteCard: "Delete Card",
     save: "Saving...", cancel: "Cancel", sendInvite: "Send Invite",
-    frontCover: "Front Cover", backCover: "Back Cover", coverLabel: "Front / Back Cover", spreadLabel: "", youOwner: "You (Owner)",
+    frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)",
     statusUnset: "Unset", statusRough: "Rough", status1st: "1st Check",
     status2nd: "Revising", statusCheck: "Done", statusDone: "Approved",
-    "未設定": "Unset", "ラフ": "Rough", "初校": "1st Check", "再校": "Revising", "責了": "Done", "校了": "Approved",
     sortModalTitle: "Sort Pages", sortModalDesc: "Drag and drop to reorder pages (including empty pages).",
     sortSaveBtn: "Save Order", emptyPageTitle: "(Empty Page)",
     menuExport: "Export ▾", menuTools: "Tools ▾",
@@ -125,7 +123,6 @@ var tempSortItemsList = []; var draggedSortIndex = null;
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
   
-  document.querySelectorAll(".dropdown-menu").forEach(m => m.remove());
   document.querySelectorAll("span, i, a, div").forEach(e => {
     if (e.innerText && e.innerText.trim() === "✏️") e.remove();
   });
@@ -139,7 +136,7 @@ document.addEventListener("DOMContentLoaded", function() {
     client.auth.onAuthStateChange(function(event, session) {
       if (session && session.user) {
         currentUser = session.user; hideLoginModal();
-        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenProjectOrCard(); });
+        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
       } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
         showLoginModal(); saveAndRender();
       }
@@ -147,39 +144,25 @@ document.addEventListener("DOMContentLoaded", function() {
     client.auth.getSession().then(function(res) {
       if (res.data && res.data.session) {
         currentUser = res.data.session.user; hideLoginModal();
-        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenProjectOrCard(); });
+        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
       } else if (!window.location.hash.includes('access_token')) {
         showLoginModal(); saveAndRender();
       }
     });
   } else {
-    showLoginModal(); saveAndRender(); checkUrlAndOpenProjectOrCard();
+    showLoginModal(); saveAndRender(); checkUrlAndOpenCard();
   }
 });
 
-function checkUrlAndOpenProjectOrCard() {
+function checkUrlAndOpenCard() {
   var urlParams = new URLSearchParams(window.location.search);
-  var targetProjectId = urlParams.get('project');
-  if (targetProjectId) {
-    var targetProject = allProjectsStore.projects.find(function(p) { return p.id === targetProjectId; });
-    if (targetProject) {
-      allProjectsStore.currentProjectId = targetProjectId;
-      projectState = targetProject;
-    }
-  }
-
   var targetCardId = urlParams.get('card');
   if (targetCardId && projectState.cards) {
     var targetCard = projectState.cards.find(function(c) { return c.id === targetCardId; });
     if (targetCard) {
       openModal(targetCard);
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
-  }
-  
-  if (targetProjectId || targetCardId) {
-    var newUrl = window.location.pathname;
-    if (targetProjectId) newUrl += "?project=" + targetProjectId;
-    window.history.replaceState({}, document.title, newUrl);
   }
 }
 
@@ -205,7 +188,6 @@ function hideLoginModal() { var lm = document.getElementById("loginModal"); if (
 
 function initAuthEvents() { /* 認証初期化 */ }
 
-// 🌟 受信処理：文字列化の誤作動を排除し、安全に配列を復元
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
@@ -250,7 +232,10 @@ function fetchProjectAndCardsFromCloud() {
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
-  client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
+  
+  var channel = client.channel('realtime_all_' + projectState.id);
+  
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
     fetchProjectAndCardsFromCloud().then(function() { 
       saveAndRender(); 
       if(currentEditingCard) {
@@ -258,14 +243,26 @@ function subscribeToCloudChanges() {
         if(updatedCard) {
           tempFilesList = updatedCard.files || [];
           tempLinksList = updatedCard.links || [];
+          currentEditingCard.thumbnail = updatedCard.thumbnail;
           renderMemoImagePreviews();
+          setupModalImageDropZone(updatedCard);
         }
       }
     }); 
-  }).subscribe();
+  });
+
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() { 
+    fetchProjectAndCardsFromCloud().then(function() { 
+      saveAndRender(); 
+      if(currentEditingCard) {
+        populateStatusOptions(currentEditingCard.status || "未設定");
+      }
+    }); 
+  });
+
+  channel.subscribe();
 }
 
-// 🌟 送信処理：400エラーを防ぐため、配列（JSONB）を直接送信する
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
@@ -273,7 +270,7 @@ function syncAllCardsToCloudWithDetails() {
   return client.from('projects').upsert({ 
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, 
     binding: projectState.binding, bg_image: projectState.bgImage,
-    custom_statuses: projectState.customStatuses || defaultCustomStatuses // 直接配列を渡す
+    custom_statuses: projectState.customStatuses || defaultCustomStatuses
   }).then(function(pRes) {
     if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
@@ -282,9 +279,9 @@ function syncAllCardsToCloudWithDetails() {
         id: c.id, project_id: projectState.id, title: c.title || "無題", 
         page: String(c.page || "枠外"), status: c.status || "未設定",
         memo: c.memo || "", thumbnail_url: c.thumbnail || "",
-        files: c.files || [], // 👈 直接配列を渡す（JSON.stringifyは不要！）
-        links: c.links || [], // 👈 直接配列を渡す
-        chats: c.chats || []  // 👈 直接配列を渡す
+        files: c.files || [], 
+        links: c.links || [], 
+        chats: c.chats || []  
       }; 
     });
     return client.from('cards').upsert(cardRecords).then(function(cRes) {
@@ -441,45 +438,6 @@ function exportToJpg() {
   } else { window.print(); }
 }
 
-function toggleDropdownPopover(targetBtn, menuType) {
-  var existing = document.getElementById("activeDropdownPopover");
-  if (existing) {
-    var same = existing.dataset.type === menuType;
-    existing.remove();
-    if (same) return;
-  }
-
-  var rect = targetBtn.getBoundingClientRect();
-  var menu = document.createElement("div");
-  menu.id = "activeDropdownPopover";
-  menu.dataset.type = menuType;
-  menu.style.cssText = `position:fixed; top:${rect.bottom + 4}px; left:${rect.left}px; background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 10px 25px rgba(0,0,0,0.15); z-index:10000; display:flex; flex-direction:column; min-width:160px; overflow:hidden; padding:4px 0;`;
-
-  var d = i18nDict[currentLang] || i18nDict.ja;
-  var items = [
-    { label: "📄 " + d.exportPdf, action: exportToPdf },
-    { label: "🖼️ " + d.exportJpg, action: exportToJpg },
-    { label: "💾 " + d.exportJson, action: exportProjectJson },
-    { label: "📂 " + d.importJson, action: importProjectJson }
-  ];
-
-  items.forEach(it => {
-    var row = document.createElement("div");
-    row.style.cssText = "padding:10px 16px; font-size:13px; color:#2d3748; cursor:pointer; transition:background 0.1s;";
-    row.innerText = it.label;
-    row.onmouseover = function() { row.style.background = "#ebf8ff"; };
-    row.onmouseout = function() { row.style.background = "#fff"; };
-    row.onclick = function(e) {
-      e.stopPropagation();
-      menu.remove();
-      it.action();
-    };
-    menu.appendChild(row);
-  });
-
-  document.body.appendChild(menu);
-}
-
 function exportProjectJson() {
   var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(projectState, null, 2));
   var downloadAnchor = document.createElement('a');
@@ -490,28 +448,23 @@ function exportProjectJson() {
   downloadAnchor.remove();
 }
 
-function importProjectJson() {
-  var fileInput = document.createElement("input");
-  fileInput.type = "file"; fileInput.accept = ".json";
-  fileInput.onchange = function(e) {
-    if (e.target.files && e.target.files[0]) {
-      var reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          var imported = JSON.parse(evt.target.result);
-          if (imported && imported.id) {
-            pushUndo();
-            projectState = imported;
-            syncProjectToCloud();
-            saveAndRender();
-            alert("JSONファイルからプロジェクトを復元しました！");
-          }
-        } catch(err) { alert("JSONファイルの読み込みに失敗しました。"); }
-      };
-      reader.readAsText(e.target.files[0]);
-    }
-  };
-  fileInput.click();
+function importProjectJson(e) {
+  if (e.target.files && e.target.files[0]) {
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        var imported = JSON.parse(evt.target.result);
+        if (imported && imported.id) {
+          pushUndo();
+          projectState = imported;
+          syncProjectToCloud();
+          saveAndRender();
+          alert("JSONファイルからプロジェクトを復元しました！");
+        }
+      } catch(err) { alert("JSONファイルの読み込みに失敗しました。"); }
+    };
+    reader.readAsText(e.target.files[0]);
+  }
 }
 
 function renameCurrentProject() {
@@ -526,23 +479,14 @@ function renameCurrentProject() {
 }
 
 function sendInviteEmail(email, message) {
-  if (!email || !email.includes("@")) return alert(currentLang === "en" ? "Please enter a valid email address." : "有効なメールアドレスを入力してください。");
+  if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
   
-  var appUrl = window.location.origin + window.location.pathname + "?project=" + projectState.id;
+  var appUrl = window.location.origin + window.location.pathname;
   var pTitle = projectState.title || "新冊子企画";
 
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
-  alert(email + (currentLang === "en" ? " invited!" : " へ招待メールを送信しました！"));
-
-  pushUndo();
-  if (!projectState.collaborators) projectState.collaborators = [];
-  var existing = projectState.collaborators.find(function(c) { return c.email === email; });
-  if (!existing) {
-    projectState.collaborators.push({ email: email, name: email.split('@')[0] });
-    syncProjectToCloud();
-    renderCollaborators();
-  }
+  alert(email + " へ招待メールを送信しました！");
 
   fetch("https://formspree.io/f/xoealopw", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -554,50 +498,65 @@ function sendInviteEmail(email, message) {
   }).catch(function(e) { console.log("Invite Email Error:", e); });
 }
 
-function renderCollaborators() {
-  var list = document.getElementById("memberList");
-  if (!list) return;
-  list.innerHTML = "";
-  if (!projectState.collaborators) projectState.collaborators = [];
+function showMentionPopover(input, searchStr) {
+  var pop = document.getElementById("mentionPopover");
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "mentionPopover";
+    pop.style.cssText = "position:absolute; background:#fff; border:1px solid #cbd5e0; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:10001; max-height:150px; overflow-y:auto; padding:4px 0; font-size:12px; min-width:120px;";
+    document.body.appendChild(pop);
+  }
+  pop.innerHTML = "";
   
-  projectState.collaborators.forEach(function(member, idx) {
-    var tag = document.createElement("span");
-    tag.className = "member-tag";
-    tag.innerText = member.name || member.email;
-    tag.title = member.email;
-    
-    tag.onclick = function() {
-      var d = i18nDict[currentLang] || i18nDict.ja;
-      var promptText = (currentLang === "en") ? "Edit member name:" : "メンバーの名前を変更:";
-      var newName = prompt(promptText, member.name);
-      if (newName !== null && newName.trim() !== "") {
-        pushUndo();
-        member.name = newName.trim();
-        syncProjectToCloud();
-        renderCollaborators();
-      }
-    };
-
-    if (idx !== 0) { 
-      var delBtn = document.createElement("button");
-      delBtn.className = "remove-member-btn";
-      delBtn.innerText = "×";
-      delBtn.title = (currentLang === "en") ? "Remove" : "削除";
-      delBtn.onclick = function(e) {
+  var rect = input.getBoundingClientRect();
+  pop.style.left = rect.left + "px";
+  pop.style.top = (rect.bottom + 2) + "px";
+  
+  var members = projectState.collaborators || [];
+  var filtered = members.filter(m => (m.name || m.email).toLowerCase().includes(searchStr));
+  
+  if (filtered.length === 0) {
+    pop.innerHTML = '<div style="padding:6px 12px; color:#a0aec0;">候補なし</div>';
+  } else {
+    filtered.forEach(m => {
+      var item = document.createElement("div");
+      item.style.cssText = "padding:6px 12px; cursor:pointer; color:#2d3748; transition:background 0.1s;";
+      item.innerText = m.name || m.email;
+      item.onmouseover = function() { item.style.background = "#ebf8ff"; };
+      item.onmouseout = function() { item.style.background = "#fff"; };
+      item.onclick = function(e) {
         e.stopPropagation();
-        var confirmText = (currentLang === "en") ? "Remove " + member.name + "?" : member.name + " をメンバーから削除しますか？";
-        if (confirm(confirmText)) {
-          pushUndo();
-          projectState.collaborators.splice(idx, 1);
-          syncProjectToCloud();
-          renderCollaborators();
+        var val = input.value;
+        var cursor = input.selectionStart;
+        var textBefore = val.slice(0, cursor);
+        var textAfter = val.slice(cursor);
+        var match = textBefore.match(/@(\w*)$/);
+        if (match) {
+          var replaceStart = match.index;
+          input.value = val.slice(0, replaceStart) + "@" + (m.name || m.email) + " " + textAfter;
+          input.focus();
         }
+        pop.remove();
       };
-      tag.appendChild(delBtn);
-    }
-    
-    list.appendChild(tag);
-  });
+      pop.appendChild(item);
+    });
+  }
+}
+
+function handleMentionInput(e) {
+  var input = e.target;
+  var val = input.value;
+  var cursor = input.selectionStart;
+  var textBefore = val.slice(0, cursor);
+  var pop = document.getElementById("mentionPopover");
+  
+  var match = textBefore.match(/@(\w*)$/);
+  if (match) {
+    var searchStr = match[1].toLowerCase();
+    showMentionPopover(input, searchStr);
+  } else {
+    if (pop) pop.remove();
+  }
 }
 
 function initEvents() {
@@ -642,6 +601,35 @@ function initEvents() {
     }
   });
 
+  var exportPdfBtn = document.getElementById("exportPdfBtn");
+  if(exportPdfBtn) exportPdfBtn.addEventListener("click", exportToPdf);
+  var exportJpgBtn = document.getElementById("exportJpgBtn");
+  if(exportJpgBtn) exportJpgBtn.addEventListener("click", exportToJpg);
+  var exportJsonBtn = document.getElementById("exportJsonBtn");
+  if(exportJsonBtn) exportJsonBtn.addEventListener("click", exportProjectJson);
+  var importJsonInput = document.getElementById("importJsonInput");
+  if(importJsonInput) importJsonInput.addEventListener("change", importProjectJson);
+
+  var shareBtn = document.getElementById("shareBtn");
+  if(shareBtn) shareBtn.addEventListener("click", function() {
+    var im = document.getElementById("inviteModal");
+    if(im) { im.classList.add("active"); im.style.display = "flex"; }
+    document.querySelectorAll(".dropdown-content").forEach(c => c.style.display = "none");
+  });
+
+  var bgChangeBtn = document.getElementById("bgChangeBtn");
+  if(bgChangeBtn) bgChangeBtn.addEventListener("click", function() {
+    document.getElementById("bgFileInput").click();
+    document.querySelectorAll(".dropdown-content").forEach(c => c.style.display = "none");
+  });
+  
+  var bgFileInput = document.getElementById("bgFileInput");
+  if(bgFileInput) bgFileInput.addEventListener("change", function(evt) {
+    if(evt.target.files && evt.target.files.length > 0) {
+      uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) { projectState.bgImage = url; syncProjectToCloud(); saveAndRender(); });
+    }
+  });
+
   document.addEventListener("click", function(e) {
     var target = e.target;
     var elem = target.closest("button, .btn, div, span, a");
@@ -653,15 +641,9 @@ function initEvents() {
       return;
     }
 
-    if (txt.includes("順序変更") || txt.includes("Sort Pages") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
+    if (txt.includes("順序変更") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
       e.preventDefault(); e.stopPropagation();
       createAndShowSortModal();
-      return;
-    }
-
-    if (txt.includes("書き出し") || txt.includes("保存 ▾") || txt.includes("Export")) {
-      e.preventDefault(); e.stopPropagation();
-      toggleDropdownPopover(elem, "export");
       return;
     }
 
@@ -676,39 +658,25 @@ function initEvents() {
       return;
     }
 
-    if (!target.closest("#activeDropdownPopover")) {
-      var pop = document.getElementById("activeDropdownPopover");
-      if(pop) pop.remove();
-    }
-  });
-
-  document.addEventListener("click", function(e) {
-    if(e.target.innerText && (e.target.innerText.includes("メンバー招待") || e.target.innerText.includes("Invite"))) {
-      var im = document.getElementById("inviteModal");
-      if (!im) {
-        im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
-        im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-        im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">
-          <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>
-          <input type="email" id="inviteEmailInput" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">
-          <textarea id="inviteMsgInput" placeholder="台割の共同編集をお願いします！" style="width:100%;height:60px;padding:8px;margin-bottom:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:4px;"></textarea>
-          <button id="sendInviteSubmitBtn" style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待メール送信</button>
-        </div>`;
-        document.body.appendChild(im);
+    var dropdownBtn = target.closest(".dropdown-btn");
+    if (dropdownBtn) {
+      e.preventDefault(); e.stopPropagation();
+      var content = dropdownBtn.nextElementSibling;
+      if (content && content.classList.contains("dropdown-content")) {
+        var isShowing = content.style.display === "block";
+        document.querySelectorAll(".dropdown-content").forEach(c => c.style.display = "none");
+        if (!isShowing) content.style.display = "block";
       }
-      im.classList.add("active"); im.style.display = "flex";
-      var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
+      return;
     }
-    if(e.target.innerText && (e.target.innerText.includes("背景変更") || e.target.innerText.includes("Change BG"))) {
-      var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
-      var fileInput = document.createElement("input");
-      fileInput.type = "file"; fileInput.accept = "image/*";
-      fileInput.onchange = function(evt) {
-        if(evt.target.files && evt.target.files.length > 0) {
-          uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) { projectState.bgImage = url; syncProjectToCloud(); saveAndRender(); });
-        }
-      };
-      fileInput.click();
+
+    if (!target.closest(".dropdown-menu-wrapper")) {
+      document.querySelectorAll(".dropdown-content").forEach(c => c.style.display = "none");
+    }
+
+    if (!target.closest("#mentionPopover") && !target.closest("#chatMsgInput")) {
+      var pop = document.getElementById("mentionPopover");
+      if (pop) pop.remove();
     }
   });
 
@@ -745,6 +713,13 @@ function initEvents() {
     var el = document.getElementById(id);
     if (el) { el.addEventListener("input", triggerAutoSaveCard); el.addEventListener("change", triggerAutoSaveCard); }
   });
+
+  var chatMsgInput = document.getElementById("chatMsgInput");
+  if (chatMsgInput) {
+    chatMsgInput.addEventListener("input", function(e) {
+      handleMentionInput(e);
+    });
+  }
 
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
@@ -1027,7 +1002,7 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); renderCollaborators(); updateUndoRedoButtons(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
 
 function renderGrid() {
   renderProjectDropdown(); renderPageSelectOptions();
