@@ -24,7 +24,6 @@ function getSupabaseClient() {
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
 
-// 🌟 多言語辞書（プロンプト文言等も完全追加）
 var i18nDict = {
   ja: {
     undo: "戻る", redo: "進む", binding: "綴じ方向:",
@@ -184,15 +183,21 @@ function showLoginModal() { var lm = document.getElementById("loginModal"); if (
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
 function initAuthEvents() { /* 省略 */ }
 
+// 🌟 マルチデバイス完全同期：ステータス色設定および添付画像をSupabaseから取得
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
   return client.from('projects').select('*').limit(1).then(function(pRes) {
     if (pRes.data && pRes.data[0]) {
       var p = pRes.data[0];
-      projectState.id = p.id || projectState.id; projectState.title = p.title || projectState.title;
+      projectState.id = p.id || projectState.id; 
+      projectState.title = p.title || projectState.title;
       projectState.totalPages = p.total_pages || projectState.totalPages;
-      projectState.binding = p.binding || projectState.binding; projectState.bgImage = p.bg_image || projectState.bgImage;
+      projectState.binding = p.binding || projectState.binding; 
+      projectState.bgImage = p.bg_image || projectState.bgImage;
+      if (p.custom_statuses) {
+        try { projectState.customStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses; } catch(e){}
+      }
     }
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
       if (cRes.data && cRes.data.length > 0) {
@@ -218,18 +223,23 @@ function subscribeToCloudChanges() {
   client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); }); }).subscribe();
 }
 
+// 🌟 マルチデバイス完全同期：ステータス色設定および詳細メモ添付画像をSupabaseへ保存
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
 
-  return client.from('projects').upsert({ id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, binding: projectState.binding, bg_image: projectState.bgImage })
-  .then(function(pRes) {
+  return client.from('projects').upsert({ 
+    id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, 
+    binding: projectState.binding, bg_image: projectState.bgImage,
+    custom_statuses: JSON.stringify(projectState.customStatuses || defaultCustomStatuses)
+  }).then(function(pRes) {
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
     var cardRecords = projectState.cards.map(function(c) { 
       return { 
         id: c.id, project_id: projectState.id, title: c.title || "無題", 
         page: String(c.page || "枠外"), status: c.status || "未設定",
-        thumbnail_url: c.thumbnail || ""
+        memo: c.memo || "", thumbnail_url: c.thumbnail || "",
+        files: c.files || [], links: c.links || [], chats: c.chats || []
       }; 
     });
     return client.from('cards').upsert(cardRecords).then(function() { return { success: true }; }).catch(function(){});
@@ -240,7 +250,6 @@ function syncProjectToCloud() { syncAllCardsToCloudWithDetails(); }
 function syncCardToCloud(c) { syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) { var client = getSupabaseClient(); if (client) client.from('cards').delete().eq('id', id).catch(function(){}); }
 
-// 🌟 画像ファイルを高画質のまま超軽量化する圧縮処理（表示切れ・同期エラーを根絶）
 function processFileToFastThumbnail(file, maxPx, quality, cb) {
   if (!file) return cb("");
   var reader = new FileReader();
@@ -388,7 +397,6 @@ function exportToJpg() {
   }
 }
 
-// 🌟 ポップアップメニューの単一表示制御 (重なりバグ完全解消)
 function toggleDropdownPopover(targetBtn, menuType) {
   var existing = document.getElementById("activeDropdownPopover");
   if (existing) {
@@ -463,7 +471,6 @@ function importProjectJson() {
   fileInput.click();
 }
 
-// 🌟 プロジェクトタイトルの変更関数
 function renameCurrentProject() {
   var d = i18nDict[currentLang] || i18nDict.ja;
   var newTitle = prompt(d.renameProjectPrompt || "プロジェクト名を変更:", projectState.title || "新冊子企画");
@@ -473,6 +480,31 @@ function renameCurrentProject() {
     syncProjectToCloud();
     saveAndRender();
   }
+}
+
+// 🌟 実招待メール送信機能（Formspree連携）
+function sendInviteEmail(email, message) {
+  if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
+  
+  var appUrl = window.location.origin + window.location.pathname;
+  var pTitle = projectState.title || "新冊子企画";
+
+  fetch("https://formspree.io/f/xoealopw", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      subject: "【PageLayout】プロジェクト「" + pTitle + "」の共同編集招待",
+      recipient: email,
+      message: message || "台割の共同編集をお願いします！",
+      link: "👇 こちらのリンクを開いて共同編集を開始してください 👇\n" + appUrl
+    })
+  }).then(function() {
+    alert(email + " へ招待メールを送信しました！");
+    var im = document.getElementById("inviteModal");
+    if (im) { im.style.display = "none"; im.classList.remove("active"); }
+  }).catch(function() {
+    alert("招待メールの送信に失敗しました。時間をおいて再試行してください。");
+  });
 }
 
 function initEvents() {
@@ -517,15 +549,13 @@ function initEvents() {
     }
   });
 
-  // 🌟 ボタンイベントの完全制御（ドロップダウン位置ズレ除去）
   document.addEventListener("click", function(e) {
     var target = e.target;
     var elem = target.closest("button, .btn, div, span, a");
     var txt = elem ? (elem.innerText || "").trim() : "";
     var elemId = elem ? elem.id : "";
 
-    // プロジェクトタイトル編集
-    if (target.id === "projectTitle" || target.classList.contains("edit-project-title") || txt.includes("✏️")) {
+    if (target.id === "projectTitle" || target.classList.contains("edit-project-title")) {
       renameCurrentProject();
       return;
     }
@@ -548,23 +578,38 @@ function initEvents() {
     }
   });
 
+  // 🌟 メンバー招待ダイアログ＆送信イベント
   document.addEventListener("click", function(e) {
-    if(e.target.innerText && (e.target.innerText.includes("メンバー招待") || e.target.innerText.includes("Invite"))) {
+    var txt = e.target.innerText || "";
+    if(txt.includes("メンバー招待") || txt.includes("Invite")) {
       var im = document.getElementById("inviteModal");
       if (!im) {
         im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
         im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-        im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">
-          <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>
-          <input type="email" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">
-          <button style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待を送信</button>
+        im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:360px;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><b style="font-size:15px;">✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;color:#a0aec0;">✖</span></div>
+          <div style="font-size:12px;color:#718096;margin-bottom:6px;">招待するメンバーのメールアドレス:</div>
+          <input type="email" id="inviteEmailInput" placeholder="example@company.com" style="width:100%;padding:10px;margin-bottom:12px;box-sizing:border-box;border:1px solid #cbd5e0;border-radius:4px;">
+          <div style="font-size:12px;color:#718096;margin-bottom:6px;">挨拶文・招待メッセージ:</div>
+          <textarea id="inviteMsgInput" placeholder="台割の共同編集をお願いします！" style="width:100%;height:60px;padding:8px;margin-bottom:16px;box-sizing:border-box;border:1px solid #cbd5e0;border-radius:4px;"></textarea>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="close-btn" style="padding:8px 16px;background:#e2e8f0;border:none;border-radius:4px;cursor:pointer;">キャンセル</button>
+            <button id="sendInviteSubmitBtn" style="padding:8px 16px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">招待メール送信</button>
+          </div>
         </div>`;
         document.body.appendChild(im);
       }
       im.classList.add("active"); im.style.display = "flex";
+      
+      im.querySelector("#sendInviteSubmitBtn").onclick = function() {
+        var email = im.querySelector("#inviteEmailInput").value.trim();
+        var msg = im.querySelector("#inviteMsgInput").value.trim();
+        sendInviteEmail(email, msg);
+      };
+
       var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
     }
-    if(e.target.innerText && (e.target.innerText.includes("背景変更") || e.target.innerText.includes("Change BG"))) {
+    if(txt.includes("背景変更") || txt.includes("Change BG")) {
       var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
       var fileInput = document.createElement("input");
       fileInput.type = "file"; fileInput.accept = "image/*";
@@ -870,46 +915,77 @@ function renderPageSelectOptions() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
 
-// 🌟 ロゴから本アイコン（📖）を消去 ＆ プロジェクトタイトル編集の統合
+// 🌟 右開き時の本文ページ並び順（右から左・右詰め）＆ タイトル表示の修復
 function renderGrid() {
   renderProjectDropdown(); renderPageSelectOptions();
   var grid = document.getElementById("daiwariGrid"), wg = document.getElementById("wakugaiGrid"), cg = document.getElementById("chushiGrid");
   if (!grid) return;
   grid.innerHTML = ""; if (wg) wg.innerHTML = ""; if (cg) cg.innerHTML = "";
   
+  // 🌟 プロジェクトタイトルの二重ペンアイコンを削去し、綺麗な単一タイトルに設定
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) {
-    titleEl.innerHTML = (projectState.title || "新冊子企画") + ' <span style="font-size:12px; cursor:pointer; color:#718096;" title="タイトルを変更">✏️</span>';
+    titleEl.innerText = projectState.title || "新冊子企画";
     titleEl.style.cursor = "pointer";
     titleEl.onclick = renameCurrentProject;
   }
 
-  // アプリ名ロゴを右側へスッキリ配置
   var logoEl = document.querySelector(".app-logo, .logo");
-  if (logoEl) {
-    logoEl.innerHTML = "<b>PageLayout</b>";
-  }
+  if (logoEl) { logoEl.innerHTML = "<b>PageLayout</b>"; }
 
   if (projectState.bgImage) {
     document.body.style.backgroundImage = "url('" + projectState.bgImage + "')";
     document.body.style.backgroundSize = "cover"; document.body.style.backgroundPosition = "center";
   } else { document.body.style.backgroundImage = "none"; }
 
-  var pairsData = []; var isRight = projectState.binding === "right", honbun = projectState.totalPages - 2;
+  var isRight = projectState.binding === "right";
+  var honbun = projectState.totalPages - 2;
   var d = i18nDict[currentLang] || i18nDict.ja;
   
+  // ペアデータ（見開き単位）の算出
+  var allPairs = [];
   if (isRight) {
-    pairsData.push({ labelL: "6 P", labelR: "5 P", pageL: "6", pageR: "5", title: "5 - 6 P" });
-    pairsData.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
-    pairsData.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
-    pairsData.push({ labelL: d.frontCover+"(H1)", labelR: d.backCover+"(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel || "表紙・裏表紙" });
-    for (var i = 7; i <= honbun; i += 2) { pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" }); }
+    // 1. 1行目（特殊）：1-6Pおよび表紙
+    allPairs.push({ labelL: "6 P", labelR: "5 P", pageL: "6", pageR: "5", title: "5 - 6 P" });
+    allPairs.push({ labelL: "4 P", labelR: "3 P", pageL: "4", pageR: "3", title: "3 - 4 P" });
+    allPairs.push({ labelL: "2 P", labelR: "1 P", pageL: "2", pageR: "1", title: "1 - 2 P" });
+    allPairs.push({ labelL: d.frontCover+"(H1)", labelR: d.backCover+"(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel || "表紙・裏表紙" });
+
+    // 2. 本文ページ（7P〜）：4ペア（8ページ分）ずつ行グループ化して「右から左」に並べる
+    var honbunPairs = [];
+    for (var i = 7; i <= honbun; i += 2) {
+      honbunPairs.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" });
+    }
+
+    // 4ペア（1行）単位で逆順（右から左）にグリッド配置
+    for (var r = 0; r < honbunPairs.length; r += 4) {
+      var rowPairs = honbunPairs.slice(r, r + 4);
+      // 右開き行（右詰め＆右から左へ並べる）
+      var rowDiv = document.createElement("div");
+      rowDiv.style.cssText = "display:flex; flex-direction:row-reverse; justify-content:flex-end; gap:12px; margin-bottom:16px; width:100%; flex-wrap:wrap;";
+      rowPairs.forEach(function(p) { createPairContainer(rowDiv, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
+      grid.appendChild(rowDiv);
+    }
   } else {
-    pairsData.push({ labelL: d.backCover+"(H4)", labelR: d.frontCover+"(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel || "表紙・裏表紙" });
-    for (var j = 1; j <= honbun; j += 2) { pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" }); }
+    // 左開き：左から右へ順次並べる
+    allPairs.push({ labelL: d.backCover+"(H4)", labelR: d.frontCover+"(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel || "表紙・裏表紙" });
+    for (var j = 1; j <= honbun; j += 2) { 
+      allPairs.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" }); 
+    }
+    var rowDiv = document.createElement("div");
+    rowDiv.style.cssText = "display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; width:100%;";
+    allPairs.forEach(function(p) { createPairContainer(rowDiv, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
+    grid.appendChild(rowDiv);
   }
 
-  pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
+  // 右開きの1行目を先頭に描画
+  if (isRight && allPairs.length > 0) {
+    var firstRow = document.createElement("div");
+    firstRow.style.cssText = "display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; width:100%;";
+    allPairs.forEach(function(p) { createPairContainer(firstRow, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
+    grid.insertBefore(firstRow, grid.firstChild);
+  }
+
   if (wg) { setupDropZone(wg, "枠外"); projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); }); }
 }
 
@@ -1245,20 +1321,4 @@ function deleteModalCard() {
   if (!currentEditingCard) return;
   var d = i18nDict[currentLang] || i18nDict.ja;
   if (confirm(d.confirmDeleteCard || "このカードを削除しますか？")) { deleteCardFromCloud(currentEditingCard.id); projectState.cards = projectState.cards.filter(function(c) { return c.id !== currentEditingCard.id; }); closeModal(); saveAndRender(); }
-}
-
-function processFileToFastThumbnail(file, maxPx, quality, cb) {
-  if (!file) return cb("");
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    var img = new Image();
-    img.onload = function() {
-      var cv = document.createElement("canvas"); var w = img.width, h = img.height;
-      if (w > maxPx) { h *= maxPx / w; w = maxPx; } 
-      cv.width = w; cv.height = h; cv.getContext("2d").drawImage(img, 0, 0, w, h); 
-      cb(cv.toDataURL("image/jpeg", quality));
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
 }
