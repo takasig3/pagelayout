@@ -99,7 +99,21 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 
 .layout-card.layout-spread { position: absolute !important; top: 28px !important; left: 6px !important; right: 6px !important; width: calc(100% - 12px) !important; height: auto !important; max-height: none !important; z-index: 100 !important; border: 1px solid #ced4da !important; box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important; background: #ffffff !important; box-sizing: border-box; overflow: visible; padding-bottom: 8px !important; }
 
-.card-thumb-img { width: 100%; max-height: 85px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block; pointer-events: none; }
+/* 🌟 画像アスペクト比を維持し枠内に納めるよう最適化 */
+.card-thumb-img {
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 85px !important;
+  object-fit: contain !important;
+  background: #f8f9fa;
+  border-radius: 3px;
+  margin: 0 auto 4px auto !important;
+  border: 1px solid #eee;
+  display: block !important;
+  pointer-events: none;
+}
+
 .card-badges-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
 .card-badge { display: inline-block; background: #ff9f43; color: #fff; padding: 2px 5px; border-radius: 3px; font-weight: bold; font-size: 10px; }
 .card-badge-status { background: #2ed573; }
