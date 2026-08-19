@@ -187,15 +187,20 @@ function initModalBackdropEvents() {
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
 
+function initAuthEvents() { /* 認証初期化 */ }
+
+// 🌟 受信処理：文字列化の誤作動を排除し、安全に配列を復元
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
   return client.from('projects').select('*').limit(1).then(function(pRes) {
     if (pRes.data && pRes.data[0]) {
       var p = pRes.data[0];
-      projectState.id = p.id || projectState.id; projectState.title = p.title || projectState.title;
+      projectState.id = p.id || projectState.id; 
+      projectState.title = p.title || projectState.title;
       projectState.totalPages = p.total_pages || projectState.totalPages;
-      projectState.binding = p.binding || projectState.binding; projectState.bgImage = p.bg_image || projectState.bgImage;
+      projectState.binding = p.binding || projectState.binding; 
+      projectState.bgImage = p.bg_image || projectState.bgImage;
       if (p.custom_statuses) {
         try { projectState.customStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses; } catch(e){}
       }
@@ -205,12 +210,20 @@ function fetchProjectAndCardsFromCloud() {
         var localCards = projectState.cards || [];
         projectState.cards = cRes.data.map(function(c) {
           var existing = localCards.find(function(lc) { return lc.id === c.id; }) || {};
+          
+          var parsedFiles = c.files || [];
+          var parsedLinks = c.links || [];
+          var parsedChats = c.chats || [];
+          if (typeof c.files === 'string') try { parsedFiles = JSON.parse(c.files); } catch(e){}
+          if (typeof c.links === 'string') try { parsedLinks = JSON.parse(c.links); } catch(e){}
+          if (typeof c.chats === 'string') try { parsedChats = JSON.parse(c.chats); } catch(e){}
+
           return {
             id: c.id, title: c.title || existing.title || "無題", page: c.page || existing.page || "枠外", 
             category: c.category || existing.category || "未設定", status: c.status || existing.status || "未設定",
             layoutType: c.layout_type || existing.layoutType || "normal", assignee: c.assignee || existing.assignee || "", 
             memo: c.memo || existing.memo || "", thumbnail: c.thumbnail_url || existing.thumbnail || "",
-            files: c.files || existing.files || [], links: c.links || existing.links || [], chats: c.chats || existing.chats || []
+            files: parsedFiles, links: parsedLinks, chats: parsedChats
           };
         });
       }
@@ -221,9 +234,22 @@ function fetchProjectAndCardsFromCloud() {
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
-  client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); }); }).subscribe();
+  client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
+    fetchProjectAndCardsFromCloud().then(function() { 
+      saveAndRender(); 
+      if(currentEditingCard) {
+        var updatedCard = projectState.cards.find(c => c.id === currentEditingCard.id);
+        if(updatedCard) {
+          tempFilesList = updatedCard.files || [];
+          tempLinksList = updatedCard.links || [];
+          renderMemoImagePreviews();
+        }
+      }
+    }); 
+  }).subscribe();
 }
 
+// 🌟 送信処理：400エラーを防ぐため、配列（JSONB）を直接送信する
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
@@ -231,18 +257,24 @@ function syncAllCardsToCloudWithDetails() {
   return client.from('projects').upsert({ 
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, 
     binding: projectState.binding, bg_image: projectState.bgImage,
-    custom_statuses: JSON.stringify(projectState.customStatuses || defaultCustomStatuses)
+    custom_statuses: projectState.customStatuses || defaultCustomStatuses // 直接配列を渡す
   }).then(function(pRes) {
+    if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
     var cardRecords = projectState.cards.map(function(c) { 
       return { 
         id: c.id, project_id: projectState.id, title: c.title || "無題", 
         page: String(c.page || "枠外"), status: c.status || "未設定",
         memo: c.memo || "", thumbnail_url: c.thumbnail || "",
-        files: c.files || [], links: c.links || [], chats: c.chats || []
+        files: c.files || [], // 👈 直接配列を渡す（JSON.stringifyは不要！）
+        links: c.links || [], // 👈 直接配列を渡す
+        chats: c.chats || []  // 👈 直接配列を渡す
       }; 
     });
-    return client.from('cards').upsert(cardRecords).then(function() { return { success: true }; }).catch(function(){});
+    return client.from('cards').upsert(cardRecords).then(function(cRes) {
+      if (cRes.error) console.warn("Cards Sync Error:", cRes.error.message);
+      return { success: true }; 
+    }).catch(function(){});
   }).catch(function(){});
 }
 
@@ -330,9 +362,11 @@ function populateStatusOptions(selVal) {
     dot.onclick = function(e) {
       e.stopPropagation();
       if(selVal === "未設定") return;
+      
       var stList = getStatusList().map(x => typeof x === 'string' ? {name: x, color: "#718096"} : Object.assign({}, x));
       var st = stList.find(x => x.name === selVal);
-      if(st) { st.color = c; } else { stList.push({ name: selVal, color: c }); }
+      if(st) { st.color = c; } 
+      else { stList.push({ name: selVal, color: c }); }
       
       projectState.customStatuses = stList;
       syncProjectToCloud();
@@ -419,9 +453,14 @@ function toggleDropdownPopover(targetBtn, menuType) {
     row.innerText = it.label;
     row.onmouseover = function() { row.style.background = "#ebf8ff"; };
     row.onmouseout = function() { row.style.background = "#fff"; };
-    row.onclick = function(e) { e.stopPropagation(); menu.remove(); it.action(); };
+    row.onclick = function(e) {
+      e.stopPropagation();
+      menu.remove();
+      it.action();
+    };
     menu.appendChild(row);
   });
+
   document.body.appendChild(menu);
 }
 
@@ -431,7 +470,8 @@ function exportProjectJson() {
   downloadAnchor.setAttribute("href", dataStr);
   downloadAnchor.setAttribute("download", (projectState.title || "pagelayout") + ".json");
   document.body.appendChild(downloadAnchor);
-  downloadAnchor.click(); downloadAnchor.remove();
+  downloadAnchor.click();
+  downloadAnchor.remove();
 }
 
 function importProjectJson() {
@@ -444,7 +484,10 @@ function importProjectJson() {
         try {
           var imported = JSON.parse(evt.target.result);
           if (imported && imported.id) {
-            pushUndo(); projectState = imported; syncProjectToCloud(); saveAndRender();
+            pushUndo();
+            projectState = imported;
+            syncProjectToCloud();
+            saveAndRender();
             alert("JSONファイルからプロジェクトを復元しました！");
           }
         } catch(err) { alert("JSONファイルの読み込みに失敗しました。"); }
@@ -459,18 +502,19 @@ function renameCurrentProject() {
   var d = i18nDict[currentLang] || i18nDict.ja;
   var newTitle = prompt(d.renameProjectPrompt || "プロジェクト名を変更:", projectState.title || "新冊子企画");
   if (newTitle && newTitle.trim()) {
-    pushUndo(); projectState.title = newTitle.trim(); syncProjectToCloud(); saveAndRender();
+    pushUndo();
+    projectState.title = newTitle.trim();
+    syncProjectToCloud();
+    saveAndRender();
   }
 }
 
-// 🌟 招待メール送信の確実な実行と通知
 function sendInviteEmail(email, message) {
   if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
   
   var appUrl = window.location.origin + window.location.pathname;
   var pTitle = projectState.title || "新冊子企画";
 
-  // 送信前にモーダルを閉じ、すぐに完了アラートを出す（UX向上）
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
   alert(email + " へ招待メールを送信しました！");
@@ -510,7 +554,8 @@ function initEvents() {
   if (bindSel) {
     var d = i18nDict[currentLang] || i18nDict.ja;
     if(bindSel.options && bindSel.options.length >= 2) {
-      bindSel.options[0].text = d.rightBinding; bindSel.options[1].text = d.leftBinding;
+      bindSel.options[0].text = d.rightBinding;
+      bindSel.options[1].text = d.leftBinding;
     }
     bindSel.addEventListener("change", function(e) { pushUndo(); projectState.binding = e.target.value; syncProjectToCloud(); saveAndRender(); });
   }
@@ -526,7 +571,6 @@ function initEvents() {
     }
   });
 
-  // 🌟 上部ボタンイベントの完全捕捉 🌟
   document.addEventListener("click", function(e) {
     var target = e.target;
     var elem = target.closest("button, .btn, div, span, a");
@@ -534,18 +578,22 @@ function initEvents() {
     var elemId = elem ? elem.id : "";
 
     if (target.id === "projectTitle" || target.classList.contains("edit-project-title")) {
-      renameCurrentProject(); return;
+      renameCurrentProject();
+      return;
     }
 
     if (txt.includes("順序変更") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
-      e.preventDefault(); e.stopPropagation(); createAndShowSortModal(); return;
+      e.preventDefault(); e.stopPropagation();
+      createAndShowSortModal();
+      return;
     }
 
     if (txt.includes("書き出し") || txt.includes("保存 ▾") || txt.includes("Export")) {
-      e.preventDefault(); e.stopPropagation(); toggleDropdownPopover(elem, "export"); return;
+      e.preventDefault(); e.stopPropagation();
+      toggleDropdownPopover(elem, "export");
+      return;
     }
 
-    // 🌟 招待メール送信ボタンの確実な捕捉
     if (elemId === "sendInviteSubmitBtn" || txt.includes("招待メール送信") || txt.includes("Send Invite")) {
       e.preventDefault(); e.stopPropagation();
       var im = document.getElementById("inviteModal");
@@ -558,7 +606,8 @@ function initEvents() {
     }
 
     if (!target.closest("#activeDropdownPopover")) {
-      var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
+      var pop = document.getElementById("activeDropdownPopover");
+      if(pop) pop.remove();
     }
   });
 
@@ -568,8 +617,6 @@ function initEvents() {
       if (!im) {
         im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
         im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-        
-        // 確実にIDを付与したHTML要素を生成
         im.innerHTML = `<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>
           <input type="email" id="inviteEmailInput" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">
@@ -583,7 +630,8 @@ function initEvents() {
     }
     if(e.target.innerText && (e.target.innerText.includes("背景変更") || e.target.innerText.includes("Change BG"))) {
       var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
-      var fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "image/*";
+      var fileInput = document.createElement("input");
+      fileInput.type = "file"; fileInput.accept = "image/*";
       fileInput.onchange = function(evt) {
         if(evt.target.files && evt.target.files.length > 0) {
           uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) { projectState.bgImage = url; syncProjectToCloud(); saveAndRender(); });
@@ -610,12 +658,14 @@ function initEvents() {
         if (newName && newName.trim()) {
            var list = getStatusList().map(x => typeof x === 'string' ? {name: x, color: "#718096"} : Object.assign({}, x));
            list.push({ name: newName.trim(), color: "#3498db" });
-           projectState.customStatuses = list; syncProjectToCloud(); 
+           projectState.customStatuses = list; 
+           syncProjectToCloud(); 
            populateStatusOptions(newName.trim());
            if(currentEditingCard) { currentEditingCard.status = newName.trim(); triggerAutoSaveCard(); }
         } else { populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定"); }
       } else {
-        triggerAutoSaveCard(); populateStatusOptions(e.target.value); 
+        triggerAutoSaveCard(); 
+        populateStatusOptions(e.target.value); 
       }
     });
   }
@@ -656,10 +706,14 @@ function initEvents() {
 }
 
 function getAllProjectPageSlots() {
-  var pages = []; pages.push("H1");
+  var pages = [];
+  pages.push("H1");
   var honbun = projectState.totalPages - 2;
-  for (var i = 1; i <= honbun; i++) { pages.push(String(i)); }
-  pages.push("H4"); return pages;
+  for (var i = 1; i <= honbun; i++) {
+    pages.push(String(i));
+  }
+  pages.push("H4");
+  return pages;
 }
 
 function createAndShowSortModal() {
@@ -672,6 +726,7 @@ function createAndShowSortModal() {
   }
 
   sm.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
+  
   sm.innerHTML = `
     <div style="background:#fff;padding:24px;border-radius:8px;width:420px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -689,34 +744,44 @@ function createAndShowSortModal() {
   sm.querySelector(".close-btn").onclick = function() { sm.style.display = "none"; sm.classList.remove("active"); };
   sm.querySelector("#saveSortBtn").onclick = function() { saveSortedOrder(); sm.style.display = "none"; sm.classList.remove("active"); };
 
-  sm.style.display = "flex"; sm.classList.add("active");
+  sm.style.display = "flex";
+  sm.classList.add("active");
   renderSortItems();
 }
 
 function renderSortItems() {
-  var container = document.getElementById("sortItemsContainer"); if(!container) return;
+  var container = document.getElementById("sortItemsContainer");
+  if(!container) return;
   container.innerHTML = "";
+  
   var slots = getAllProjectPageSlots();
   var itemsList = [];
 
   slots.forEach(function(pageVal) {
     var cardsOnPage = (projectState.cards || []).filter(c => String(c.page) === pageVal);
-    if (cardsOnPage.length > 0) { cardsOnPage.forEach(c => { itemsList.push({ pageVal: pageVal, card: c, isBlank: false }); }); } 
-    else { itemsList.push({ pageVal: pageVal, card: null, isBlank: true }); }
+    if (cardsOnPage.length > 0) {
+      cardsOnPage.forEach(c => { itemsList.push({ pageVal: pageVal, card: c, isBlank: false }); });
+    } else {
+      itemsList.push({ pageVal: pageVal, card: null, isBlank: true });
+    }
   });
 
-  tempSortItemsList = itemsList; renderSortItemsWithArray(tempSortItemsList);
+  tempSortItemsList = itemsList;
+  renderSortItemsWithArray(tempSortItemsList);
 }
 
 function renderSortItemsWithArray(arr) {
   tempSortItemsList = arr;
-  var container = document.getElementById("sortItemsContainer"); if(!container) return;
+  var container = document.getElementById("sortItemsContainer");
+  if(!container) return;
   container.innerHTML = "";
   var d = i18nDict[currentLang] || i18nDict.ja;
 
   arr.forEach(function(itemData, index) {
-    var item = document.createElement("div"); item.draggable = true;
+    var item = document.createElement("div");
+    item.draggable = true;
     item.style.cssText = "padding:10px;margin-bottom:6px;background:#fff;border:1px solid #cbd5e0;border-radius:6px;cursor:grab;display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px rgba(0,0,0,0.05);";
+    
     var pageLabel = itemData.pageVal === "H1" ? d.frontCover+"(H1)" : (itemData.pageVal === "H4" ? d.backCover+"(H4)" : itemData.pageVal + "P");
 
     if (!itemData.isBlank && itemData.card) {
@@ -744,7 +809,8 @@ function renderSortItemsWithArray(arr) {
 }
 
 function saveSortedOrder() {
-  pushUndo(); var slots = getAllProjectPageSlots();
+  pushUndo();
+  var slots = getAllProjectPageSlots();
   tempSortItemsList.forEach((itemData, idx) => {
     var assignedPage = slots[idx] || slots[slots.length - 1];
     if (!itemData.isBlank && itemData.card) {
@@ -777,13 +843,16 @@ function showConflictModal(draggedCardIds, targetPageNum, isNewFile) {
   }
 
   cm.style.display = "flex"; cm.classList.add("active");
+
   cm.querySelector("#conflictShiftBtn").onclick = function() { executeConflictResolution("shift", draggedCardIds, targetPageNum); cm.style.display = "none"; };
   cm.querySelector("#conflictSwapBtn").onclick = function() { executeConflictResolution("swap", draggedCardIds, targetPageNum); cm.style.display = "none"; };
   cm.querySelector("#conflictStackBtn").onclick = function() { executeConflictResolution("stack", draggedCardIds, targetPageNum); cm.style.display = "none"; };
 }
 
 function executeConflictResolution(mode, draggedCardIds, targetPageNum) {
-  pushUndo(); var targetP = parseInt(targetPageNum, 10); var cards = projectState.cards || [];
+  pushUndo();
+  var targetP = parseInt(targetPageNum, 10);
+  var cards = projectState.cards || [];
 
   if (mode === "stack") {
     draggedCardIds.forEach(id => { var c = cards.find(x => x.id === id); if (c) c.page = targetPageNum; });
@@ -836,8 +905,7 @@ function applyLanguage(lang) {
     if (dict[key]) el.innerHTML = dict[key];
   });
   
-  translateModal();
-  renderProjectDropdown(); renderPageSelectOptions(); renderGrid(); updateUndoRedoButtons();
+  translateModal(); renderProjectDropdown(); renderPageSelectOptions(); renderGrid(); updateUndoRedoButtons();
 }
 
 function translateModal() {
