@@ -67,7 +67,6 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 }
 .dropdown-content button, .dropdown-content label { color: #2d3748; padding: 8px 14px; text-decoration: none; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; font-size: 12px; font-weight: 500; cursor: pointer; box-sizing: border-box; }
 .dropdown-content button:hover, .dropdown-content label:hover { background-color: #f1f5f9; color: #0079bf; }
-.dropdown-menu-wrapper:hover .dropdown-content { display: block; }
 
 .action-btn { border: none; padding: 7px 14px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
 .action-btn.primary { background: #2ed573; color: white; box-shadow: 0 2px 6px rgba(46,213,115,0.3); }
