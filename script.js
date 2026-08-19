@@ -43,9 +43,10 @@ var i18nDict = {
     memo: "詳細メモ・指示事項", memoPlaceholder: "注意事項や文字校正などのメモ...",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除",
     save: "自動保存中...", cancel: "キャンセル", sendInvite: "招待メール送信",
-    frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
+    frontCover: "表紙", backCover: "裏表紙", coverLabel: "表紙・裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
     statusUnset: "未設定", statusRough: "ラフ", status1st: "初校",
     status2nd: "再校", statusCheck: "責了", statusDone: "校了",
+    "未設定": "未設定", "ラフ": "ラフ", "初校": "初校", "再校": "再校", "責了": "責了", "校了": "校了",
     sortModalTitle: "📋 リスト表示でページ順を並び替え",
     sortModalDesc: "行を上下にドラッグ＆ドロップして順序を入れ替えてください。(空白ページも含みます)",
     sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)",
@@ -78,9 +79,10 @@ var i18nDict = {
     memo: "Memo / Instructions", memoPlaceholder: "Notes, corrections...",
     chat: "Chat / Comments", send: "Send", deleteCard: "Delete Card",
     save: "Saving...", cancel: "Cancel", sendInvite: "Send Invite",
-    frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)",
+    frontCover: "Front Cover", backCover: "Back Cover", coverLabel: "Front / Back Cover", spreadLabel: "", youOwner: "You (Owner)",
     statusUnset: "Unset", statusRough: "Rough", status1st: "1st Check",
     status2nd: "Revising", statusCheck: "Done", statusDone: "Approved",
+    "未設定": "Unset", "ラフ": "Rough", "初校": "1st Check", "再校": "Revising", "責了": "Done", "校了": "Approved",
     sortModalTitle: "Sort Pages", sortModalDesc: "Drag and drop to reorder pages (including empty pages).",
     sortSaveBtn: "Save Order", emptyPageTitle: "(Empty Page)",
     menuExport: "Export ▾", menuTools: "Tools ▾",
@@ -137,7 +139,7 @@ document.addEventListener("DOMContentLoaded", function() {
     client.auth.onAuthStateChange(function(event, session) {
       if (session && session.user) {
         currentUser = session.user; hideLoginModal();
-        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenProjectOrCard(); });
       } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
         showLoginModal(); saveAndRender();
       }
@@ -145,25 +147,39 @@ document.addEventListener("DOMContentLoaded", function() {
     client.auth.getSession().then(function(res) {
       if (res.data && res.data.session) {
         currentUser = res.data.session.user; hideLoginModal();
-        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+        fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenProjectOrCard(); });
       } else if (!window.location.hash.includes('access_token')) {
         showLoginModal(); saveAndRender();
       }
     });
   } else {
-    showLoginModal(); saveAndRender(); checkUrlAndOpenCard();
+    showLoginModal(); saveAndRender(); checkUrlAndOpenProjectOrCard();
   }
 });
 
-function checkUrlAndOpenCard() {
+function checkUrlAndOpenProjectOrCard() {
   var urlParams = new URLSearchParams(window.location.search);
+  var targetProjectId = urlParams.get('project');
+  if (targetProjectId) {
+    var targetProject = allProjectsStore.projects.find(function(p) { return p.id === targetProjectId; });
+    if (targetProject) {
+      allProjectsStore.currentProjectId = targetProjectId;
+      projectState = targetProject;
+    }
+  }
+
   var targetCardId = urlParams.get('card');
   if (targetCardId && projectState.cards) {
     var targetCard = projectState.cards.find(function(c) { return c.id === targetCardId; });
     if (targetCard) {
       openModal(targetCard);
-      window.history.replaceState({}, document.title, window.location.pathname);
     }
+  }
+  
+  if (targetProjectId || targetCardId) {
+    var newUrl = window.location.pathname;
+    if (targetProjectId) newUrl += "?project=" + targetProjectId;
+    window.history.replaceState({}, document.title, newUrl);
   }
 }
 
@@ -510,14 +526,23 @@ function renameCurrentProject() {
 }
 
 function sendInviteEmail(email, message) {
-  if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
+  if (!email || !email.includes("@")) return alert(currentLang === "en" ? "Please enter a valid email address." : "有効なメールアドレスを入力してください。");
   
-  var appUrl = window.location.origin + window.location.pathname;
+  var appUrl = window.location.origin + window.location.pathname + "?project=" + projectState.id;
   var pTitle = projectState.title || "新冊子企画";
 
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
-  alert(email + " へ招待メールを送信しました！");
+  alert(email + (currentLang === "en" ? " invited!" : " へ招待メールを送信しました！"));
+
+  pushUndo();
+  if (!projectState.collaborators) projectState.collaborators = [];
+  var existing = projectState.collaborators.find(function(c) { return c.email === email; });
+  if (!existing) {
+    projectState.collaborators.push({ email: email, name: email.split('@')[0] });
+    syncProjectToCloud();
+    renderCollaborators();
+  }
 
   fetch("https://formspree.io/f/xoealopw", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -527,6 +552,52 @@ function sendInviteEmail(email, message) {
       link: "👇 こちらのリンクを開いて共同編集を開始してください 👇\n" + appUrl
     })
   }).catch(function(e) { console.log("Invite Email Error:", e); });
+}
+
+function renderCollaborators() {
+  var list = document.getElementById("memberList");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!projectState.collaborators) projectState.collaborators = [];
+  
+  projectState.collaborators.forEach(function(member, idx) {
+    var tag = document.createElement("span");
+    tag.className = "member-tag";
+    tag.innerText = member.name || member.email;
+    tag.title = member.email;
+    
+    tag.onclick = function() {
+      var d = i18nDict[currentLang] || i18nDict.ja;
+      var promptText = (currentLang === "en") ? "Edit member name:" : "メンバーの名前を変更:";
+      var newName = prompt(promptText, member.name);
+      if (newName !== null && newName.trim() !== "") {
+        pushUndo();
+        member.name = newName.trim();
+        syncProjectToCloud();
+        renderCollaborators();
+      }
+    };
+
+    if (idx !== 0) { 
+      var delBtn = document.createElement("button");
+      delBtn.className = "remove-member-btn";
+      delBtn.innerText = "×";
+      delBtn.title = (currentLang === "en") ? "Remove" : "削除";
+      delBtn.onclick = function(e) {
+        e.stopPropagation();
+        var confirmText = (currentLang === "en") ? "Remove " + member.name + "?" : member.name + " をメンバーから削除しますか？";
+        if (confirm(confirmText)) {
+          pushUndo();
+          projectState.collaborators.splice(idx, 1);
+          syncProjectToCloud();
+          renderCollaborators();
+        }
+      };
+      tag.appendChild(delBtn);
+    }
+    
+    list.appendChild(tag);
+  });
 }
 
 function initEvents() {
@@ -582,7 +653,7 @@ function initEvents() {
       return;
     }
 
-    if (txt.includes("順序変更") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
+    if (txt.includes("順序変更") || txt.includes("Sort Pages") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
       e.preventDefault(); e.stopPropagation();
       createAndShowSortModal();
       return;
@@ -956,7 +1027,7 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); renderCollaborators(); updateUndoRedoButtons(); }
 
 function renderGrid() {
   renderProjectDropdown(); renderPageSelectOptions();
