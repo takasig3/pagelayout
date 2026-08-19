@@ -480,6 +480,7 @@ function renameCurrentProject() {
   }
 }
 
+// 🌟 Supabase Edge Function (send-email) を経由した招待メール送信
 function sendInviteEmail(email, message) {
   if (!email || !email.includes("@")) return alert(currentLang === "en" ? "Please enter a valid email address." : "有効なメールアドレスを入力してください。");
   
@@ -500,8 +501,9 @@ function sendInviteEmail(email, message) {
 
   var client = getSupabaseClient();
   if (client) {
-    client.functions.invoke('send-invite-email', {
+    client.functions.invoke('send-email', {
       body: {
+        type: 'invite',
         recipient: email,
         message: message || "台割の共同編集をお願いします！",
         link: appUrl,
@@ -747,6 +749,7 @@ function initEvents() {
     });
   }
 
+  // 🌟 コメント送信時にも Supabase Edge Function (send-email) 経由で通知を送信
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
@@ -759,6 +762,20 @@ function initEvents() {
       tempChatsList.push({ user: u, msg: m, time: timeStr });
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread(); triggerAutoSaveCard();
+
+      var client = getSupabaseClient();
+      if (client) {
+        client.functions.invoke('send-email', {
+          body: {
+            type: 'comment',
+            cardTitle: currentEditingCard.title || "無題",
+            page: currentEditingCard.page || "未配置",
+            sender: u,
+            message: m,
+            link: window.location.origin + window.location.pathname + "?card=" + currentEditingCard.id
+          }
+        }).catch(function(e){ console.warn("Comment Notify Warning:", e); });
+      }
     });
   }
 
