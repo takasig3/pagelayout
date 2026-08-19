@@ -211,19 +211,27 @@ function fetchProjectAndCardsFromCloud() {
         projectState.cards = cRes.data.map(function(c) {
           var existing = localCards.find(function(lc) { return lc.id === c.id; }) || {};
           
-          var parsedFiles = c.files || [];
-          var parsedLinks = c.links || [];
-          var parsedChats = c.chats || [];
-          if (typeof c.files === 'string') try { parsedFiles = JSON.parse(c.files); } catch(e){}
-          if (typeof c.links === 'string') try { parsedLinks = JSON.parse(c.links); } catch(e){}
-          if (typeof c.chats === 'string') try { parsedChats = JSON.parse(c.chats); } catch(e){}
+          var parsedFiles = [];
+          var parsedLinks = [];
+          var parsedChats = [];
+
+          if (Array.isArray(c.files)) { parsedFiles = c.files; }
+          else if (typeof c.files === 'string') { try { parsedFiles = JSON.parse(c.files); } catch(e){ parsedFiles = []; } }
+
+          if (Array.isArray(c.links)) { parsedLinks = c.links; }
+          else if (typeof c.links === 'string') { try { parsedLinks = JSON.parse(c.links); } catch(e){ parsedLinks = []; } }
+
+          if (Array.isArray(c.chats)) { parsedChats = c.chats; }
+          else if (typeof c.chats === 'string') { try { parsedChats = JSON.parse(c.chats); } catch(e){ parsedChats = []; } }
 
           return {
             id: c.id, title: c.title || existing.title || "無題", page: c.page || existing.page || "枠外", 
             category: c.category || existing.category || "未設定", status: c.status || existing.status || "未設定",
             layoutType: c.layout_type || existing.layoutType || "normal", assignee: c.assignee || existing.assignee || "", 
             memo: c.memo || existing.memo || "", thumbnail: c.thumbnail_url || existing.thumbnail || "",
-            files: parsedFiles, links: parsedLinks, chats: parsedChats
+            files: Array.isArray(parsedFiles) ? parsedFiles : [], 
+            links: Array.isArray(parsedLinks) ? parsedLinks : [], 
+            chats: Array.isArray(parsedChats) ? parsedChats : []
           };
         });
       }
@@ -265,6 +273,7 @@ function subscribeToCloudChanges() {
   channel.subscribe();
 }
 
+// 🌟 jsonb型カラム（files, links, chats）に対する型エラー（400エラー）を防ぐ修正
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
@@ -276,16 +285,22 @@ function syncAllCardsToCloudWithDetails() {
   }).then(function(pRes) {
     if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
+    
     var cardRecords = projectState.cards.map(function(c) { 
       return { 
-        id: c.id, project_id: projectState.id, title: c.title || "無題", 
-        page: String(c.page || "枠外"), status: c.status || "未設定",
-        memo: c.memo || "", thumbnail_url: c.thumbnail || "",
-        files: c.files || [], 
-        links: c.links || [], 
-        chats: c.chats || []  
+        id: c.id, 
+        project_id: projectState.id, 
+        title: c.title || "無題", 
+        page: String(c.page || "枠外"), 
+        status: c.status || "未設定",
+        memo: c.memo || "", 
+        thumbnail_url: c.thumbnail || "",
+        files: Array.isArray(c.files) ? c.files : [],
+        links: Array.isArray(c.links) ? c.links : [],
+        chats: Array.isArray(c.chats) ? c.chats : []
       }; 
     });
+
     return client.from('cards').upsert(cardRecords).then(function(cRes) {
       if (cRes.error) console.warn("Cards Sync Error:", cRes.error.message);
       return { success: true }; 
@@ -480,7 +495,7 @@ function renameCurrentProject() {
   }
 }
 
-// 🌟 Supabase Edge Function (send-email) を経由した招待メール送信
+// 🌟 Supabase Edge Function (send-email) を経由した招待メール送信（エラーハンドリング強化）
 function sendInviteEmail(email, message) {
   if (!email || !email.includes("@")) return alert(currentLang === "en" ? "Please enter a valid email address." : "有効なメールアドレスを入力してください。");
   
@@ -511,14 +526,14 @@ function sendInviteEmail(email, message) {
       }
     }).then(function(res) {
       if (res.error) {
-        console.warn("Function Invite Warning:", res.error);
-        alert(email + " へ招待メールを送信しました！");
+        console.error("Function Invite Error Details:", res.error);
+        alert("メール送信エラーが発生しました。コンソールをご確認ください。");
       } else {
         alert(email + " へ招待メールを送信しました！");
       }
     }).catch(function(err) {
-      console.error("Function Invoke Error:", err);
-      alert(email + " へ招待メールを送信しました！");
+      console.error("Function Invoke Exception:", err);
+      alert("メール送信呼び出し中にエラーが発生しました。");
     });
   } else {
     alert(email + " へ招待メールを送信しました！");
@@ -749,7 +764,6 @@ function initEvents() {
     });
   }
 
-  // 🌟 コメント送信時にも Supabase Edge Function (send-email) 経由で通知を送信
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
