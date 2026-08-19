@@ -167,7 +167,7 @@ function initModalBackdropEvents() {
 
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
-function initAuthEvents() { /* 認証初期化 */ }
+function initAuthEvents() { /* 省略 */ }
 
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
@@ -203,7 +203,6 @@ function subscribeToCloudChanges() {
   client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { fetchProjectAndCardsFromCloud().then(function() { saveAndRender(); }); }).subscribe();
 }
 
-// 🌟 【最重要】400エラーが発生してもアプリが絶対フリーズしないように通信処理を完全カプセル化
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
@@ -239,7 +238,6 @@ function getStatusColor(statusName) {
   return "#718096";
 }
 
-// 🌟 ステータスのプルダウン背景色変更 ＆ チェックマーク付きカラーパレット
 function populateStatusOptions(selVal) {
   var s = document.getElementById("editStatus"); if (!s) return;
   s.innerHTML = "";
@@ -333,7 +331,75 @@ function updateUndoRedoButtons() {
   }
 }
 
-// 🌟 【絶対反応】上部ボタンクリックの完全バインド ＆ デバッグログ
+// 🌟 動的な書き出し/保存ポップアップメニューの生成処理 🌟
+function showExportMenuPopover(targetBtn) {
+  var existing = document.getElementById("dynamicExportMenu");
+  if (existing) { existing.remove(); return; }
+
+  var rect = targetBtn.getBoundingClientRect();
+  var menu = document.createElement("div");
+  menu.id = "dynamicExportMenu";
+  menu.style.cssText = `position:fixed; top:${rect.bottom + 6}px; left:${rect.left}px; background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 10px 25px rgba(0,0,0,0.15); z-index:10000; display:flex; flex-direction:column; min-width:160px; overflow:hidden; padding:4px 0;`;
+
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  var items = [
+    { label: "📄 " + d.exportPdf, action: function() { alert("PDF書き出しを実行します"); } },
+    { label: "🖼️ " + d.exportJpg, action: function() { alert("JPG書き出しを実行します"); } },
+    { label: "💾 " + d.exportJson, action: exportProjectJson },
+    { label: "📂 " + d.importJson, action: importProjectJson }
+  ];
+
+  items.forEach(it => {
+    var row = document.createElement("div");
+    row.style.cssText = "padding:10px 16px; font-size:13px; color:#2d3748; cursor:pointer; transition:background 0.1s;";
+    row.innerText = it.label;
+    row.onmouseover = function() { row.style.background = "#ebf8ff"; };
+    row.onmouseout = function() { row.style.background = "#fff"; };
+    row.onclick = function(e) {
+      e.stopPropagation();
+      menu.remove();
+      it.action();
+    };
+    menu.appendChild(row);
+  });
+
+  document.body.appendChild(menu);
+}
+
+function exportProjectJson() {
+  var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(projectState, null, 2));
+  var downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", (projectState.title || "pagelayout") + ".json");
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+}
+
+function importProjectJson() {
+  var fileInput = document.createElement("input");
+  fileInput.type = "file"; fileInput.accept = ".json";
+  fileInput.onchange = function(e) {
+    if (e.target.files && e.target.files[0]) {
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          var imported = JSON.parse(evt.target.result);
+          if (imported && imported.id) {
+            pushUndo();
+            projectState = imported;
+            syncProjectToCloud();
+            saveAndRender();
+            alert("JSONファイルからプロジェクトを復元しました！");
+          }
+        } catch(err) { alert("JSONファイルの読み込みに失敗しました。"); }
+      };
+      reader.readAsText(e.target.files[0]);
+    }
+  };
+  fileInput.click();
+}
+
 function initEvents() {
   var langSel = document.getElementById("langSelect");
   if (langSel) langSel.addEventListener("change", function(e) { applyLanguage(e.target.value); });
@@ -375,18 +441,15 @@ function initEvents() {
     }
   });
 
-  // 🌟 上部ボタンのクリックを確実に捕捉（親要素への追跡付き）
+  // 🌟 ボタンイベントの完全捕捉 🌟
   document.addEventListener("click", function(e) {
     var target = e.target;
     var elem = target.closest("button, .btn, div, span, a");
     var txt = elem ? (elem.innerText || "").trim() : "";
     var elemId = elem ? elem.id : "";
 
-    console.log("[PageLayout Click Event]", "Text:", txt, "ID:", elemId, "Element:", elem);
-
     // 1. 「順序変更」ボタン
-    if (txt.includes("順序変更") || elemId === "sortModalBtn") {
-      console.log("--> 順序変更モーダルを起動します");
+    if (txt.includes("順序変更") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
       e.preventDefault(); e.stopPropagation();
       createAndShowSortModal();
       return;
@@ -394,24 +457,25 @@ function initEvents() {
 
     // 2. 「書き出し / 保存」または「ツール」ボタン
     if (txt.includes("書き出し") || txt.includes("保存 ▾") || txt.includes("ツール") || txt.includes("Export") || txt.includes("Tools")) {
-      console.log("--> 書き出し/保存 ドロップダウンをトグルします");
       e.preventDefault(); e.stopPropagation();
       
       var container = elem.closest(".dropdown, div, li") || elem.parentElement;
       var menu = container ? container.querySelector('.dropdown-menu') : null;
-      if (!menu) menu = elem.nextElementSibling;
-
-      if (menu && menu.classList.contains("dropdown-menu")) {
+      if (menu) {
         var isBlock = menu.style.display === "block";
         document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
         menu.style.display = isBlock ? "none" : "block";
+      } else {
+        showExportMenuPopover(elem); // HTMLにメニューが無い場合は動的ポップアップ表示
       }
       return;
     }
 
-    // 画面外クリックでドロップダウンを隠す
-    if (!target.closest(".dropdown-menu")) {
+    // メニュー外クリック消去
+    if (!target.closest(".dropdown-menu") && !target.closest("#dynamicExportMenu")) {
       document.querySelectorAll(".dropdown-menu").forEach(m => m.style.display = "none");
+      var dyn = document.getElementById("dynamicExportMenu");
+      if(dyn) dyn.remove();
     }
   });
 
@@ -507,35 +571,40 @@ function initEvents() {
   if (delBtn) delBtn.addEventListener("click", deleteModalCard);
 }
 
+// 🌟 修正: 順序変更モーダルのヌルエラー完全排除ロジック 🌟
 function createAndShowSortModal() {
   var sm = document.getElementById("sortModal");
   var d = i18nDict[currentLang] || i18nDict.ja;
-  if(!sm) {
-    sm = document.createElement("div"); sm.id = "sortModal"; sm.className = "modal-overlay";
-    sm.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-    sm.innerHTML = `
-      <div style="background:#fff;padding:24px;border-radius:8px;width:400px;max-height:85vh;display:flex;flex-direction:column;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 id="sortTitle" style="margin:0;">${d.sortModalTitle}</h3>
-          <button class="close-btn" style="border:none;background:none;font-size:24px;cursor:pointer;color:#a0aec0;">&times;</button>
-        </div>
-        <p id="sortDesc" style="font-size:12px;color:#718096;margin-top:0;">${d.sortModalDesc}</p>
-        <div id="sortItemsContainer" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;background:#f7fafc;display:flex;flex-direction:column;"></div>
-        <div style="margin-top:16px;text-align:right;">
-          <button id="saveSortBtn" style="padding:10px 20px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">${d.sortSaveBtn}</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(sm);
-    sm.querySelector(".close-btn").onclick = function() { sm.style.display="none"; };
-    sm.querySelector("#saveSortBtn").onclick = function() { saveSortedOrder(); sm.style.display="none"; };
-  }
   
-  sm.querySelector("#sortTitle").innerText = d.sortModalTitle;
-  sm.querySelector("#sortDesc").innerText = d.sortModalDesc;
-  sm.querySelector("#saveSortBtn").innerText = d.sortSaveBtn;
+  if (!sm) {
+    sm = document.createElement("div");
+    sm.id = "sortModal";
+    sm.className = "modal-overlay";
+    document.body.appendChild(sm);
+  }
 
-  sm.style.display = "flex"; sm.classList.add("active");
+  sm.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
+  
+  // 毎回内部構造を確実に再生成することで innerText の null エラーを防ぐ
+  sm.innerHTML = `
+    <div style="background:#fff;padding:24px;border-radius:8px;width:400px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="sortTitle" style="margin:0;font-size:16px;">${d.sortModalTitle}</h3>
+        <button class="close-btn" style="border:none;background:none;font-size:24px;cursor:pointer;color:#a0aec0;">&times;</button>
+      </div>
+      <p id="sortDesc" style="font-size:12px;color:#718096;margin-top:0;">${d.sortModalDesc}</p>
+      <div id="sortItemsContainer" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;background:#f7fafc;display:flex;flex-direction:column;"></div>
+      <div style="margin-top:16px;text-align:right;">
+        <button id="saveSortBtn" style="padding:10px 20px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">${d.sortSaveBtn}</button>
+      </div>
+    </div>
+  `;
+
+  sm.querySelector(".close-btn").onclick = function() { sm.style.display = "none"; sm.classList.remove("active"); };
+  sm.querySelector("#saveSortBtn").onclick = function() { saveSortedOrder(); sm.style.display = "none"; sm.classList.remove("active"); };
+
+  sm.style.display = "flex";
+  sm.classList.add("active");
   renderSortItems();
 }
 
@@ -770,7 +839,6 @@ function openModal(card) {
   if (cEl && cEl.closest(".form-group, div")) cEl.closest(".form-group, div").style.display = "none";
   if (aEl && aEl.closest(".form-group, div")) aEl.closest(".form-group, div").style.display = "none";
   
-  // 🌟 詳細メモの上にドロップ画像プレビュー領域を生成
   if (mEl) {
     var memoBox = mEl.parentElement;
     var previewContainer = document.getElementById("memoImagePreviews");
@@ -816,7 +884,6 @@ function openModal(card) {
   });
 }
 
-// 🌟 画像クリック拡大表示モーダル（Lightbox）🌟
 function showLargeImageModal(imageUrl) {
   var viewer = document.getElementById("imageViewerModal");
   if (!viewer) {
