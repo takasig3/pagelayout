@@ -278,7 +278,9 @@ function fetchProjectAndCardsFromCloud() {
             category: c.category || existing.category || "未設定", status: c.status || existing.status || "未設定",
             layoutType: c.layout_type || existing.layoutType || "normal", assignee: c.assignee || existing.assignee || "", 
             memo: c.memo || existing.memo || "", thumbnail: c.thumbnail_url || existing.thumbnail || "",
-            files: parsedFiles, links: parsedLinks, chats: parsedChats
+            files: Array.isArray(parsedFiles) ? parsedFiles : [],
+            links: Array.isArray(parsedLinks) ? parsedLinks : [],
+            chats: Array.isArray(parsedChats) ? parsedChats : []
           };
         });
       }
@@ -286,12 +288,11 @@ function fetchProjectAndCardsFromCloud() {
   }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
 }
 
-/* Supabase Realtime：他端末での変更を検知して最新状態へ自動同期 */
+/* Supabase Realtime：他端末での変更をリアルタイム同期 */
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
   
-  // Cards テーブルの変更通知を監視
   client.channel('realtime_cards_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
       fetchProjectAndCardsFromCloud().then(function() { 
@@ -309,7 +310,6 @@ function subscribeToCloudChanges() {
       }); 
     }).subscribe();
 
-  // Projects テーブルの変更通知を監視 (プロジェクト名・メンバーなど)
   client.channel('realtime_projects_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
       fetchProjectAndCardsFromCloud().then(function() {
@@ -318,27 +318,36 @@ function subscribeToCloudChanges() {
     }).subscribe();
 }
 
+/* Supabase 送信処理：型エラー(400)回避のため JSON / 配列構造を厳格に保持 */
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
 
+  var collabsData = Array.isArray(projectState.collaborators) ? projectState.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
+  var statusesData = Array.isArray(projectState.customStatuses) ? projectState.customStatuses : defaultCustomStatuses;
+
   return client.from('projects').upsert({ 
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, 
     binding: projectState.binding, bg_image: projectState.bgImage,
-    collaborators: projectState.collaborators || [],
-    custom_statuses: projectState.customStatuses || defaultCustomStatuses
+    collaborators: collabsData,
+    custom_statuses: statusesData
   }).then(function(pRes) {
     if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
+
     var cardRecords = projectState.cards.map(function(c) { 
       return { 
-        id: c.id, project_id: projectState.id, title: c.title || "無題", 
-        page: String(c.page || "枠外"), status: c.status || "未設定",
+        id: c.id, 
+        project_id: projectState.id, 
+        title: c.title || "無題", 
+        page: String(c.page || "枠外"), 
+        status: c.status || "未設定",
         layout_type: c.layoutType || "normal",
-        memo: c.memo || "", thumbnail_url: c.thumbnail || "",
-        files: c.files || [],
-        links: c.links || [],
-        chats: c.chats || []
+        memo: c.memo || "", 
+        thumbnail_url: c.thumbnail || "",
+        files: Array.isArray(c.files) ? c.files : [],
+        links: Array.isArray(c.links) ? c.links : [],
+        chats: Array.isArray(c.chats) ? c.chats : []
       }; 
     });
     return client.from('cards').upsert(cardRecords).then(function(cRes) {
@@ -863,7 +872,25 @@ function initEvents() {
   if (editLayout) {
     editLayout.addEventListener("change", function(e) {
       if (currentEditingCard) {
-        currentEditingCard.layoutType = e.target.value;
+        var newStyle = e.target.value;
+        currentEditingCard.layoutType = newStyle;
+
+        // 見開き(spread)選択時：セットになっている反対側ページにカードがある場合、自動Shift発火
+        if (newStyle === "spread") {
+          var currentPageNum = parseInt(currentEditingCard.page, 10);
+          if (!isNaN(currentPageNum)) {
+            var partnerPageNum = (currentPageNum % 2 === 1) ? (currentPageNum + 1) : (currentPageNum - 1);
+            var partnerCard = projectState.cards.find(function(c) {
+              return String(c.page) === String(partnerPageNum) && c.id !== currentEditingCard.id;
+            });
+
+            if (partnerCard) {
+              // ペアページにカードが存在する場合、パートナー以降のカードを後ろに自動ずらし
+              executeConflictResolution("shift", [currentEditingCard.id], String(partnerPageNum));
+            }
+          }
+        }
+
         triggerAutoSaveCard();
       }
     });
@@ -1221,21 +1248,33 @@ function renderGrid() {
   
   if (isRight) {
     grid.style.direction = "rtl";
-    /* 右開きの時は H1(表紙)が左側、H4(裏表紙)が右側に配置 */
+    /* 右開き：左側に H1 (表紙)、右側に H4 (裏表紙) */
     pairsData.push({ labelL: d.frontCover+"(H1)", labelR: d.backCover+"(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel || "表紙・裏表紙" });
     for (var i = 1; i <= honbun; i += 2) { 
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" }); 
     }
   } else {
     grid.style.direction = "ltr";
-    pairsData.push({ labelL: d.frontCover+"(H1)", labelR: d.backCover+"(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel || "表紙・裏表紙" });
+    /* 左開き：左側に H4 (裏表紙)、右側に H1 (表紙) */
+    pairsData.push({ labelL: d.backCover+"(H4)", labelR: d.frontCover+"(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel || "表紙・裏表紙" });
     for (var j = 1; j <= honbun; j += 2) { 
       pairsData.push({ labelL: j + " P", labelR: (j + 1) + " P", pageL: String(j), pageR: String(j + 1), title: j + " - " + (j + 1) + " P" }); 
     }
   }
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
-  if (wg) { setupDropZone(wg, "枠外"); projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); }); }
+
+  // 枠外・未配置置き場のドロップゾーン初期化とレンダリング
+  if (wg) { 
+    setupDropZone(wg, "枠外"); 
+    projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); }); 
+  }
+
+  // 中止コース・未使用置き場のドロップゾーン初期化とレンダリング修復
+  if (cg) { 
+    setupDropZone(cg, "中止"); 
+    projectState.cards.filter(function(c) { return c.page === "中止"; }).forEach(function(c) { cg.appendChild(createCardElement(c)); }); 
+  }
 }
 
 function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pairTitle) {

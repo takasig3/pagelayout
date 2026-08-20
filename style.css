@@ -74,12 +74,12 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .action-btn.secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e0; }
 .action-btn.secondary:hover { background: #e2e8f0; }
 
-/* メインレイアウトとJPG出力用外枠余白 */
+/* メインレイアウトとJPG出力用広め横余白設定 */
 .main-layout {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 24px;
+  padding: 30px 50px;
   background: #ffffff;
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -120,8 +120,22 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .layout-card.selected { border: 2px solid #0079bf !important; background: #e6f7ff !important; box-shadow: 0 0 8px rgba(0,121,191,0.4); }
 .layout-card:active { cursor: grabbing; }
 
-/* 見開きカード (2Pにまたがる表示) */
-.layout-card.layout-spread { position: absolute !important; top: 28px !important; left: 6px !important; width: calc(200% + 6px) !important; height: auto !important; max-height: none !important; z-index: 100 !important; border: 2px solid #0079bf !important; box-shadow: 0 4px 12px rgba(0,121,191,0.25) !important; background: #ffffff !important; box-sizing: border-box; overflow: visible; padding: 6px !important; }
+/* 見開きカード (ペア枠の2P分全幅にまたがる配置) */
+.layout-card.layout-spread {
+  position: absolute !important;
+  top: 28px !important;
+  left: 6px !important;
+  width: calc(200% + 6px) !important;
+  height: auto !important;
+  max-height: none !important;
+  z-index: 100 !important;
+  border: 2px solid #0079bf !important;
+  box-shadow: 0 4px 12px rgba(0,121,191,0.25) !important;
+  background: #ffffff !important;
+  box-sizing: border-box;
+  overflow: visible;
+  padding: 6px !important;
+}
 
 /* サムネイル画像のアスペクト比保持設定 */
 .card-thumb-img {
