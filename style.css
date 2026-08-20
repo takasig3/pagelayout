@@ -67,7 +67,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 }
 .dropdown-content button, .dropdown-content label { color: #2d3748; padding: 8px 14px; text-decoration: none; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; font-size: 12px; font-weight: 500; cursor: pointer; box-sizing: border-box; }
 .dropdown-content button:hover, .dropdown-content label:hover { background-color: #f1f5f9; color: #0079bf; }
-.dropdown-menu-wrapper:hover .dropdown-content { display: block; }
+/* マウスオーバー自動開閉を無効化（クリックのみ制御） */
 
 .action-btn { border: none; padding: 7px 14px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
 .action-btn.primary { background: #2ed573; color: white; box-shadow: 0 2px 6px rgba(46,213,115,0.3); }
@@ -76,11 +76,25 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .action-btn.secondary:hover { background: #e2e8f0; }
 
 .main-layout { display: flex; flex-direction: column; gap: 20px; }
+
+/* 出力（PDF/JPG/印刷）時ヘッダー領域 */
+.export-header-info {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #cbd5e0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin-bottom: 4px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.export-header-title { font-size: 20px; font-weight: bold; color: #0079bf; margin-bottom: 4px; }
+.export-header-meta { font-size: 12px; color: #4a5568; margin-bottom: 6px; font-weight: 500; }
+.export-header-members { font-size: 12px; color: #2d3748; display: flex; gap: 8px; flex-wrap: wrap; }
+
 .daiwari-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .daiwari-grid.rtl-grid { direction: rtl; }
 .daiwari-grid.rtl-grid .pair-container { direction: ltr; }
 
-.pair-container { display: flex; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(4px); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; overflow: hidden; }
+.pair-container { display: flex; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(4px); border: 2px solid #0079bf; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); flex-direction: column; position: relative; overflow: visible; }
 .pair-header { background: rgba(244, 245, 247, 0.9); border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
 
 .pair-body { display: flex; min-height: 165px; position: relative; width: 100%; box-sizing: border-box; padding: 6px; gap: 6px; }
@@ -97,28 +111,13 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .layout-card.selected { border: 2px solid #0079bf !important; background: #e6f7ff !important; box-shadow: 0 0 8px rgba(0,121,191,0.4); }
 .layout-card:active { cursor: grabbing; }
 
-.layout-card.layout-spread { position: absolute !important; top: 28px !important; left: 6px !important; right: 6px !important; width: calc(100% - 12px) !important; height: auto !important; max-height: none !important; z-index: 100 !important; border: 1px solid #ced4da !important; box-shadow: 0 1px 2px rgba(0,0,0,0.08) !important; background: #ffffff !important; box-sizing: border-box; overflow: visible; padding-bottom: 8px !important; }
+/* 見開きカード (2Pにまたがる表示) */
+.layout-card.layout-spread { position: absolute !important; top: 28px !important; left: 6px !important; width: calc(200% + 6px) !important; height: auto !important; max-height: none !important; z-index: 100 !important; border: 2px solid #0079bf !important; box-shadow: 0 4px 12px rgba(0,121,191,0.25) !important; background: #ffffff !important; box-sizing: border-box; overflow: visible; padding: 6px !important; }
 
-/* 🌟 画像アスペクト比を維持し枠内に納めるよう最適化 */
-.card-thumb-img {
-  width: auto !important;
-  max-width: 100% !important;
-  height: auto !important;
-  max-height: 85px !important;
-  object-fit: contain !important;
-  background: #f8f9fa;
-  border-radius: 3px;
-  margin: 0 auto 4px auto !important;
-  border: 1px solid #eee;
-  display: block !important;
-  pointer-events: none;
-}
-
+.card-thumb-img { width: 100%; max-height: 85px; object-fit: contain; background: #f8f9fa; border-radius: 3px; margin-bottom: 4px; border: 1px solid #eee; display: block; pointer-events: none; }
 .card-badges-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
 .card-badge { display: inline-block; background: #ff9f43; color: #fff; padding: 2px 5px; border-radius: 3px; font-weight: bold; font-size: 10px; }
 .card-badge-status { background: #2ed573; }
-.card-badge-status.status-校了, .card-badge-status.status-責了 { background: #0079bf; }
-.card-badge-status.status-初校, .card-badge-status.status-再校 { background: #eb3b5a; }
 
 .card-title { font-weight: bold; font-size: 11px; word-break: break-all; line-height: 1.3; pointer-events: none; }
 .card-footer { margin-top: 4px; font-size: 10px; color: #6b778c; display: flex; justify-content: flex-start; font-weight: bold; }
@@ -149,6 +148,38 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .chat-msg-header { display: flex; justify-content: space-between; font-weight: bold; color: #0079bf; margin-bottom: 2px; font-size: 10px; }
 .chat-msg-time { color: #a0aec0; font-weight: normal; }
 .chat-input-row { display: flex; gap: 6px; }
+
+/* メンションサジェストポップオーバー */
+.mention-suggest-popover {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #cbd5e0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  z-index: 10000;
+  max-height: 140px;
+  overflow-y: auto;
+  margin-bottom: 4px;
+}
+.mention-item {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #2d3748;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #edf2f7;
+}
+.mention-item:hover {
+  background-color: #ebf8ff;
+  color: #0079bf;
+  font-weight: bold;
+}
 
 .link-input-row { display: flex; gap: 6px; }
 .link-input-row input[type="text"] { flex: 1; }

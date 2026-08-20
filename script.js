@@ -44,8 +44,7 @@ var i18nDict = {
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除",
     save: "自動保存中...", cancel: "キャンセル", sendInvite: "招待メール送信",
     frontCover: "表紙", backCover: "裏表紙", spreadLabel: "", youOwner: "あなた (作成者)",
-    statusUnset: "未設定", statusRough: "ラフ", status1st: "初校",
-    status2nd: "再校", statusCheck: "責了", statusDone: "校了",
+    statusUnset: "未設定",
     sortModalTitle: "📋 リスト表示でページ順を並び替え",
     sortModalDesc: "行を上下にドラッグ＆ドロップして順序を入れ替えてください。(空白ページも含みます)",
     sortSaveBtn: "順序を確定する", emptyPageTitle: "(空白ページ)",
@@ -79,8 +78,7 @@ var i18nDict = {
     chat: "Chat / Comments", send: "Send", deleteCard: "Delete Card",
     save: "Saving...", cancel: "Cancel", sendInvite: "Send Invite",
     frontCover: "Front Cover", backCover: "Back Cover", spreadLabel: "", youOwner: "You (Owner)",
-    statusUnset: "Unset", statusRough: "Rough", status1st: "1st Check",
-    status2nd: "Revising", statusCheck: "Done", statusDone: "Approved",
+    statusUnset: "Unset",
     sortModalTitle: "Sort Pages", sortModalDesc: "Drag and drop to reorder pages (including empty pages).",
     sortSaveBtn: "Save Order", emptyPageTitle: "(Empty Page)",
     menuExport: "Export ▾", menuTools: "Tools ▾",
@@ -98,10 +96,21 @@ var i18nDict = {
 
 var currentLang = "ja";
 
+/* B2B / 出版実務向け初期ステータスの拡張定義 */
 var defaultCustomStatuses = [
-  { name: "未設定", color: "#a0aec0" }, { name: "ラフ", color: "#f1c40f" },
-  { name: "初校", color: "#3498db" }, { name: "再校", color: "#e74c3c" },
-  { name: "責了", color: "#2ecc71" }, { name: "校了", color: "#9b59b6" }
+  { name: "未設定", color: "#a0aec0" },
+  { name: "企画・台割", color: "#718096" },
+  { name: "原稿待ち", color: "#e67e22" },
+  { name: "ラフ・絵コンテ", color: "#f1c40f" },
+  { name: "執筆・デザイン中", color: "#3498db" },
+  { name: "初校", color: "#e74c3c" },
+  { name: "再校", color: "#9b59b6" },
+  { name: "三校", color: "#8e44ad" },
+  { name: "色校正", color: "#16a085" },
+  { name: "裏朱確認", color: "#d35400" },
+  { name: "責了", color: "#2ecc71" },
+  { name: "校了", color: "#27ae60" },
+  { name: "下版・入稿済", color: "#2c3e50" }
 ];
 
 var allProjectsStore = {
@@ -311,6 +320,7 @@ function syncAllCardsToCloudWithDetails() {
       return { 
         id: c.id, project_id: projectState.id, title: c.title || "無題", 
         page: String(c.page || "枠外"), status: c.status || "未設定",
+        layout_type: c.layoutType || "normal",
         memo: c.memo || "", thumbnail_url: c.thumbnail || "",
         files: c.files || [],
         links: c.links || [],
@@ -460,12 +470,12 @@ function updateUndoRedoButtons() {
 
 function exportToPdf() { window.print(); }
 function exportToJpg() {
-  var grid = document.getElementById("daiwariGrid") || document.body;
+  var grid = document.getElementById("exportArea") || document.body;
   if (window.html2canvas) {
-    html2canvas(grid).then(function(canvas) {
+    html2canvas(grid, { scale: 2, useCORS: true }).then(function(canvas) {
       var link = document.createElement('a');
       link.download = (projectState.title || 'PageLayout') + '.jpg';
-      link.href = canvas.toDataURL('image/jpeg', 0.9);
+      link.href = canvas.toDataURL('image/jpeg', 0.95);
       link.click();
     });
   } else { window.print(); }
@@ -559,7 +569,7 @@ function sendInviteEmail(email, message) {
   if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
 
   var projSelectEl = document.querySelector('#projectSelect option:checked');
-  var currentProjectName = (projSelectEl ? projSelectEl.text : null) || projectState.title || 'new test';
+  var currentProjectName = (projSelectEl ? projSelectEl.text : null) || projectState.title || '新冊子企画';
 
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
@@ -641,6 +651,54 @@ function renderCollaborators() {
     tag.appendChild(nameSpan);
     tag.appendChild(removeBtn);
     memberListContainer.appendChild(tag);
+  });
+}
+
+function setupChatMentionSuggest() {
+  var chatInput = document.getElementById("chatMsgInput");
+  var suggestBox = document.getElementById("mentionSuggestBox");
+  if (!chatInput || !suggestBox) return;
+
+  chatInput.addEventListener("input", function() {
+    var val = chatInput.value;
+    var cursorStart = chatInput.selectionStart;
+    var textBeforeCursor = val.slice(0, cursorStart);
+    var atIndex = textBeforeCursor.lastIndexOf("@");
+
+    if (atIndex !== -1 && (atIndex === 0 || textBeforeCursor[atIndex - 1] === " " || textBeforeCursor[atIndex - 1] === " ")) {
+      var query = textBeforeCursor.slice(atIndex + 1).toLowerCase();
+      var members = projectState.collaborators || [{ name: "あなた (作成者)", email: "owner@co.com" }];
+      var filtered = members.filter(function(m) {
+        var name = (m.name || m.email || "").toLowerCase();
+        return name.includes(query);
+      });
+
+      if (filtered.length > 0) {
+        suggestBox.innerHTML = "";
+        filtered.forEach(function(m) {
+          var name = m.name || m.email;
+          var item = document.createElement("div");
+          item.className = "mention-item";
+          item.innerText = "👤 " + name;
+          item.onclick = function() {
+            var newText = val.slice(0, atIndex) + "@" + name + " " + val.slice(cursorStart);
+            chatInput.value = newText;
+            suggestBox.style.display = "none";
+            chatInput.focus();
+          };
+          suggestBox.appendChild(item);
+        });
+        suggestBox.style.display = "block";
+        return;
+      }
+    }
+    suggestBox.style.display = "none";
+  });
+
+  document.addEventListener("click", function(e) {
+    if (!suggestBox.contains(e.target) && e.target !== chatInput) {
+      suggestBox.style.display = "none";
+    }
   });
 }
 
@@ -785,10 +843,22 @@ function initEvents() {
     });
   }
 
+  var editLayout = document.getElementById("editLayoutType");
+  if (editLayout) {
+    editLayout.addEventListener("change", function(e) {
+      if (currentEditingCard) {
+        currentEditingCard.layoutType = e.target.value;
+        triggerAutoSaveCard();
+      }
+    });
+  }
+
   ["editTitle", "editCategory", "editAssignee", "editMemo"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) { el.addEventListener("input", triggerAutoSaveCard); el.addEventListener("change", triggerAutoSaveCard); }
   });
+
+  setupChatMentionSuggest();
 
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
@@ -956,9 +1026,14 @@ function showConflictModal(draggedCardIds, targetPageNum, isNewFile) {
 
   cm.style.display = "flex"; cm.classList.add("active");
 
-  cm.querySelector("#conflictShiftBtn").onclick = function() { executeConflictResolution("shift", draggedCardIds, targetPageNum); cm.style.display = "none"; };
-  cm.querySelector("#conflictSwapBtn").onclick = function() { executeConflictResolution("swap", draggedCardIds, targetPageNum); cm.style.display = "none"; };
-  cm.querySelector("#conflictStackBtn").onclick = function() { executeConflictResolution("stack", draggedCardIds, targetPageNum); cm.style.display = "none"; };
+  var closeCm = function() {
+    cm.style.display = "none";
+    cm.classList.remove("active");
+  };
+
+  cm.querySelector("#conflictShiftBtn").onclick = function() { executeConflictResolution("shift", draggedCardIds, targetPageNum); closeCm(); };
+  cm.querySelector("#conflictSwapBtn").onclick = function() { executeConflictResolution("swap", draggedCardIds, targetPageNum); closeCm(); };
+  cm.querySelector("#conflictStackBtn").onclick = function() { executeConflictResolution("stack", draggedCardIds, targetPageNum); closeCm(); };
 }
 
 function executeConflictResolution(mode, draggedCardIds, targetPageNum) {
@@ -1070,8 +1145,25 @@ function renderPageSelectOptions() {
 
 function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
 
+function renderExportHeader() {
+  var titleEl = document.getElementById("exportHeaderTitle");
+  var metaEl = document.getElementById("exportHeaderMeta");
+  var membersEl = document.getElementById("exportHeaderMembers");
+  if (!titleEl || !metaEl || !membersEl) return;
+
+  var pTitle = projectState.title || "新冊子企画";
+  var totalP = projectState.totalPages || 20;
+  var bindingText = projectState.binding === "right" ? "右開き" : "左開き";
+
+  titleEl.innerText = "📖 " + pTitle;
+  metaEl.innerText = "総ページ数: " + totalP + " P | 綴じ方向: " + bindingText;
+
+  var collabs = projectState.collaborators || [{ name: "あなた (作成者)", email: "owner@co.com" }];
+  membersEl.innerHTML = "<b>共同編集メンバー:</b> " + collabs.map(function(m) { return m.name || m.email; }).join(", ");
+}
+
 function renderGrid() {
-  renderProjectDropdown(); renderPageSelectOptions(); renderCollaborators();
+  renderProjectDropdown(); renderPageSelectOptions(); renderCollaborators(); renderExportHeader();
   var grid = document.getElementById("daiwariGrid"), wg = document.getElementById("wakugaiGrid"), cg = document.getElementById("chushiGrid");
   if (!grid) return;
   grid.innerHTML = ""; if (wg) wg.innerHTML = ""; if (cg) cg.innerHTML = "";
@@ -1097,7 +1189,8 @@ function renderGrid() {
   
   if (isRight) {
     grid.style.direction = "rtl";
-    pairsData.push({ labelL: d.backCover+"(H4)", labelR: d.frontCover+"(H1)", pageL: "H4", pageR: "H1", title: d.coverLabel || "表紙・裏表紙" });
+    /* 右開きの時は H1(表紙)が左側、H4(裏表紙)が右側に配置 */
+    pairsData.push({ labelL: d.frontCover+"(H1)", labelR: d.backCover+"(H4)", pageL: "H1", pageR: "H4", title: d.coverLabel || "表紙・裏表紙" });
     for (var i = 1; i <= honbun; i += 2) { 
       pairsData.push({ labelL: (i + 1) + " P", labelR: i + " P", pageL: String(i + 1), pageR: String(i), title: i + " - " + (i + 1) + " P" }); 
     }
@@ -1130,6 +1223,10 @@ function createPageBox(pageNum, labelText, hasSpread) {
 
 function createCardElement(card) {
   var el = document.createElement("div"); el.className = "layout-card"; el.draggable = true; el.id = card.id;
+  if (card.layoutType === "spread") {
+    el.classList.add("layout-spread");
+  }
+
   var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">') : "";
   var statusColor = getStatusColor(card.status);
   var d = i18nDict[currentLang] || i18nDict.ja;
@@ -1194,6 +1291,7 @@ function openModal(card) {
   var cEl = document.getElementById("editCategory"); if (cEl) cEl.value = card.category || "";
   var aEl = document.getElementById("editAssignee"); if (aEl) aEl.value = card.assignee || ""; 
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
+  var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
   
   if (cEl && cEl.closest(".form-group, div")) cEl.closest(".form-group, div").style.display = "none";
   if (aEl && aEl.closest(".form-group, div")) aEl.closest(".form-group, div").style.display = "none";
@@ -1219,6 +1317,24 @@ function openModal(card) {
               tempFilesList.push(url); card.files = tempFilesList;
               renderMemoImagePreviews(); triggerAutoSaveCard();
             });
+          }
+        });
+      }
+    };
+
+    /* クリップボードからの画像ペースト（貼り付け）処理を追加 */
+    mEl.onpaste = function(e) {
+      if (e.clipboardData && e.clipboardData.items) {
+        var items = Array.from(e.clipboardData.items);
+        items.forEach(function(item) {
+          if (item.type.indexOf("image") !== -1) {
+            var file = item.getAsFile();
+            if (file) {
+              uploadCompressedImageToSupabase(file, "file_" + Date.now()).then(function(url) {
+                tempFilesList.push(url); card.files = tempFilesList;
+                renderMemoImagePreviews(); triggerAutoSaveCard();
+              });
+            }
           }
         });
       }
@@ -1393,6 +1509,7 @@ function saveModalCardDataToMemory() {
   var tEl = document.getElementById("editTitle"); if (tEl) targetCard.title = tEl.value.trim() || "無題";
   var cEl = document.getElementById("editCategory"); if (cEl) targetCard.category = cEl.value.trim() || "未設定";
   var sEl = document.getElementById("editStatus"); if (sEl) targetCard.status = sEl.value || "未設定";
+  var lEl = document.getElementById("editLayoutType"); if (lEl) targetCard.layoutType = lEl.value || "normal";
   var aEl = document.getElementById("editAssignee"); if (aEl) targetCard.assignee = aEl.value.trim() || "";
   var mEl = document.getElementById("editMemo"); if (mEl) targetCard.memo = mEl.value.trim();
   targetCard.chats = tempChatsList; targetCard.links = tempLinksList; targetCard.files = tempFilesList;

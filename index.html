@@ -94,6 +94,13 @@
   </header>
 
   <main class="main-layout" id="exportArea">
+    <!-- 出力用表示ヘッダー -->
+    <div id="exportHeader" class="export-header-info">
+      <div id="exportHeaderTitle" class="export-header-title">📖 PageLayout</div>
+      <div id="exportHeaderMeta" class="export-header-meta"></div>
+      <div id="exportHeaderMembers" class="export-header-members"></div>
+    </div>
+
     <div class="daiwari-grid" id="daiwariGrid"></div>
 
     <section class="extra-section">
@@ -186,17 +193,20 @@
           </div>
 
           <div class="form-group">
-            <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）</label>
+            <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップまたは貼り付け可能）</label>
             <textarea id="editMemo" rows="3" placeholder="注意事項や文字校正などのメモ..."></textarea>
             <div id="fileAttachmentsList" class="file-attachments-list"></div>
           </div>
 
-          <div class="form-group chat-section">
+          <div class="form-group chat-section" style="position: relative;">
             <label data-i18n="chat">💬 チャット・コメントスレッド</label>
             <div class="chat-thread-box" id="chatThreadBox"></div>
-            <div class="chat-input-row">
+            <div class="chat-input-row" style="position: relative;">
               <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
-              <input type="text" id="chatMsgInput" placeholder="コメントを入力... ( @ユーザー名 で通知)" style="flex: 1;">
+              <div style="flex: 1; position: relative;">
+                <input type="text" id="chatMsgInput" placeholder="コメントを入力... ( @ユーザー名 で通知)" style="width: 100%; box-sizing: border-box;">
+                <div id="mentionSuggestBox" class="mention-suggest-popover"></div>
+              </div>
               <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;" data-i18n="send">送信</button>
             </div>
           </div>
