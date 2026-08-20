@@ -286,22 +286,36 @@ function fetchProjectAndCardsFromCloud() {
   }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
 }
 
+/* Supabase Realtime：他端末での変更を検知して最新状態へ自動同期 */
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
-  client.channel('realtime_all_' + projectState.id).on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
-    fetchProjectAndCardsFromCloud().then(function() { 
-      saveAndRender(); 
-      if(currentEditingCard) {
-        var updatedCard = projectState.cards.find(function(c) { return c.id === currentEditingCard.id; });
-        if(updatedCard) {
-          tempFilesList = updatedCard.files || [];
-          tempLinksList = updatedCard.links || [];
-          renderMemoImagePreviews();
+  
+  // Cards テーブルの変更通知を監視
+  client.channel('realtime_cards_' + projectState.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
+      fetchProjectAndCardsFromCloud().then(function() { 
+        saveAndRender(); 
+        if (currentEditingCard) {
+          var updatedCard = projectState.cards.find(function(c) { return c.id === currentEditingCard.id; });
+          if (updatedCard) {
+            tempFilesList = updatedCard.files || [];
+            tempLinksList = updatedCard.links || [];
+            tempChatsList = updatedCard.chats || [];
+            renderMemoImagePreviews();
+            renderChatThread();
+          }
         }
-      }
-    }); 
-  }).subscribe();
+      }); 
+    }).subscribe();
+
+  // Projects テーブルの変更通知を監視 (プロジェクト名・メンバーなど)
+  client.channel('realtime_projects_' + projectState.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
+      fetchProjectAndCardsFromCloud().then(function() {
+        saveAndRender();
+      });
+    }).subscribe();
 }
 
 function syncAllCardsToCloudWithDetails() {
@@ -637,7 +651,7 @@ function renderCollaborators() {
     removeBtn.className = "remove-member-btn";
     removeBtn.innerText = "×";
     removeBtn.title = "メンバーを削除";
-    removeBtn.style.cssText = "color:#ff4757; border:none; background:none; font-weight:bold; cursor:pointer; font-size:12px; margin-left:4px;";
+    removeBtn.style.cssText = "color:#ff4757; border:none; background:none; font-weight:bold; cursor:pointer; font-size:11px; margin-left:4px;";
     removeBtn.onclick = function(e) {
       e.stopPropagation();
       if (confirm("「" + (member.name || member.email) + "」を共同編集メンバーから削除しますか？")) {
@@ -744,6 +758,38 @@ function initEvents() {
     }
   });
 
+  /* ツールボタン修復：メンバー招待 & 背景変更のダイアログ起動 */
+  var shareBtn = document.getElementById("shareBtn");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", function(e) {
+      e.preventDefault(); e.stopPropagation();
+      var im = document.getElementById("inviteModal");
+      if (im) { im.classList.add("active"); im.style.display = "flex"; }
+      var pop = document.getElementById("activeDropdownPopover"); if (pop) pop.remove();
+    });
+  }
+
+  var bgChangeBtn = document.getElementById("bgChangeBtn");
+  if (bgChangeBtn) {
+    bgChangeBtn.addEventListener("click", function(e) {
+      e.preventDefault(); e.stopPropagation();
+      var bgInput = document.getElementById("bgFileInput");
+      if (bgInput) bgInput.click();
+      var pop = document.getElementById("activeDropdownPopover"); if (pop) pop.remove();
+    });
+  }
+
+  var bgFileInput = document.getElementById("bgFileInput");
+  if (bgFileInput) {
+    bgFileInput.addEventListener("change", function(evt) {
+      if (evt.target.files && evt.target.files.length > 0) {
+        uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) {
+          projectState.bgImage = url; syncProjectToCloud(); saveAndRender();
+        });
+      }
+    });
+  }
+
   document.addEventListener("click", function(e) {
     var target = e.target;
     var elem = target.closest("button, .btn, div, span, a");
@@ -781,36 +827,6 @@ function initEvents() {
     if (!target.closest("#activeDropdownPopover")) {
       var pop = document.getElementById("activeDropdownPopover");
       if(pop) pop.remove();
-    }
-  });
-
-  document.addEventListener("click", function(e) {
-    if(e.target.innerText && (e.target.innerText.includes("メンバー招待") || e.target.innerText.includes("Invite"))) {
-      var im = document.getElementById("inviteModal");
-      if (!im) {
-        im = document.createElement("div"); im.id = "inviteModal"; im.className = "modal-overlay";
-        im.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
-        im.innerHTML = '<div style="background:#fff;padding:24px;border-radius:8px;width:350px;">' +
-          '<div style="display:flex;justify-content:space-between;margin-bottom:16px;"><b>✉️ 共同編集メンバー招待</b><span class="close-btn" style="cursor:pointer;font-size:20px;">✖</span></div>' +
-          '<input type="email" id="inviteEmailInput" placeholder="メールアドレス" style="width:100%;padding:8px;margin-bottom:12px;box-sizing:border-box;">' +
-          '<textarea id="inviteMsgInput" placeholder="台割の共同編集をお願いします！" style="width:100%;height:60px;padding:8px;margin-bottom:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:4px;"></textarea>' +
-          '<button id="sendInviteSubmitBtn" style="width:100%;padding:10px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;">招待メール送信</button>' +
-        '</div>';
-        document.body.appendChild(im);
-      }
-      im.classList.add("active"); im.style.display = "flex";
-      var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
-    }
-    if(e.target.innerText && (e.target.innerText.includes("背景変更") || e.target.innerText.includes("Change BG"))) {
-      var pop = document.getElementById("activeDropdownPopover"); if(pop) pop.remove();
-      var fileInput = document.createElement("input");
-      fileInput.type = "file"; fileInput.accept = "image/*";
-      fileInput.onchange = function(evt) {
-        if(evt.target.files && evt.target.files.length > 0) {
-          uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) { projectState.bgImage = url; syncProjectToCloud(); saveAndRender(); });
-        }
-      };
-      fileInput.click();
     }
   });
 
@@ -860,6 +876,7 @@ function initEvents() {
 
   setupChatMentionSuggest();
 
+  /* 送信時の @メンション相手判定・宛先切り替えロジック */
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
@@ -873,11 +890,26 @@ function initEvents() {
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread(); triggerAutoSaveCard();
 
+      // @メンション解析
+      var targetEmail = currentUser ? currentUser.email : undefined;
+      var mentionMatch = m.match(/@([^\s ]+)/);
+      if (mentionMatch && mentionMatch[1]) {
+        var mentionName = mentionMatch[1].trim();
+        var collabs = projectState.collaborators || [];
+        var foundMember = collabs.find(function(c) {
+          return (c.name && c.name.includes(mentionName)) || (c.email && c.email.includes(mentionName));
+        });
+        if (foundMember && foundMember.email) {
+          targetEmail = foundMember.email;
+        }
+      }
+
       invokeSendEmailFunction({
         type: 'update',
+        to_email: targetEmail,
         project_name: projectState.title || "新冊子企画",
         title: currentEditingCard.title || "無題",
-        recipient: currentUser ? currentUser.email : undefined,
+        recipient: targetEmail,
         html: "<p><strong>" + u + "</strong> さんよりコメントが追加されました:</p><blockquote style=\"background:#f4f5f7;padding:8px 12px;border-left:4px solid #0066cc;\">" + m + "</blockquote>"
       });
     });
@@ -1322,7 +1354,6 @@ function openModal(card) {
       }
     };
 
-    /* クリップボードからの画像ペースト（貼り付け）処理を追加 */
     mEl.onpaste = function(e) {
       if (e.clipboardData && e.clipboardData.items) {
         var items = Array.from(e.clipboardData.items);
