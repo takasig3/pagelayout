@@ -188,7 +188,6 @@ function initModalBackdropEvents() {
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
 
-/* 認証関連イベントの設定 */
 function initAuthEvents() {
   var googleBtn = document.getElementById("googleLoginBtn");
   if (googleBtn) {
@@ -595,7 +594,6 @@ function sendInviteEmail(email, message) {
   });
 }
 
-/* 🌟 共同編集メンバー一覧描画（エラー回避・復元用） */
 function renderCollaborators() {
   var memberListContainer = document.getElementById("memberList");
   if (!memberListContainer) return;
