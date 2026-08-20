@@ -120,7 +120,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .layout-card.selected { border: 2px solid #0079bf !important; background: #e6f7ff !important; box-shadow: 0 0 8px rgba(0,121,191,0.4); }
 .layout-card:active { cursor: grabbing; }
 
-/* 見開きカード (ペア枠の2P分全幅にまたがる配置) */
+/* 見開きカード (2Pにまたがる配置) */
 .layout-card.layout-spread {
   position: absolute !important;
   top: 28px !important;
@@ -137,14 +137,15 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
   padding: 6px !important;
 }
 
-/* サムネイル画像のアスペクト比保持設定 */
+/* サムネイル画像のアスペクト比を絶対に崩さない設定 */
 .card-thumb-img {
   width: 100% !important;
-  height: 80px !important;
+  max-height: 85px !important;
+  height: auto !important;
   object-fit: contain !important;
   background: #f8f9fa;
   border-radius: 3px;
-  margin-bottom: 4px;
+  margin: 0 auto 4px auto;
   border: 1px solid #eee;
   display: block;
   pointer-events: none;

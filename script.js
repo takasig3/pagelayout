@@ -96,7 +96,7 @@ var i18nDict = {
 
 var currentLang = "ja";
 
-/* B2B / 出版実務向け初期ステータスの拡張定義 */
+/* B2B / 出版実務向け初期ステータスの拡張定義（初期選択は「未設定」） */
 var defaultCustomStatuses = [
   { name: "未設定", color: "#a0aec0" },
   { name: "企画・台割", color: "#718096" },
@@ -257,7 +257,16 @@ function fetchProjectAndCardsFromCloud() {
         try { projectState.collaborators = typeof p.collaborators === 'string' ? JSON.parse(p.collaborators) : p.collaborators; } catch(e){}
       }
       if (p.custom_statuses) {
-        try { projectState.customStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses; } catch(e){}
+        try {
+          var loadedStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses;
+          if (Array.isArray(loadedStatuses) && loadedStatuses.length > 3) {
+            projectState.customStatuses = loadedStatuses;
+          } else {
+            projectState.customStatuses = defaultCustomStatuses;
+          }
+        } catch(e){ projectState.customStatuses = defaultCustomStatuses; }
+      } else {
+        projectState.customStatuses = defaultCustomStatuses;
       }
     }
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
@@ -318,13 +327,13 @@ function subscribeToCloudChanges() {
     }).subscribe();
 }
 
-/* Supabase 送信処理：型エラー(400)回避のため JSON / 配列構造を厳格に保持 */
+/* Supabase 送信処理：400 Bad Request 回避のためのデータ正規化 */
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
 
   var collabsData = Array.isArray(projectState.collaborators) ? projectState.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
-  var statusesData = Array.isArray(projectState.customStatuses) ? projectState.customStatuses : defaultCustomStatuses;
+  var statusesData = Array.isArray(projectState.customStatuses) && projectState.customStatuses.length > 3 ? projectState.customStatuses : defaultCustomStatuses;
 
   return client.from('projects').upsert({ 
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, 
@@ -389,7 +398,14 @@ function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) { processFileToFastThumbnail(file, 800, 0.65, function(base64) { resolve(base64); }); });
 }
 
-function getStatusList() { return projectState.customStatuses || defaultCustomStatuses; }
+function getStatusList() {
+  var list = projectState.customStatuses;
+  if (!Array.isArray(list) || list.length <= 3) {
+    projectState.customStatuses = defaultCustomStatuses;
+    list = defaultCustomStatuses;
+  }
+  return list;
+}
 
 function getStatusColor(statusName) {
   var list = getStatusList();
@@ -770,22 +786,22 @@ function initEvents() {
   /* ツールボタン修復：メンバー招待 & 背景変更のダイアログ起動 */
   var shareBtn = document.getElementById("shareBtn");
   if (shareBtn) {
-    shareBtn.addEventListener("click", function(e) {
+    shareBtn.onclick = function(e) {
       e.preventDefault(); e.stopPropagation();
       var im = document.getElementById("inviteModal");
       if (im) { im.classList.add("active"); im.style.display = "flex"; }
       var pop = document.getElementById("activeDropdownPopover"); if (pop) pop.remove();
-    });
+    };
   }
 
   var bgChangeBtn = document.getElementById("bgChangeBtn");
   if (bgChangeBtn) {
-    bgChangeBtn.addEventListener("click", function(e) {
+    bgChangeBtn.onclick = function(e) {
       e.preventDefault(); e.stopPropagation();
       var bgInput = document.getElementById("bgFileInput");
       if (bgInput) bgInput.click();
       var pop = document.getElementById("activeDropdownPopover"); if (pop) pop.remove();
-    });
+    };
   }
 
   var bgFileInput = document.getElementById("bgFileInput");
@@ -875,7 +891,6 @@ function initEvents() {
         var newStyle = e.target.value;
         currentEditingCard.layoutType = newStyle;
 
-        // 見開き(spread)選択時：セットになっている反対側ページにカードがある場合、自動Shift発火
         if (newStyle === "spread") {
           var currentPageNum = parseInt(currentEditingCard.page, 10);
           if (!isNaN(currentPageNum)) {
@@ -885,7 +900,6 @@ function initEvents() {
             });
 
             if (partnerCard) {
-              // ペアページにカードが存在する場合、パートナー以降のカードを後ろに自動ずらし
               executeConflictResolution("shift", [currentEditingCard.id], String(partnerPageNum));
             }
           }
@@ -903,7 +917,7 @@ function initEvents() {
 
   setupChatMentionSuggest();
 
-  /* 送信時の @メンション相手判定・宛先切り替えロジック */
+  /* 送信時の @メンション解析・相手アドレスおよび該当カードリンク付きメール送信 */
   var sendBtn = document.getElementById("sendChatBtn");
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
@@ -917,7 +931,6 @@ function initEvents() {
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread(); triggerAutoSaveCard();
 
-      // @メンション解析
       var targetEmail = currentUser ? currentUser.email : undefined;
       var mentionMatch = m.match(/@([^\s ]+)/);
       if (mentionMatch && mentionMatch[1]) {
@@ -931,13 +944,15 @@ function initEvents() {
         }
       }
 
+      var cardUrl = window.location.origin + window.location.pathname + "?card=" + currentEditingCard.id;
+
       invokeSendEmailFunction({
         type: 'update',
         to_email: targetEmail,
         project_name: projectState.title || "新冊子企画",
         title: currentEditingCard.title || "無題",
         recipient: targetEmail,
-        html: "<p><strong>" + u + "</strong> さんよりコメントが追加されました:</p><blockquote style=\"background:#f4f5f7;padding:8px 12px;border-left:4px solid #0066cc;\">" + m + "</blockquote>"
+        html: "<p><strong>" + u + "</strong> さんよりコメントが追加されました:</p><blockquote style=\"background:#f4f5f7;padding:8px 12px;border-left:4px solid #0066cc;\">" + m + "</blockquote><p style=\"margin-top:12px;\"><a href=\"" + cardUrl + "\" style=\"display:inline-block;padding:8px 16px;background:#0079bf;color:#fff;text-decoration:none;border-radius:4px;font-weight:bold;font-size:13px;\">📱 カードを開いて確認する</a></p>"
       });
     });
   }
