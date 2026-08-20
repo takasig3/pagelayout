@@ -96,7 +96,7 @@ var i18nDict = {
 
 var currentLang = "ja";
 
-/* B2B / 出版実務向け初期ステータスの拡張定義（初期選択は「未設定」） */
+/* B2B / 出版実務向け初期ステータスの定義（デフォルト・初期選択は「未設定」） */
 var defaultCustomStatuses = [
   { name: "未設定", color: "#a0aec0" },
   { name: "企画・台割", color: "#718096" },
@@ -297,7 +297,7 @@ function fetchProjectAndCardsFromCloud() {
   }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
 }
 
-/* Supabase Realtime：他端末での変更をリアルタイム同期 */
+/* Supabase Realtime：他端末での変更をリアルタイム自動同期 */
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
@@ -535,12 +535,32 @@ function toggleDropdownPopover(targetBtn, menuType) {
   menu.style.cssText = "position:fixed; top:" + (rect.bottom + 4) + "px; left:" + rect.left + "px; background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 10px 25px rgba(0,0,0,0.15); z-index:10000; display:flex; flex-direction:column; min-width:160px; overflow:hidden; padding:4px 0;";
 
   var d = i18nDict[currentLang] || i18nDict.ja;
-  var items = [
-    { label: "📄 " + d.exportPdf, action: exportToPdf },
-    { label: "🖼️ " + d.exportJpg, action: exportToJpg },
-    { label: "💾 " + d.exportJson, action: exportProjectJson },
-    { label: "📂 " + d.importJson, action: importProjectJson }
-  ];
+  var items = [];
+
+  if (menuType === "export") {
+    items = [
+      { label: "📄 " + d.exportPdf, action: exportToPdf },
+      { label: "🖼️ " + d.exportJpg, action: exportToJpg },
+      { label: "💾 " + d.exportJson, action: exportProjectJson },
+      { label: "📂 " + d.importJson, action: importProjectJson }
+    ];
+  } else if (menuType === "tools") {
+    items = [
+      { label: "✉️ " + d.invite, action: function() {
+        var im = document.getElementById("inviteModal");
+        if (im) { im.classList.add("active"); im.style.display = "flex"; }
+      }},
+      { label: "🖼️ " + d.bgChange, action: function() {
+        var bgInput = document.getElementById("bgFileInput");
+        if (bgInput) bgInput.click();
+      }}
+    ];
+  } else if (menuType === "projectEdit") {
+    items = [
+      { label: "✏️ プロジェクト名を変更", action: renameCurrentProject },
+      { label: "🗑️ このプロジェクトを削除", action: deleteCurrentProject }
+    ];
+  }
 
   items.forEach(function(it) {
     var row = document.createElement("div");
@@ -557,6 +577,24 @@ function toggleDropdownPopover(targetBtn, menuType) {
   });
 
   document.body.appendChild(menu);
+}
+
+function deleteCurrentProject() {
+  if (allProjectsStore.projects.length <= 1) {
+    return alert("最後の1つのプロジェクトは削除できません。");
+  }
+  if (confirm("プロジェクト「" + (projectState.title || "無題") + "」を本当に削除しますか？")) {
+    pushUndo();
+    var pId = projectState.id;
+    allProjectsStore.projects = allProjectsStore.projects.filter(function(p) { return p.id !== pId; });
+    allProjectsStore.currentProjectId = allProjectsStore.projects[0].id;
+    projectState = allProjectsStore.projects[0];
+    
+    var client = getSupabaseClient();
+    if (client) client.from('projects').delete().eq('id', pId).catch(function(){});
+    
+    saveAndRender();
+  }
 }
 
 function exportProjectJson() {
@@ -783,24 +821,29 @@ function initEvents() {
     }
   });
 
-  /* ツールボタン修復：メンバー招待 & 背景変更のダイアログ起動 */
-  var shareBtn = document.getElementById("shareBtn");
-  if (shareBtn) {
-    shareBtn.onclick = function(e) {
+  /* プロジェクト編集メニューボタン */
+  var editProjBtn = document.getElementById("editProjectMenuBtn");
+  if (editProjBtn) {
+    editProjBtn.onclick = function(e) {
       e.preventDefault(); e.stopPropagation();
-      var im = document.getElementById("inviteModal");
-      if (im) { im.classList.add("active"); im.style.display = "flex"; }
-      var pop = document.getElementById("activeDropdownPopover"); if (pop) pop.remove();
+      toggleDropdownPopover(editProjBtn, "projectEdit");
     };
   }
 
-  var bgChangeBtn = document.getElementById("bgChangeBtn");
-  if (bgChangeBtn) {
-    bgChangeBtn.onclick = function(e) {
+  /* ドロップダウン・ツールボタンのクリック割り当て */
+  var menuExportBtn = document.getElementById("menuExportBtn");
+  if (menuExportBtn) {
+    menuExportBtn.onclick = function(e) {
       e.preventDefault(); e.stopPropagation();
-      var bgInput = document.getElementById("bgFileInput");
-      if (bgInput) bgInput.click();
-      var pop = document.getElementById("activeDropdownPopover"); if (pop) pop.remove();
+      toggleDropdownPopover(menuExportBtn, "export");
+    };
+  }
+
+  var menuToolsBtn = document.getElementById("menuToolsBtn");
+  if (menuToolsBtn) {
+    menuToolsBtn.onclick = function(e) {
+      e.preventDefault(); e.stopPropagation();
+      toggleDropdownPopover(menuToolsBtn, "tools");
     };
   }
 
@@ -829,12 +872,6 @@ function initEvents() {
     if (txt.includes("順序変更") || elemId === "openSortModalBtn" || elemId === "sortModalBtn") {
       e.preventDefault(); e.stopPropagation();
       createAndShowSortModal();
-      return;
-    }
-
-    if (txt.includes("書き出し") || txt.includes("保存 ▾") || txt.includes("Export")) {
-      e.preventDefault(); e.stopPropagation();
-      toggleDropdownPopover(elem, "export");
       return;
     }
 
@@ -1279,13 +1316,11 @@ function renderGrid() {
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
 
-  // 枠外・未配置置き場のドロップゾーン初期化とレンダリング
   if (wg) { 
     setupDropZone(wg, "枠外"); 
     projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); }); 
   }
 
-  // 中止コース・未使用置き場のドロップゾーン初期化とレンダリング修復
   if (cg) { 
     setupDropZone(cg, "中止"); 
     projectState.cards.filter(function(c) { return c.page === "中止"; }).forEach(function(c) { cg.appendChild(createCardElement(c)); }); 
