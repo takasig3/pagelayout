@@ -624,6 +624,288 @@
 
   <script src="script.js"></script>
 </body>
+</html>      <div class="dropdown-menu-wrapper">
+        <button class="dropdown-btn" data-i18n="menuExport">⚙️ 書き出し / 保存 ▾</button>
+        <div class="dropdown-content">
+          <button id="exportPdfBtn">📄 <span data-i18n="exportPdf">PDF出力</span></button>
+          <button id="exportJpgBtn">🖼️ <span data-i18n="exportJpg">JPG出力</span></button>
+          <button id="exportJsonBtn">📥 <span data-i18n="exportJson">保存(JSON)</span></button>
+          <label style="margin:0; cursor:pointer;">
+            📤 <span data-i18n="importJson">復元(JSON)</span>
+            <input type="file" id="importJsonInput" accept=".json" style="display: none;">
+          </label>
+        </div>
+      </div>
+
+      <div class="dropdown-menu-wrapper">
+        <button class="dropdown-btn" data-i18n="menuTools">🛠️ ツール ▾</button>
+        <div class="dropdown-content">
+          <button id="shareBtn">✉️ <span data-i18n="invite">メンバー招待</span></button>
+          <button id="bgChangeBtn">🖼️ <span data-i18n="bgChange">背景変更</span></button>
+        </div>
+      </div>
+      <input type="file" id="bgFileInput" accept="image/*" style="display: none;">
+
+      <button id="addCardBtn" class="action-btn primary" data-i18n="addCard">+ 新規カード追加</button>
+
+      <div class="control-item">
+        <select id="langSelect" style="padding: 4px 6px; font-size: 11px;">
+          <option value="ja" selected>🌐 日本語</option>
+          <option value="en">🌐 English</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout" id="exportArea">
+    <div class="daiwari-grid" id="daiwariGrid"></div>
+
+    <section class="extra-section">
+      <div class="collaborator-box">
+        <h3 class="extra-area-title" data-i18n="collaborators">👥 共同編集メンバー</h3>
+        <div class="member-list" id="memberList"></div>
+      </div>
+
+      <div>
+        <h3 class="extra-area-title" data-i18n="wakugai">📦 枠外・未配置カード置き場</h3>
+        <div class="extra-grid" id="wakugaiGrid" data-page="枠外"></div>
+      </div>
+      <div>
+        <h3 class="extra-area-title" data-i18n="chushi">🛑 中止コース / 未使用</h3>
+        <div class="extra-grid chushi-grid" id="chushiGrid" data-page="中止"></div>
+      </div>
+    </section>
+
+    <footer style="margin-top: 30px; padding: 12px; text-align: center; font-size: 11px; color: #4a5568; border-top: 1px solid #cbd5e0;">
+      <p>© 2026 PageLayout App. All rights reserved.</p>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-content modal-maximized">
+      <div class="modal-header">
+        <div class="modal-title-zone">
+          <h3 data-i18n="editModalTitle">カードの詳細編集</h3>
+          <span id="modalPageBadge" class="modal-page-badge">1 P</span>
+        </div>
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-split">
+        <div class="modal-left-col">
+          <div class="preview-nav-wrapper">
+            <button id="prevPageBtn" class="nav-arrow-btn left-arrow" title="前のカードへ">◀</button>
+            <div class="thumbnail-dropzone" id="thumbDropzone">
+              <div id="thumbPreviewContainer" class="thumb-preview-box">
+                <span class="thumb-placeholder" data-i18n="dropPlaceholder">画像・PDFをドラッグ＆ドロップ<br>またはクリックして選択</span>
+              </div>
+              <input type="file" id="thumbFileInput" accept="image/*,application/pdf" style="display: none;">
+            </div>
+            <button id="nextPageBtn" class="nav-arrow-btn right-arrow" title="次のカードへ">▶</button>
+          </div>
+          <button type="button" id="removeThumbBtn" class="btn-secondary danger-text" style="display:none; margin-top: 8px; font-size:12px;" data-i18n="deleteImage">画像を削除</button>
+        </div>
+
+        <div class="modal-right-col">
+          <input type="hidden" id="editCardId">
+
+          <div class="form-group">
+            <label for="editTitle" data-i18n="cardTitle">タイトル・ファイル名</label>
+            <input type="text" id="editTitle" placeholder="例: p1, 表紙イラスト">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="editCategory" data-i18n="category">カテゴリ / エリア</label>
+              <input type="text" id="editCategory" placeholder="例: 画像, PDF">
+            </div>
+            <div class="form-group flex-1">
+              <label for="editStatus" data-i18n="status">ステータス (進行状況)</label>
+              <select id="editStatus"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="editLayoutType" data-i18n="layoutStyle">配置スタイル (重ね/見開き)</label>
+              <select id="editLayoutType">
+                <option value="normal" data-i18n="styleNormal">通常 (1P 全幅)</option>
+                <option value="spread" data-i18n="styleSpread">見開き (2Pにまたがる)</option>
+                <option value="stack" data-i18n="styleStack">重ねる (縦積み)</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label for="editAssignee" data-i18n="assignee">担当者</label>
+              <input type="text" id="editAssignee" placeholder="例: 担当者名">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="links">🔗 関連Webリンク・データフォルダ</label>
+            <div class="link-input-row">
+              <input type="text" id="linkNameInput" placeholder="リンク名 (例: Googleドライブ)">
+              <input type="url" id="linkUrlInput" placeholder="URL (https://...)">
+              <button type="button" id="addLinkBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;" data-i18n="addLink">+ 追加</button>
+            </div>
+            <div id="linksListContainer" class="links-list-container"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="editMemo" data-i18n="memo">詳細メモ・指示事項 （※画像スクショや添付ファイルを直接ドロップ可能）</label>
+            <textarea id="editMemo" rows="3" placeholder="注意事項や文字校正などのメモ..."></textarea>
+            <div id="fileAttachmentsList" class="file-attachments-list"></div>
+          </div>
+
+          <div class="form-group chat-section">
+            <label data-i18n="chat">💬 チャット・コメントスレッド</label>
+            <div class="chat-thread-box" id="chatThreadBox"></div>
+            <div class="chat-input-row">
+              <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
+              <input type="text" id="chatMsgInput" placeholder="コメントを入力... ( @ユーザー名 で通知)" style="flex: 1;">
+              <button type="button" id="sendChatBtn" class="btn-primary" style="padding: 6px 14px; font-size: 12px;" data-i18n="send">送信</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-danger" id="deleteCardBtn" data-i18n="deleteCard">カード削除</button>
+        <button class="btn-primary" id="saveCardBtn" data-i18n="save">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="sortModal">
+    <div class="modal-content modal-small" style="width: 650px;">
+      <div class="modal-header">
+        <h3 data-i18n="sortModalTitle">📋 リスト表示でページ順を並び替え</h3>
+        <button class="modal-close" id="sortModalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-padding">
+        <p style="font-size:12px; color:#6b778c;" data-i18n="sortModalDesc">行を上下にドラッグ＆ドロップ、または右側のボタンで順序を入れ替えてください。</p>
+        <div id="sortableCardList" class="sortable-card-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="sortCancelBtn" data-i18n="cancel">キャンセル</button>
+        <button class="btn-primary" id="sortSaveBtn" data-i18n="sortSaveBtn">順序を確定する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="inviteModal">
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h3 data-i18n="inviteTitle">✉️ 共同編集メンバー招待</h3>
+        <button class="modal-close" id="inviteModalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-padding">
+        <div class="form-group">
+          <label for="inviteEmail" data-i18n="inviteEmail">招待するメンバーのメールアドレス</label>
+          <input type="email" id="inviteEmail" placeholder="example@company.com">
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label for="inviteMessage" data-i18n="inviteMsg">挨拶文・招待メッセージ</label>
+          <textarea id="inviteMessage" rows="4" placeholder="台割の共同編集をお願いします！"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="inviteCancelBtn" data-i18n="cancel">キャンセル</button>
+        <button class="btn-primary" id="sendInviteBtn" data-i18n="sendInvite">招待メール送信</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="conflictModal">
+    <div class="modal-content modal-small">
+      <div class="modal-header">
+        <h3 data-i18n="conflictTitle">🔀 移動先の配置方法を選択</h3>
+        <button class="modal-close" id="conflictModalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-padding">
+        <p style="font-size:13px; color:#42526e; margin-bottom:12px;" data-i18n="conflictMsg">移動先には既にカードが配置されています。どのように配置しますか？</p>
+        <div class="conflict-options">
+          <button class="conflict-btn" id="conflictShiftBtn" data-i18n="shiftOpt">➡️ 以降の各ページを後ろにずらす</button>
+          <button class="conflict-btn" id="conflictSwapBtn" data-i18n="swapOpt">🔄 カードの位置を入れ替える</button>
+          <button class="conflict-btn" id="conflictStackBtn" data-i18n="stackOpt">🥞 重ねる (同じページに縦積み)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="paymentModal">
+    <div class="modal-content modal-small" style="width: 480px; text-align: center;">
+      <div class="modal-header">
+        <h3>💎 プランアップグレードのご案内</h3>
+        <button class="modal-close" id="paymentModalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body-padding" style="gap: 14px;">
+        <p style="font-size: 12px; color: #4a5568; line-height: 1.5; margin: 0;">
+          機能の制限を解除するには有料プランへの登録が必要です。
+        </p>
+        
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <div style="flex: 1; background: #f8fafc; border: 1.5px solid #cbd5e0; border-radius: 8px; padding: 10px; text-align: left; font-size: 11px;">
+            <div style="font-weight: bold; color: #0284c7; font-size: 13px;">スタンダード</div>
+            <div style="font-size: 16px; font-weight: bold; margin: 2px 0 6px 0;">¥490 <span style="font-size:10px; font-weight:normal;">/月</span></div>
+            • 最大 48P まで作成可能<br>
+            • メンバー招待 5名まで<br>
+            • 背景クラウド共有<br>
+            • JSON保存 & 復元機能
+            <button type="button" class="btn-secondary checkout-plan-btn" data-plan="standard" style="width: 100%; margin-top: 8px; font-size: 11px; padding: 6px;">選択する</button>
+          </div>
+
+          <div style="flex: 1; background: #f0f9ff; border: 2px solid #0079bf; border-radius: 8px; padding: 10px; text-align: left; font-size: 11px; position: relative;">
+            <span style="position: absolute; top: -10px; right: 10px; background: #0079bf; color: #fff; font-size: 9px; padding: 2px 6px; border-radius: 8px; font-weight: bold;">おすすめ</span>
+            <div style="font-weight: bold; color: #0079bf; font-size: 13px;">プレミアム</div>
+            <div style="font-size: 16px; font-weight: bold; margin: 2px 0 6px 0;">¥990 <span style="font-size:10px; font-weight:normal;">/月</span></div>
+            • 48P 以上の大容量に対応<br>
+            • メンバー招待 無制限<br>
+            • 全クラウド同期・共有機能<br>
+            • 優先サポート
+            <button type="button" class="btn-primary checkout-plan-btn" data-plan="premium" style="width: 100%; margin-top: 8px; font-size: 11px; padding: 6px; background: #0079bf;">選択する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-content modal-small" style="width: 420px; padding: 0; text-align: center;">
+      <div class="modal-header">
+        <h3>📖 PageLayout にログイン</h3>
+      </div>
+      <div class="modal-body-padding" style="gap: 16px;">
+        <p style="font-size: 12px; color: #6b778c; margin: 0;">
+          サービスを利用するにはログインが必要です。<br>アカウントをお持ちでない場合は入力欄からそのまま新規登録できます。
+        </p>
+
+        <div class="form-group" style="text-align: left;">
+          <label for="loginEmail">メールアドレス</label>
+          <input type="email" id="loginEmail" placeholder="example@company.com">
+        </div>
+
+        <div class="form-group" style="text-align: left;">
+          <label for="loginPassword">パスワード (6文字以上)</label>
+          <input type="password" id="loginPassword" placeholder="••••••••">
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 8px;">
+          <button type="button" id="emailSignUpBtn" class="btn-secondary flex-1" style="font-size: 12px;">新規アカウント登録</button>
+          <button type="button" id="emailSignInBtn" class="btn-primary flex-1" style="font-size: 12px;">ログイン</button>
+        </div>
+
+        <div style="margin: 8px 0; border-top: 1px solid #e2e8f0; position: relative;">
+          <span style="position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #fff; padding: 0 8px; font-size: 11px; color: #a0aec0;">または</span>
+        </div>
+
+        <button type="button" id="googleLoginBtn" class="btn-secondary" style="width: 100%; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; border-color: #cbd5e0;">
+          🌐 Googleアカウントでログイン
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
 </html>        <button class="dropdown-btn" data-i18n="menuExport">⚙️ 書き出し / 保存 ▾</button>
         <div class="dropdown-content">
           <button id="exportPdfBtn">📄 <span data-i18n="exportPdf">PDF出力</span></button>
