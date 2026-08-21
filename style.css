@@ -57,7 +57,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .action-btn.secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e0; }
 .action-btn.secondary:hover { background: #e2e8f0; }
 
-/* メインレイアウト：背景が透ける透過度 (55%) */
+/* メインレイアウト：背景画像・色がしっかり透ける透過設定 (55%) */
 .main-layout {
   display: flex;
   flex-direction: column;
@@ -89,7 +89,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .daiwari-grid.rtl-grid { direction: rtl; }
 .daiwari-grid.rtl-grid .pair-container { direction: ltr; }
 
-/* ペアコンテナ：下切れを防ぐため overflow: visible と高さ設定 */
+/* ペアコンテナ：下切れを防ぐため overflow: visible と十分な高さ設定 */
 .pair-container {
   display: flex;
   background: rgba(255, 255, 255, 0.60);
@@ -151,7 +151,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
   padding: 6px !important;
 }
 
-/* サムネイル画像のアスペクト比保持設定（歪み・横伸ばし防止） */
+/* サムネイル画像のアスペクト比絶対保持設定（歪み・横伸ばし防止） */
 .card-thumb-img {
   width: 100% !important;
   max-height: 85px !important;
