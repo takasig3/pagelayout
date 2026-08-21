@@ -96,7 +96,7 @@ var i18nDict = {
 
 var currentLang = "ja";
 
-/* B2B / 出版実務向け初期ステータスの定義（デフォルト・初期選択は「未設定」） */
+/* B2B / 出版実務向け初期ステータスの定義（初期選択は「未設定」） */
 var defaultCustomStatuses = [
   { name: "未設定", color: "#a0aec0" },
   { name: "企画・台割", color: "#718096" },
@@ -116,7 +116,7 @@ var defaultCustomStatuses = [
 var allProjectsStore = {
   currentProjectId: "proj_default",
   projects: [{
-    id: "proj_default", title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "",
+    id: "proj_default", title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
     collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
     customStatuses: defaultCustomStatuses, cards: []
   }]
@@ -140,6 +140,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initEvents(); 
   initAuthEvents();
   initModalBackdropEvents();
+  setupBgModalEvents();
   updateUndoRedoButtons(); 
 
   var client = getSupabaseClient();
@@ -179,7 +180,7 @@ function checkUrlAndOpenCard() {
 
 function initModalBackdropEvents() {
   document.addEventListener("click", function(e) {
-    if (e.target.classList.contains("modal-backdrop") || e.target.classList.contains("modal-overlay") || e.target.id === "inviteModal" || e.target.id === "sortModal" || e.target.id === "editModal" || e.target.id === "imageViewerModal" || e.target.id === "conflictModal") {
+    if (e.target.classList.contains("modal-backdrop") || e.target.classList.contains("modal-overlay") || e.target.id === "inviteModal" || e.target.id === "sortModal" || e.target.id === "editModal" || e.target.id === "imageViewerModal" || e.target.id === "conflictModal" || e.target.id === "bgModal") {
       e.target.classList.remove("active"); e.target.style.display = "none";
       if(e.target.id === "editModal") currentEditingCard = null;
     }
@@ -253,6 +254,7 @@ function fetchProjectAndCardsFromCloud() {
       projectState.totalPages = p.total_pages || projectState.totalPages;
       projectState.binding = p.binding || projectState.binding; 
       projectState.bgImage = p.bg_image || projectState.bgImage;
+      projectState.bgColor = p.bg_color || projectState.bgColor || "";
       if (p.collaborators) {
         try { projectState.collaborators = typeof p.collaborators === 'string' ? JSON.parse(p.collaborators) : p.collaborators; } catch(e){}
       }
@@ -337,7 +339,7 @@ function syncAllCardsToCloudWithDetails() {
 
   return client.from('projects').upsert({ 
     id: projectState.id, user_id: uId, title: projectState.title, total_pages: projectState.totalPages, 
-    binding: projectState.binding, bg_image: projectState.bgImage,
+    binding: projectState.binding, bg_image: projectState.bgImage, bg_color: projectState.bgColor || "",
     collaborators: collabsData,
     custom_statuses: statusesData
   }).then(function(pRes) {
@@ -480,13 +482,19 @@ function populateStatusOptions(selVal) {
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); redoStack = []; updateUndoRedoButtons(); }
 function performUndo() {
   if (undoStack.length === 0) return;
-  redoStack.push(JSON.stringify(projectState)); projectState = JSON.parse(undoStack.pop());
-  updateUndoRedoButtons(); syncProjectToCloud(); saveAndRender();
+  redoStack.push(JSON.stringify(projectState)); 
+  projectState = JSON.parse(undoStack.pop());
+  updateUndoRedoButtons(); 
+  syncProjectToCloud(); 
+  saveAndRender();
 }
 function performRedo() {
   if (redoStack.length === 0) return;
   undoStack.push(JSON.stringify(redoStack.pop()));
-  updateUndoRedoButtons(); syncProjectToCloud(); saveAndRender();
+  projectState = JSON.parse(redoStack.pop());
+  updateUndoRedoButtons(); 
+  syncProjectToCloud(); 
+  saveAndRender();
 }
 
 function updateUndoRedoButtons() {
@@ -551,8 +559,8 @@ function toggleDropdownPopover(targetBtn, menuType) {
         if (im) { im.classList.add("active"); im.style.display = "flex"; }
       }},
       { label: "🖼️ " + d.bgChange, action: function() {
-        var bgInput = document.getElementById("bgFileInput");
-        if (bgInput) bgInput.click();
+        var bgM = document.getElementById("bgModal");
+        if (bgM) { bgM.classList.add("active"); bgM.style.display = "flex"; }
       }}
     ];
   } else if (menuType === "projectEdit") {
@@ -577,6 +585,61 @@ function toggleDropdownPopover(targetBtn, menuType) {
   });
 
   document.body.appendChild(menu);
+}
+
+/* 背景変更モーダルのイベント初期化（画像／単色カラー選択） */
+function setupBgModalEvents() {
+  var selectImgBtn = document.getElementById("selectBgImageBtn");
+  if (selectImgBtn) {
+    selectImgBtn.onclick = function() {
+      var bgFileInput = document.getElementById("bgFileInput");
+      if (bgFileInput) bgFileInput.click();
+    };
+  }
+
+  var colorPicker = document.getElementById("bgColorPicker");
+  if (colorPicker) {
+    colorPicker.oninput = function(e) {
+      projectState.bgColor = e.target.value;
+      projectState.bgImage = "";
+      syncProjectToCloud();
+      saveAndRender();
+    };
+  }
+
+  var presetBtns = document.querySelectorAll("#bgColorPresets .preset-color-btn");
+  presetBtns.forEach(function(btn) {
+    btn.onclick = function() {
+      var color = btn.getAttribute("data-color");
+      if (color) {
+        projectState.bgColor = color;
+        projectState.bgImage = "";
+        if (colorPicker) colorPicker.value = color;
+        syncProjectToCloud();
+        saveAndRender();
+      }
+    };
+  });
+
+  var resetBtn = document.getElementById("resetBgBtn");
+  if (resetBtn) {
+    resetBtn.onclick = function() {
+      projectState.bgColor = "";
+      projectState.bgImage = "";
+      syncProjectToCloud();
+      saveAndRender();
+    };
+  }
+
+  var bgModalCloseBtn = document.getElementById("bgModalCloseBtn");
+  var bgModalSaveBtn = document.getElementById("bgModalSaveBtn");
+  var closeBgModal = function() {
+    var bgM = document.getElementById("bgModal");
+    if (bgM) { bgM.classList.remove("active"); bgM.style.display = "none"; }
+  };
+
+  if (bgModalCloseBtn) bgModalCloseBtn.onclick = closeBgModal;
+  if (bgModalSaveBtn) bgModalSaveBtn.onclick = closeBgModal;
 }
 
 function deleteCurrentProject() {
@@ -790,7 +853,7 @@ function initEvents() {
         var d = i18nDict[currentLang] || i18nDict.ja;
         var pTitle = prompt(d.newProjectPrompt || "新プロジェクト名を入力してください:", d.newProjectDefault || "新冊子企画");
         if (pTitle && pTitle.trim() !== "") {
-          var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
+          var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
           allProjectsStore.projects.push(newProj); allProjectsStore.currentProjectId = newProj.id; projectState = newProj; syncProjectToCloud(); saveAndRender();
         } else { ps.value = allProjectsStore.currentProjectId; }
       } else {
@@ -852,7 +915,9 @@ function initEvents() {
     bgFileInput.addEventListener("change", function(evt) {
       if (evt.target.files && evt.target.files.length > 0) {
         uploadCompressedImageToSupabase(evt.target.files[0], "bg_" + Date.now()).then(function(url) {
-          projectState.bgImage = url; syncProjectToCloud(); saveAndRender();
+          projectState.bgImage = url;
+          projectState.bgColor = "";
+          syncProjectToCloud(); saveAndRender();
         });
       }
     });
@@ -921,6 +986,7 @@ function initEvents() {
     });
   }
 
+  /* 配置スタイル選択時：見開き(spread)への変更時にパートナーページの既存カードを自動シフト */
   var editLayout = document.getElementById("editLayoutType");
   if (editLayout) {
     editLayout.addEventListener("change", function(e) {
@@ -937,7 +1003,7 @@ function initEvents() {
             });
 
             if (partnerCard) {
-              executeConflictResolution("shift", [currentEditingCard.id], String(partnerPageNum));
+              executeConflictResolution("shift", [partnerCard.id], String(partnerPageNum + 1));
             }
           }
         }
@@ -1288,10 +1354,18 @@ function renderGrid() {
   var logoEl = document.querySelector(".app-logo, .logo");
   if (logoEl) { logoEl.innerHTML = "<b style='font-size:18px;'>PageLayout</b>"; }
 
+  /* 背景描画：画像 または 単色カラー */
   if (projectState.bgImage) {
     document.body.style.backgroundImage = "url('" + projectState.bgImage + "')";
+    document.body.style.backgroundColor = "";
     document.body.style.backgroundSize = "cover"; document.body.style.backgroundPosition = "center";
-  } else { document.body.style.backgroundImage = "none"; }
+  } else if (projectState.bgColor) {
+    document.body.style.backgroundImage = "none";
+    document.body.style.backgroundColor = projectState.bgColor;
+  } else { 
+    document.body.style.backgroundImage = "none"; 
+    document.body.style.backgroundColor = "#b0b3b8";
+  }
 
   var isRight = projectState.binding === "right";
   var honbun = projectState.totalPages - 2;
@@ -1316,11 +1390,13 @@ function renderGrid() {
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
 
+  // 枠外・未配置置き場
   if (wg) { 
     setupDropZone(wg, "枠外"); 
     projectState.cards.filter(function(c) { return c.page === "枠外"; }).forEach(function(c) { wg.appendChild(createCardElement(c)); }); 
   }
 
+  // 中止コース・未使用置き場
   if (cg) { 
     setupDropZone(cg, "中止"); 
     projectState.cards.filter(function(c) { return c.page === "中止"; }).forEach(function(c) { cg.appendChild(createCardElement(c)); }); 
