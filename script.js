@@ -329,7 +329,7 @@ function subscribeToCloudChanges() {
     }).subscribe();
 }
 
-/* Supabase 送信処理：400 Bad Request 回避のためのデータ正規化 */
+/* Supabase 送信処理：400 Bad Request 回避のため配列要素を厳格にプレーン配列へ正規化 */
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
@@ -1213,6 +1213,7 @@ function showConflictModal(draggedCardIds, targetPageNum, isNewFile) {
   cm.querySelector("#conflictStackBtn").onclick = function() { executeConflictResolution("stack", draggedCardIds, targetPageNum); closeCm(); };
 }
 
+/* アクション実行：移動先のカード自動退避ロジックを強化 */
 function executeConflictResolution(mode, draggedCardIds, targetPageNum) {
   pushUndo();
   var targetP = parseInt(targetPageNum, 10);

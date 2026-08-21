@@ -57,7 +57,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .action-btn.secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e0; }
 .action-btn.secondary:hover { background: #e2e8f0; }
 
-/* メインレイアウト：背景画像・色がしっかり透ける透過設定 (55%) */
+/* メインレイアウト：背景が綺麗に透ける透過設定 (55%) */
 .main-layout {
   display: flex;
   flex-direction: column;
