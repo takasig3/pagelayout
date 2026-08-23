@@ -295,7 +295,7 @@ function fetchProjectAndCardsFromCloud() {
                 });
             }
         });
-    }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
+    }).catch(function(err){ console.error("[Cloud Fetch Error]", err); });
 }
 
 function subscribeToCloudChanges() {
@@ -317,14 +317,28 @@ function subscribeToCloudChanges() {
                 }
             }
         }); 
-    }).subscribe();
+    }).subscribe(function(status, err) {
+        // ▼▼▼ デバッグ用: Realtime購読の状態/エラーを可視化 ▼▼▼
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            console.error("[Realtime cards channel] status:", status, "error:", err);
+        } else {
+            console.log("[Realtime cards channel] status:", status);
+        }
+    });
 
     client.channel('realtime_projects_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
         fetchProjectAndCardsFromCloud().then(function() {
             saveAndRender();
         });
-    }).subscribe();
+    }).subscribe(function(status, err) {
+        // ▼▼▼ デバッグ用: Realtime購読の状態/エラーを可視化 ▼▼▼
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            console.error("[Realtime projects channel] status:", status, "error:", err);
+        } else {
+            console.log("[Realtime projects channel] status:", status);
+        }
+    });
 }
 
 function syncAllCardsToCloudWithDetails() {
@@ -340,7 +354,13 @@ function syncAllCardsToCloudWithDetails() {
         collaborators: collabsData,
         custom_statuses: statusesData
     }).then(function(pRes) {
-        if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
+        if (pRes.error) {
+            // ▼▼▼ デバッグ用: 実際のSupabaseエラー内容を「エラー」フィルタでも見えるように出力 ▼▼▼
+            console.error("[Project Sync Error] message:", pRes.error.message,
+                "| details:", pRes.error.details,
+                "| hint:", pRes.error.hint,
+                "| code:", pRes.error.code);
+        }
         if (!projectState.cards || projectState.cards.length === 0) return { success: true };
 
         var cardRecords = projectState.cards.map(function(c) { 
@@ -359,10 +379,17 @@ function syncAllCardsToCloudWithDetails() {
             }; 
         });
         return client.from('cards').upsert(cardRecords).then(function(cRes) {
-            if (cRes.error) console.warn("Cards Sync Error:", cRes.error.message);
+            if (cRes.error) {
+                // ▼▼▼ デバッグ用: 実際のSupabaseエラー内容を「エラー」フィルタでも見えるように出力 ▼▼▼
+                console.error("[Cards Sync Error] message:", cRes.error.message,
+                    "| details:", cRes.error.details,
+                    "| hint:", cRes.error.hint,
+                    "| code:", cRes.error.code,
+                    "| sent_records:", cardRecords);
+            }
             return { success: true }; 
-        }).catch(function(err){ console.warn("Cards Sync Exception:", err); });
-    }).catch(function(err){ console.warn("Projects Sync Exception:", err); });
+        }).catch(function(err){ console.error("[Cards Sync Exception]", err); });
+    }).catch(function(err){ console.error("[Projects Sync Exception]", err); });
 }
 
 function syncProjectToCloud() { syncAllCardsToCloudWithDetails(); }
