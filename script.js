@@ -258,30 +258,41 @@ function initAuthEvents() {
 function fetchProjectAndCardsFromCloud() {
     var client = getSupabaseClient();
     if (!client || !currentUser) return Promise.resolve();
-    return client.from('projects').select('*').limit(1).then(function(pRes) {
-        if (pRes.data && pRes.data[0]) {
-            var p = pRes.data[0];
-            projectState.id = p.id || projectState.id; 
-            projectState.title = p.title || projectState.title;
-            projectState.totalPages = p.total_pages || projectState.totalPages;
-            projectState.binding = p.binding || projectState.binding; 
-            projectState.bgImage = p.bg_image || projectState.bgImage;
-            projectState.bgColor = p.bg_color || projectState.bgColor || "";
-            if (p.collaborators) {
-                try { projectState.collaborators = typeof p.collaborators === 'string' ? JSON.parse(p.collaborators) : p.collaborators; } catch(e){}
-            }
-            if (p.custom_statuses) {
-                try {
-                    var loadedStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses;
-                    if (Array.isArray(loadedStatuses) && loadedStatuses.length > 3) {
-                        projectState.customStatuses = loadedStatuses;
-                    } else {
-                        projectState.customStatuses = defaultCustomStatuses;
-                    }
-                } catch(e){ projectState.customStatuses = defaultCustomStatuses; }
-            } else {
-                projectState.customStatuses = defaultCustomStatuses;
-            }
+    // ▼▼▼ 修正: 以前は limit(1) で「どれか1件」のプロジェクトしか取得しておらず、
+    // 複数プロジェクトがある場合に端末ごとに違うプロジェクトが表示される原因になっていた。
+    // 全プロジェクトを取得し、一覧ごと同期するように修正。
+    return client.from('projects').select('*').order('updated_at', { ascending: false }).then(function(pRes) {
+        if (pRes.data && pRes.data.length > 0) {
+            var preferredId = allProjectsStore.currentProjectId;
+            var cloudProjects = pRes.data.map(function(p) {
+                var existing = allProjectsStore.projects.find(function(lp) { return lp.id === p.id; }) || {};
+                var collabsResult = Array.isArray(existing.collaborators) ? existing.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
+                if (p.collaborators) {
+                    try { collabsResult = typeof p.collaborators === 'string' ? JSON.parse(p.collaborators) : p.collaborators; } catch(e){}
+                }
+                var statusesResult = defaultCustomStatuses;
+                if (p.custom_statuses) {
+                    try {
+                        var loadedStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses;
+                        if (Array.isArray(loadedStatuses) && loadedStatuses.length > 3) statusesResult = loadedStatuses;
+                    } catch(e){}
+                }
+                return {
+                    id: p.id, title: p.title || existing.title || "無題",
+                    totalPages: p.total_pages || existing.totalPages || 20,
+                    binding: p.binding || existing.binding || "right",
+                    bgImage: p.bg_image || existing.bgImage || "",
+                    bgColor: p.bg_color || existing.bgColor || "",
+                    collaborators: collabsResult, customStatuses: statusesResult,
+                    cards: existing.cards || []
+                };
+            });
+            allProjectsStore.projects = cloudProjects;
+            // 直前まで開いていたプロジェクトIDがクラウド上にも存在すればそれを維持、
+            // なければ「最も最近更新されたプロジェクト」(先頭)を全端末共通で採用する。
+            var stillExists = cloudProjects.find(function(p) { return p.id === preferredId; });
+            allProjectsStore.currentProjectId = stillExists ? preferredId : cloudProjects[0].id;
+            projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
         }
         return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
             if (cRes.data && cRes.data.length > 0) {
@@ -305,6 +316,8 @@ function fetchProjectAndCardsFromCloud() {
                         chats: Array.isArray(parsedChats) ? parsedChats : []
                     };
                 });
+            } else {
+                projectState.cards = [];
             }
         });
     }).catch(function(err){ console.error("[Cloud Fetch Error]", err); });
