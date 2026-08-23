@@ -144,19 +144,31 @@ document.addEventListener("DOMContentLoaded", function() {
 
     var client = getSupabaseClient();
     if (client) {
+        // ▼▼▼ 修正: onAuthStateChange は初回読み込み時にも自動発火するため、
+        // getSession() と両方でクラウド初期化(subscribeToCloudChanges等)を呼ぶと
+        // ほぼ同時に2回実行されてしまい、1回目のWebSocket接続が
+        // 確立前に removeAllChannels() で切断される原因になっていた。
+        // フラグで一度だけ初期化するように修正。
+        var _cloudInitStarted = false;
+        var runCloudInitOnce = function(session) {
+            if (_cloudInitStarted) return;
+            _cloudInitStarted = true;
+            currentUser = session.user; hideLoginModal();
+            fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+        };
+
         client.auth.onAuthStateChange(function(event, session) {
             if (session && session.user) {
-                currentUser = session.user; hideLoginModal();
-                fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+                runCloudInitOnce(session);
             } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
+                _cloudInitStarted = false;
                 showLoginModal(); saveAndRender();
             }
         });
         client.auth.getSession().then(function(res) {
             if (res.data && res.data.session) {
-                currentUser = res.data.session.user; hideLoginModal();
-                fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
-            } else if (!window.location.hash.includes('access_token')) {
+                runCloudInitOnce(res.data.session);
+            } else if (!window.location.hash.includes('access_token') && !_cloudInitStarted) {
                 showLoginModal(); saveAndRender();
             }
         });
