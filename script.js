@@ -259,13 +259,9 @@ function initAuthEvents() {
 function fetchUserSubscription() {
   var client = getSupabaseClient();
   if (!client || !currentUser) { currentUserPlan = 'free'; renderPageSelectOptions(); return Promise.resolve(); }
-  // ユーザーとの紐付けキーが id / user_id のどちらか未確定のため、両方試す
-  return client.from('subscriptions').select('*').eq('id', currentUser.id).then(function(res) {
-    var row = (res.data && res.data[0]) || null;
-    if (row) { applySubscriptionRow(row); return; }
-    return client.from('subscriptions').select('*').eq('user_id', currentUser.id).then(function(res2) {
-      applySubscriptionRow((res2.data && res2.data[0]) || null);
-    });
+  return client.from('subscriptions').select('*').eq('user_id', currentUser.id).then(function(res) {
+    if (res.error) console.error("[Subscription Fetch Error]", res.error);
+    applySubscriptionRow((res.data && res.data[0]) || null);
   }).catch(function(err) {
     console.error("[Subscription Fetch Error]", err);
     currentUserPlan = 'free';
@@ -277,7 +273,7 @@ function applySubscriptionRow(row) {
   if (row) {
     console.log("[Subscription] row found:", row);
   } else {
-    console.log("[Subscription] no matching row found for current user (id/user_id いずれのカラムでも見つかりませんでした)");
+    console.log("[Subscription] no matching row found for current user (user_id)");
   }
   if (row && row.status === 'active' && row.plan_type && row.plan_type !== 'free') {
     currentUserPlan = row.plan_type;
