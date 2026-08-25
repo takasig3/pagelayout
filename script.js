@@ -285,21 +285,23 @@ function applySubscriptionRow(row) {
   renderPlanBadge();
 }
 
-// ▼▼▼ 追加: 画面右上に現在のプランとアップグレードボタンを固定表示する。
-// 既存のツールバー/レイアウトには一切手を加えず、独立した部品として重ねて表示する。
-var PRICING_PAGE_URL = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00"; // ← 実際の料金ページのURLに書き換えてください
+// ▼▼▼ 追加: 現在のプランとアップグレードボタンを表示する。
+// 既存のツールバー内(言語選択の隣)に通常の要素として挿入する(フローティングにしない)。
+var PRICING_PAGE_URL = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
 function renderPlanBadge() {
   var badge = document.getElementById("planBadgeWidget");
   if (!badge) {
-    badge = document.createElement("div");
+    badge = document.createElement("span");
     badge.id = "planBadgeWidget";
-    badge.style.cssText = "position:fixed; top:10px; right:16px; z-index:9999; display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e0; border-radius:20px; padding:5px 6px 5px 14px; box-shadow:0 2px 10px rgba(0,0,0,0.15); font-size:12px; font-family:inherit;";
-    document.body.appendChild(badge);
+    badge.style.cssText = "display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e0; border-radius:20px; padding:5px 6px 5px 14px; font-size:12px; font-family:inherit; margin-left:8px;";
+    var anchor = document.getElementById("langSelect");
+    if (anchor && anchor.parentElement) { anchor.parentElement.appendChild(badge); }
+    else { document.body.appendChild(badge); } // 挿入先が見つからない場合の保険
   }
   var planInfo = { free: ["フリー", "#718096"], standard: ["スタンダード", "#0079bf"], premium: ["プレミアム", "#8e44ad"] };
   var info = planInfo[currentUserPlan] || planInfo.free;
   var upgradeHtml = currentUserPlan === 'premium' ? "" :
-    '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:14px; padding:6px 14px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">⭐ アップグレード</button>';
+    '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:14px; padding:6px 14px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">アップグレード</button>';
   badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml;
   var upgradeBtn = document.getElementById("planUpgradeBtn");
   if (upgradeBtn) upgradeBtn.onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
