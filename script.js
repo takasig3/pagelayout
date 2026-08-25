@@ -24,6 +24,7 @@ function getSupabaseClient() {
 
 var STORAGE_KEY = 'pagelayout_store';
 var currentUser = null;
+var currentUserPlan = 'free'; // 'free' | 'premium' 等。subscriptionsテーブルと連動
 
 var i18nDict = {
   ja: {
@@ -151,10 +152,12 @@ document.addEventListener("DOMContentLoaded", function() {
         currentUser = session.user; hideLoginModal();
         if (!_cloudInitStarted) {
           _cloudInitStarted = true;
+          fetchUserSubscription();
           fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
         }
       } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
         _cloudInitStarted = false;
+        currentUserPlan = 'free';
         showLoginModal(); saveAndRender();
       }
     });
@@ -163,6 +166,7 @@ document.addEventListener("DOMContentLoaded", function() {
         currentUser = res.data.session.user; hideLoginModal();
         if (!_cloudInitStarted) {
           _cloudInitStarted = true;
+          fetchUserSubscription();
           fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
         }
       } else if (!window.location.hash.includes('access_token')) {
@@ -249,6 +253,38 @@ function initAuthEvents() {
       });
     });
   }
+}
+
+// ▼▼▼ 追加: subscriptionsテーブルと連動して会員プラン(free/premium)を反映する ▼▼▼
+function fetchUserSubscription() {
+  var client = getSupabaseClient();
+  if (!client || !currentUser) { currentUserPlan = 'free'; renderPageSelectOptions(); return Promise.resolve(); }
+  // ユーザーとの紐付けキーが id / user_id のどちらか未確定のため、両方試す
+  return client.from('subscriptions').select('*').eq('id', currentUser.id).then(function(res) {
+    var row = (res.data && res.data[0]) || null;
+    if (row) { applySubscriptionRow(row); return; }
+    return client.from('subscriptions').select('*').eq('user_id', currentUser.id).then(function(res2) {
+      applySubscriptionRow((res2.data && res2.data[0]) || null);
+    });
+  }).catch(function(err) {
+    console.error("[Subscription Fetch Error]", err);
+    currentUserPlan = 'free';
+    renderPageSelectOptions();
+  });
+}
+
+function applySubscriptionRow(row) {
+  if (row) {
+    console.log("[Subscription] row found:", row);
+  } else {
+    console.log("[Subscription] no matching row found for current user (id/user_id いずれのカラムでも見つかりませんでした)");
+  }
+  if (row && row.status === 'active' && row.plan_type && row.plan_type !== 'free') {
+    currentUserPlan = row.plan_type;
+  } else {
+    currentUserPlan = 'free';
+  }
+  renderPageSelectOptions();
 }
 
 function fetchProjectAndCardsFromCloud() {
@@ -897,7 +933,12 @@ function initEvents() {
   if (pageSel) pageSel.addEventListener("change", function(e) {
     if (e.target.value === "__custom__") {
       var val = parseInt(prompt("総ページ数を入力してください (例: 120)", projectState.totalPages), 10);
-      if (!isNaN(val) && val > 0) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); } else { e.target.value = projectState.totalPages; }
+      if (isNaN(val) || val <= 0) { e.target.value = projectState.totalPages; return; }
+      if (val > 48 && (!currentUserPlan || currentUserPlan === 'free')) {
+        alert("48ページを超えるご利用にはプレミアムプランへのアップグレードが必要です。");
+        e.target.value = projectState.totalPages; return;
+      }
+      pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender();
     } else {
       var val = parseInt(e.target.value, 10);
       if (!isNaN(val)) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); }
@@ -1330,7 +1371,14 @@ function renderPageSelectOptions() {
   
   [16, 20].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
   [24, 28, 32, 36, 40, 48].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P " + (d.planStandard || "(スタンダード)"); if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
-  [52, 60, 64, 100].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P " + (d.planPremium || "(プレミアム)"); if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
+  var isPremiumUser = currentUserPlan && currentUserPlan !== 'free';
+  [52, 60, 64, 100].forEach(function(p) {
+    var opt = document.createElement("option"); opt.value = p;
+    opt.innerText = p + " P " + (d.planPremium || "(プレミアム)") + (isPremiumUser ? "" : " 🔒");
+    if (p === currentVal) opt.selected = true;
+    if (!isPremiumUser && p !== currentVal) opt.disabled = true; // freeプランは新規選択不可(既存の選択値は維持)
+    ps.appendChild(opt);
+  });
   
   if (![16,20,24,28,32,36,40,48,52,60,64,100].includes(currentVal)) { var opt = document.createElement("option"); opt.value = currentVal; opt.innerText = currentVal + " P"; opt.selected = true; ps.appendChild(opt); }
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
