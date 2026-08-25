@@ -144,6 +144,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initModalBackdropEvents();
   setupBgModalEvents();
   updateUndoRedoButtons(); 
+  renderPlanBadge();
 
   var client = getSupabaseClient();
   if (client) {
@@ -281,6 +282,27 @@ function applySubscriptionRow(row) {
     currentUserPlan = 'free';
   }
   renderPageSelectOptions();
+  renderPlanBadge();
+}
+
+// ▼▼▼ 追加: 画面右上に現在のプランとアップグレードボタンを固定表示する。
+// 既存のツールバー/レイアウトには一切手を加えず、独立した部品として重ねて表示する。
+var PRICING_PAGE_URL = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00"; // ← 実際の料金ページのURLに書き換えてください
+function renderPlanBadge() {
+  var badge = document.getElementById("planBadgeWidget");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "planBadgeWidget";
+    badge.style.cssText = "position:fixed; top:10px; right:16px; z-index:9999; display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e0; border-radius:20px; padding:5px 6px 5px 14px; box-shadow:0 2px 10px rgba(0,0,0,0.15); font-size:12px; font-family:inherit;";
+    document.body.appendChild(badge);
+  }
+  var planInfo = { free: ["フリー", "#718096"], standard: ["スタンダード", "#0079bf"], premium: ["プレミアム", "#8e44ad"] };
+  var info = planInfo[currentUserPlan] || planInfo.free;
+  var upgradeHtml = currentUserPlan === 'premium' ? "" :
+    '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:14px; padding:6px 14px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">⭐ アップグレード</button>';
+  badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml;
+  var upgradeBtn = document.getElementById("planUpgradeBtn");
+  if (upgradeBtn) upgradeBtn.onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
 }
 
 function fetchProjectAndCardsFromCloud() {
@@ -465,7 +487,22 @@ function processFileToFastThumbnail(file, maxPx, quality, cb) {
 }
 
 function uploadCompressedImageToSupabase(file, cardId) {
-  return new Promise(function(resolve) { processFileToFastThumbnail(file, 800, 0.65, function(base64) { resolve(base64); }); });
+  var client = getSupabaseClient();
+  return new Promise(function(resolve) {
+    processFileToFastThumbnail(file, 800, 0.65, function(base64) {
+      if (!base64) { resolve(""); return; }
+      if (!client) { resolve(base64); return; } // Supabase未接続時はローカルbase64にフォールバック
+      fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
+        var ownerId = currentUser ? currentUser.id : "anon";
+        var path = ownerId + "/" + (projectState.id || "proj") + "/" + cardId + "_" + Date.now() + ".jpg";
+        return client.storage.from('thumbnails').upload(path, blob, { contentType: 'image/jpeg', upsert: true }).then(function(res) {
+          if (res.error) { console.error("[Storage Upload Error]", res.error); resolve(base64); return; }
+          var pub = client.storage.from('thumbnails').getPublicUrl(res.data.path);
+          resolve((pub.data && pub.data.publicUrl) || base64);
+        });
+      }).catch(function(err) { console.error("[Storage Upload Exception]", err); resolve(base64); });
+    });
+  });
 }
 
 function getStatusList() {
@@ -970,8 +1007,13 @@ function initEvents() {
     if (e.target.value === "__custom__") {
       var val = parseInt(prompt("総ページ数を入力してください (例: 120)", projectState.totalPages), 10);
       if (isNaN(val) || val <= 0) { e.target.value = projectState.totalPages; return; }
-      if (val > 48 && (!currentUserPlan || currentUserPlan === 'free')) {
-        alert("48ページを超えるご利用にはプレミアムプランへのアップグレードが必要です。");
+      var planLevel = (currentUserPlan === 'premium') ? 2 : (currentUserPlan === 'standard' ? 1 : 0);
+      if (val > 48 && planLevel < 2) {
+        alert("48ページを超えるご利用にはプレミアムプラン(¥990/Month)へのアップグレードが必要です。");
+        e.target.value = projectState.totalPages; return;
+      }
+      if (val > 20 && planLevel < 1) {
+        alert("20ページを超えるご利用にはスタンダードプラン(¥490/Month)以上へのアップグレードが必要です。");
         e.target.value = projectState.totalPages; return;
       }
       pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender();
@@ -1404,15 +1446,22 @@ function renderPageSelectOptions() {
   var currentVal = projectState.totalPages || 20;
   ps.innerHTML = "";
   var d = i18nDict[currentLang] || i18nDict.ja;
-  
+  // ▼▼▼ 修正: free(〜20P) / standard(〜48P) / premium(無制限) の3段階プランに対応
+  var planLevel = (currentUserPlan === 'premium') ? 2 : (currentUserPlan === 'standard' ? 1 : 0);
+
   [16, 20].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
-  [24, 28, 32, 36, 40, 48].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P " + (d.planStandard || "(スタンダード)"); if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
-  var isPremiumUser = currentUserPlan && currentUserPlan !== 'free';
+  [24, 28, 32, 36, 40, 48].forEach(function(p) {
+    var opt = document.createElement("option"); opt.value = p;
+    opt.innerText = p + " P " + (d.planStandard || "(スタンダード)") + (planLevel < 1 ? " 🔒" : "");
+    if (p === currentVal) opt.selected = true;
+    if (planLevel < 1 && p !== currentVal) opt.disabled = true;
+    ps.appendChild(opt);
+  });
   [52, 60, 64, 100].forEach(function(p) {
     var opt = document.createElement("option"); opt.value = p;
-    opt.innerText = p + " P " + (d.planPremium || "(プレミアム)") + (isPremiumUser ? "" : " 🔒");
+    opt.innerText = p + " P " + (d.planPremium || "(プレミアム)") + (planLevel < 2 ? " 🔒" : "");
     if (p === currentVal) opt.selected = true;
-    if (!isPremiumUser && p !== currentVal) opt.disabled = true; // freeプランは新規選択不可(既存の選択値は維持)
+    if (planLevel < 2 && p !== currentVal) opt.disabled = true;
     ps.appendChild(opt);
   });
   
@@ -1649,7 +1698,9 @@ function showLargeImageModal(imageUrl) {
   if (!viewer) {
     viewer = document.createElement("div"); viewer.id = "imageViewerModal"; viewer.className = "modal-overlay";
     viewer.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; display:flex; align-items:center; justify-content:center; cursor:zoom-out;";
-    viewer.innerHTML = '<div style="position:relative; max-width:90%; max-height:90%;"><img id="largeImageElement" style="max-width:100%; max-height:85vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.5);"><span class="close-btn" style="position:absolute; top:-30px; right:-10px; color:#fff; font-size:30px; cursor:pointer;">&times;</span></div>';
+    // ▼▼▼ 修正: 「×」ボタンを画像の外側(上)ではなく、画面の角に固定表示することで、
+    // 画像が画面いっぱいに広がる機種でもボタンが画面外に出ず必ず押せるようにした。
+    viewer.innerHTML = '<div style="position:relative; max-width:90%; max-height:90%;"><img id="largeImageElement" style="max-width:100%; max-height:85vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.5);"></div><span class="close-btn" style="position:fixed; top:16px; right:20px; color:#fff; font-size:36px; line-height:1; cursor:pointer; background:rgba(0,0,0,0.4); border-radius:50%; width:44px; height:44px; display:flex; align-items:center; justify-content:center; z-index:10001;">&times;</span>';
     document.body.appendChild(viewer);
   }
   document.getElementById("largeImageElement").src = imageUrl;
