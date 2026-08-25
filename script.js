@@ -286,34 +286,49 @@ function applySubscriptionRow(row) {
 function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
-  
+
+  // ▼▼▼ 修正: 以前は「クラウド上の最新更新1件だけ」を取得して現在のプロジェクトに
+  // 上書きしていたため、ローカルのプロジェクト切り替え一覧(allProjectsStore.projects)と
+  // 実体がズレて、同じ名前のプロジェクトが重複して見えたり他のプロジェクトが
+  // 見えなくなる不具合の原因になっていた。
+  // 全プロジェクトを取得して一覧ごと同期する。クラウドにまだ無い(未同期の)
+  // ローカル限定のプロジェクトは消さずに残す。
   return client.from('projects').select('*').order('updated_at', { ascending: false }).then(function(pRes) {
-    if (pRes.data && pRes.data[0]) {
-      var p = pRes.data[0];
-      projectState.id = p.id || projectState.id; 
-      projectState.title = p.title || projectState.title;
-      projectState.totalPages = p.total_pages || projectState.totalPages;
-      projectState.binding = p.binding || projectState.binding; 
-      projectState.bgImage = p.bg_image || projectState.bgImage;
-      projectState.bgColor = p.bg_color || projectState.bgColor || "";
-      if (p.collaborators) {
-        try { projectState.collaborators = typeof p.collaborators === 'string' ? JSON.parse(p.collaborators) : p.collaborators; } catch(e){}
-      }
-      if (p.custom_statuses) {
-        try {
-          var loadedStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses;
-          if (Array.isArray(loadedStatuses) && loadedStatuses.length > 3) {
-            projectState.customStatuses = loadedStatuses;
-          } else {
-            projectState.customStatuses = defaultCustomStatuses;
-          }
-        } catch(e){ projectState.customStatuses = defaultCustomStatuses; }
-      } else {
-        projectState.customStatuses = defaultCustomStatuses;
-      }
+    if (pRes.data && pRes.data.length > 0) {
+      var preferredId = allProjectsStore.currentProjectId;
+      var cloudIds = pRes.data.map(function(p) { return p.id; });
+      var cloudProjects = pRes.data.map(function(p) {
+        var existing = allProjectsStore.projects.find(function(lp) { return lp.id === p.id; }) || {};
+        var collabsResult = Array.isArray(existing.collaborators) ? existing.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
+        if (p.collaborators) {
+          try { collabsResult = typeof p.collaborators === 'string' ? JSON.parse(p.collaborators) : p.collaborators; } catch(e){}
+        }
+        var statusesResult = defaultCustomStatuses;
+        if (p.custom_statuses) {
+          try {
+            var loadedStatuses = typeof p.custom_statuses === 'string' ? JSON.parse(p.custom_statuses) : p.custom_statuses;
+            if (Array.isArray(loadedStatuses) && loadedStatuses.length > 3) statusesResult = loadedStatuses;
+          } catch(e){}
+        }
+        return {
+          id: p.id, title: p.title || existing.title || "無題",
+          totalPages: p.total_pages || existing.totalPages || 20,
+          binding: p.binding || existing.binding || "right",
+          bgImage: p.bg_image || existing.bgImage || "",
+          bgColor: p.bg_color || existing.bgColor || "",
+          collaborators: collabsResult, customStatuses: statusesResult,
+          cards: existing.cards || []
+        };
+      });
+      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1; });
+      allProjectsStore.projects = cloudProjects.concat(localOnlyProjects);
+
+      var stillExists = allProjectsStore.projects.find(function(p) { return p.id === preferredId; });
+      allProjectsStore.currentProjectId = stillExists ? preferredId : allProjectsStore.projects[0].id;
+      projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
     }
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
-      if (cRes.data && cRes.data.length > 0) {
+      if (cRes.data) {
         var localCards = projectState.cards || [];
         projectState.cards = cRes.data.map(function(c) {
           var existing = localCards.find(function(lc) { return lc.id === c.id; }) || {};
@@ -572,7 +587,32 @@ function exportToPdf() { window.print(); }
 function exportToJpg() {
   var grid = document.getElementById("exportArea") || document.body;
   if (window.html2canvas) {
-    html2canvas(grid, { scale: 2, useCORS: true }).then(function(canvas) {
+    html2canvas(grid, {
+      scale: 2,
+      useCORS: true,
+      onclone: function(clonedDoc) {
+        // ▼▼▼ 修正: html2canvasはCSSの object-fit / aspect-ratio を
+        // 正しく再現できないことがあり、サムネイルが横幅いっぱいに歪んで
+        // 書き出されていた。画像の実寸から比率を保った幅・高さを
+        // 直接計算して指定することで、画面表示と同じ見た目で書き出す。
+        var imgs = clonedDoc.querySelectorAll('.card-thumb-img');
+        imgs.forEach(function(img) {
+          var boxWidth = (img.parentElement && img.parentElement.clientWidth) || img.clientWidth || 100;
+          var maxH = 85;
+          var natW = img.naturalWidth || 4;
+          var natH = img.naturalHeight || 3;
+          var ratio = natW / natH;
+          var w = boxWidth, h = w / ratio;
+          if (h > maxH) { h = maxH; w = h * ratio; }
+          img.style.setProperty('width', w + 'px', 'important');
+          img.style.setProperty('height', h + 'px', 'important');
+          img.style.setProperty('aspect-ratio', 'auto', 'important');
+          img.style.setProperty('object-fit', 'contain', 'important');
+          img.style.setProperty('display', 'block', 'important');
+          img.style.setProperty('margin', '0 auto 4px auto', 'important');
+        });
+      }
+    }).then(function(canvas) {
       var link = document.createElement('a');
       link.download = (projectState.title || 'PageLayout') + '.jpg';
       link.href = canvas.toDataURL('image/jpeg', 0.95);
