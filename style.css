@@ -106,7 +106,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 
 .pair-body { display: flex; min-height: 165px; position: relative; width: 100%; box-sizing: border-box; padding: 6px; gap: 6px; }
 
-.page-box { flex: 1; background: transparent; padding: 0; display: flex; flex-direction: column; align-content: flex-start; gap: 4px; position: relative; box-sizing: border-box; width: 50%; min-height: 145px; z-index: 1; }
+.page-box { flex: 1; background: transparent; padding: 0; display: flex; flex-direction: column; align-content: flex-start; gap: 4px; box-sizing: border-box; width: 50%; min-height: 145px; }
 .page-box:first-child { border-right: 1px dashed #cbd5e0; padding-right: 6px; }
 .page-box:last-child { padding-left: 6px; }
 .page-box.drag-over { background: rgba(230, 247, 255, 0.8) !important; border: 2px dashed #0079bf; }
@@ -119,29 +119,16 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .layout-card:active { cursor: grabbing; }
 
 /* 見開きカード (左枠・右枠どちらにあってもペア枠内にピッタリ収まる設定) */
-.page-box:first-child .layout-card.layout-spread {
+/* ▼▼▼ 修正: 以前は自分がいる片方の枠の幅を2倍にする計算(calc(200%+padding))で
+   位置決めしており、flexの隙間(gap)分の誤差でカードが横にずれていた。
+   親要素(pair-body)を基準に左右を固定することで、誤差なく中央に揃うようにした。 */
+.pair-body .layout-card.layout-spread {
   position: absolute !important;
   top: 28px !important;
   left: 6px !important;
-  right: auto !important;
-  width: calc(200% + 6px) !important;
-  max-width: calc(200% + 6px) !important;
-  height: auto !important;
-  z-index: 100 !important;
-  border: 2px solid #0079bf !important;
-  box-shadow: 0 4px 12px rgba(0,121,191,0.25) !important;
-  background: rgba(255, 255, 255, 0.98) !important;
-  box-sizing: border-box !important;
-  padding: 6px !important;
-}
-
-.page-box:last-child .layout-card.layout-spread {
-  position: absolute !important;
-  top: 28px !important;
   right: 6px !important;
-  left: auto !important;
-  width: calc(200% + 6px) !important;
-  max-width: calc(200% + 6px) !important;
+  width: auto !important;
+  max-width: none !important;
   height: auto !important;
   z-index: 100 !important;
   border: 2px solid #0079bf !important;
