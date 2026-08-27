@@ -8,6 +8,7 @@ var SUPABASE_URL = 'https://ljkdezzgexmcjkfqydvh.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_ae2OJ-oienvWuEAcC6hPsQ_rjf9gi9V';
 var supabaseClient = null;
 var _cloudInitStarted = false; // 二重初期化・多重バインド防止フラグ
+var _isSubscribing = false; // 二重チャンネル登録防止フラグ
 
 function getSupabaseClient() {
   if (supabaseClient) return supabaseClient;
@@ -153,7 +154,6 @@ document.addEventListener("DOMContentLoaded", function() {
         currentUser = session.user; hideLoginModal();
         if (!_cloudInitStarted) {
           _cloudInitStarted = true;
-          // ▼▼▼ すべてのREST通信（サブスク・プロジェクト・カード）の完了を順番通り待ってからリアルタイム同期を開始 ▼▼▼
           fetchUserSubscription().then(function() {
             return fetchProjectAndCardsFromCloud();
           }).then(function() {
@@ -176,7 +176,6 @@ document.addEventListener("DOMContentLoaded", function() {
         currentUser = res.data.session.user; hideLoginModal();
         if (!_cloudInitStarted) {
           _cloudInitStarted = true;
-          // ▼▼▼ 初期セッション確認時も同様に順番通りに処理を実行 ▼▼▼
           fetchUserSubscription().then(function() {
             return fetchProjectAndCardsFromCloud();
           }).then(function() {
@@ -391,13 +390,27 @@ function fetchProjectAndCardsFromCloud() {
   }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
 }
 
+/* デバッグログ & タイマー接続呼び出し */
 function subscribeToCloudChanges() {
+  console.error("🔔 subscribeToCloudChanges called", new Date().toISOString());
+  console.trace();
   var client = getSupabaseClient(); if (!client) return;
   setTimeout(function() { doSubscribeToCloudChanges(); }, 2500);
 }
 
+/* 登録処理 & ガード機能 */
 function doSubscribeToCloudChanges() {
-  var client = getSupabaseClient(); if (!client) return;
+  if (_isSubscribing) {
+    console.warn("doSubscribeToCloudChanges: already subscribing, skip");
+    return;
+  }
+  _isSubscribing = true;
+  var client = getSupabaseClient(); 
+  if (!client) { 
+    _isSubscribing = false; 
+    return; 
+  }
+  
   client.removeAllChannels();
   
   client.channel('realtime_cards_' + projectState.id)
@@ -419,6 +432,7 @@ function doSubscribeToCloudChanges() {
     }).subscribe(function(status, err) {
       if (status === 'SUBSCRIBED') { console.error("[Realtime cards channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
       else { console.error("[Realtime cards channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
+      _isSubscribing = false;
     });
 
   client.channel('realtime_projects_' + projectState.id)
@@ -430,6 +444,7 @@ function doSubscribeToCloudChanges() {
     }).subscribe(function(status, err) {
       if (status === 'SUBSCRIBED') { console.error("[Realtime projects channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
       else { console.error("[Realtime projects channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
+      _isSubscribing = false;
     });
 }
 
