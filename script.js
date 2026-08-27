@@ -1,3 +1,20 @@
+/* 🔍 WebSocket接続・切断の動作監視フック */
+(function() {
+  var OrigWebSocket = window.WebSocket;
+  window.WebSocket = function(url, protocols) {
+    var ws = protocols ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
+    console.error("🔵 WebSocket created:", url, new Date().toISOString());
+    var origClose = ws.close.bind(ws);
+    ws.close = function() {
+      console.error("🔴 WebSocket.close() called manually!", new Date().toISOString());
+      console.trace();
+      return origClose.apply(this, arguments);
+    };
+    return ws;
+  };
+  window.WebSocket.prototype = OrigWebSocket.prototype;
+})();
+
 /* Copyright (c) 2026 PageLayout. All rights reserved. */
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 
