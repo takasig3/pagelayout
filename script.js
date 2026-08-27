@@ -102,18 +102,11 @@ var currentLang = "ja";
 /* B2B / 出版実務向け初期ステータスの定義（初期選択は「未設定」） */
 var defaultCustomStatuses = [
   { name: "未設定", color: "#a0aec0" },
-  { name: "企画・台割", color: "#718096" },
-  { name: "原稿待ち", color: "#e67e22" },
-  { name: "ラフ・絵コンテ", color: "#f1c40f" },
-  { name: "執筆・デザイン中", color: "#3498db" },
-  { name: "初校", color: "#e74c3c" },
+  { name: "ラフ", color: "#f1c40f" },
+  { name: "初校", color: "#3498db" },
   { name: "再校", color: "#9b59b6" },
-  { name: "三校", color: "#8e44ad" },
-  { name: "色校正", color: "#16a085" },
-  { name: "裏朱確認", color: "#d35400" },
-  { name: "責了", color: "#2ecc71" },
-  { name: "校了", color: "#27ae60" },
-  { name: "下版・入稿済", color: "#2c3e50" }
+  { name: "責了", color: "#e74c3c" },
+  { name: "校了", color: "#2ecc71" }
 ];
 
 var allProjectsStore = {
@@ -655,6 +648,74 @@ function renderExtraStatusChecklist(card) {
   });
 }
 
+function showStatusEditorModal() {
+  var overlay = document.createElement("div");
+  overlay.className = "modal-backdrop active";
+  overlay.id = "statusEditorModal";
+  var palette = ["#61bd4f","#f2d600","#ff9f1a","#eb5a46","#c377e0","#0079bf","#00c2e0","#51e898","#ff78cb","#344563"];
+  var selectedColor = palette[5];
+  overlay.innerHTML =
+    '<div class="modal-content modal-small" style="width:360px;">' +
+      '<div class="modal-header">' +
+        '<h3>🏷️ ラベルを作成</h3>' +
+        '<button class="modal-close" id="statusEditorCloseBtn">&times;</button>' +
+      '</div>' +
+      '<div class="modal-body-padding">' +
+        '<div class="status-preview-bar" id="statusPreviewBar" style="background:' + selectedColor + ';"></div>' +
+        '<div class="form-group">' +
+          '<label>タイトル</label>' +
+          '<input type="text" id="statusNameInput" placeholder="ステータス名を入力">' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label>色を選択</label>' +
+          '<div id="statusColorGrid" class="status-color-grid"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-footer">' +
+        '<span></span>' +
+        '<button class="btn-primary" id="statusSaveBtn">作成</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  var grid = overlay.querySelector("#statusColorGrid");
+  palette.forEach(function(c) {
+    var sw = document.createElement("div");
+    sw.className = "status-color-swatch";
+    sw.style.backgroundColor = c;
+    if (c === selectedColor) sw.classList.add("selected");
+    sw.onclick = function() {
+      selectedColor = c;
+      grid.querySelectorAll(".status-color-swatch").forEach(function(s) { s.classList.remove("selected"); });
+      sw.classList.add("selected");
+      overlay.querySelector("#statusPreviewBar").style.background = c;
+    };
+    grid.appendChild(sw);
+  });
+  function closeAndReset() {
+    overlay.remove();
+    populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定");
+  }
+  overlay.querySelector("#statusEditorCloseBtn").onclick = closeAndReset;
+  overlay.addEventListener("click", function(e) { if (e.target === overlay) closeAndReset(); });
+  overlay.querySelector("#statusSaveBtn").onclick = function() {
+    var nameInput = overlay.querySelector("#statusNameInput");
+    var name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); return; }
+    var list = getStatusList().map(function(x) { return typeof x === 'string' ? { name: x, color: "#718096" } : Object.assign({}, x); });
+    list.push({ name: name, color: selectedColor });
+    projectState.customStatuses = list;
+    syncProjectToCloud();
+    overlay.remove();
+    populateStatusOptions(name);
+    if (currentEditingCard) {
+      currentEditingCard.status = name;
+      triggerAutoSaveCard();
+      renderExtraStatusChecklist(currentEditingCard);
+    }
+    saveAndRender();
+  };
+}
+
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); redoStack = []; updateUndoRedoButtons(); }
 function performUndo() {
   if (undoStack.length === 0) return;
@@ -1174,15 +1235,7 @@ function initEvents() {
   if (editSt) {
     editSt.addEventListener("change", function(e) { 
       if (e.target.value === "__add_new_status__") {
-        var newName = prompt("新しいステータス名を入力してください:");
-        if (newName && newName.trim()) {
-           var list = getStatusList().map(function(x) { return typeof x === 'string' ? {name: x, color: "#718096"} : Object.assign({}, x); });
-           list.push({ name: newName.trim(), color: "#3498db" });
-           projectState.customStatuses = list; 
-           syncProjectToCloud(); 
-           populateStatusOptions(newName.trim());
-           if(currentEditingCard) { currentEditingCard.status = newName.trim(); triggerAutoSaveCard(); renderExtraStatusChecklist(currentEditingCard); }
-        } else { populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定"); }
+        showStatusEditorModal();
       } else {
         triggerAutoSaveCard(); 
         populateStatusOptions(e.target.value); 
@@ -1951,4 +2004,72 @@ function invokeSendEmailFunction(payload) {
     console.error("Edge Function Call Exception:", err);
     return { success: false, error: err.message || err };
   });
+}
+
+function showStatusEditorModal() {
+  var overlay = document.createElement("div");
+  overlay.className = "modal-backdrop active";
+  overlay.id = "statusEditorModal";
+  var palette = ["#61bd4f","#f2d600","#ff9f1a","#eb5a46","#c377e0","#0079bf","#00c2e0","#51e898","#ff78cb","#344563"];
+  var selectedColor = palette[5];
+  overlay.innerHTML =
+    '<div class="modal-content modal-small" style="width:360px;">' +
+      '<div class="modal-header">' +
+        '<h3>🏷️ ラベルを作成</h3>' +
+        '<button class="modal-close" id="statusEditorCloseBtn">&times;</button>' +
+      '</div>' +
+      '<div class="modal-body-padding">' +
+        '<div class="status-preview-bar" id="statusPreviewBar" style="background:' + selectedColor + ';"></div>' +
+        '<div class="form-group">' +
+          '<label>タイトル</label>' +
+          '<input type="text" id="statusNameInput" placeholder="ステータス名を入力">' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label>色を選択</label>' +
+          '<div id="statusColorGrid" class="status-color-grid"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-footer">' +
+        '<span></span>' +
+        '<button class="btn-primary" id="statusSaveBtn">作成</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  var grid = overlay.querySelector("#statusColorGrid");
+  palette.forEach(function(c) {
+    var sw = document.createElement("div");
+    sw.className = "status-color-swatch";
+    sw.style.backgroundColor = c;
+    if (c === selectedColor) sw.classList.add("selected");
+    sw.onclick = function() {
+      selectedColor = c;
+      grid.querySelectorAll(".status-color-swatch").forEach(function(s) { s.classList.remove("selected"); });
+      sw.classList.add("selected");
+      overlay.querySelector("#statusPreviewBar").style.background = c;
+    };
+    grid.appendChild(sw);
+  });
+  function closeAndReset() {
+    overlay.remove();
+    populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定");
+  }
+  overlay.querySelector("#statusEditorCloseBtn").onclick = closeAndReset;
+  overlay.addEventListener("click", function(e) { if (e.target === overlay) closeAndReset(); });
+  overlay.querySelector("#statusSaveBtn").onclick = function() {
+    var nameInput = overlay.querySelector("#statusNameInput");
+    var name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); return; }
+    var list = getStatusList().map(function(x) { return typeof x === 'string' ? { name: x, color: "#718096" } : Object.assign({}, x); });
+    list.push({ name: name, color: selectedColor });
+    projectState.customStatuses = list;
+    syncProjectToCloud();
+    overlay.remove();
+    populateStatusOptions(name);
+    if (currentEditingCard) {
+      currentEditingCard.status = name;
+      triggerAutoSaveCard();
+      renderExtraStatusChecklist(currentEditingCard);
+    }
+    saveAndRender();
+  };
 }
