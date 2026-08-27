@@ -1,36 +1,3 @@
-/* 🔍 WebSocket接続・切断の動作監視フック */
-(function() {
-  var OrigWebSocket = window.WebSocket;
-  window.WebSocket = function(url, protocols) {
-    var ws = protocols ? new OrigWebSocket(url, protocols) : new OrigWebSocket(url);
-    console.error("🔵 WebSocket created:", url, new Date().toISOString());
-    var origClose = ws.close.bind(ws);
-    ws.close = function() {
-      console.error("🔴 WebSocket.close() called manually!", new Date().toISOString());
-      console.trace();
-      return origClose.apply(this, arguments);
-    };
-    return ws;
-  };
-  window.WebSocket.prototype = OrigWebSocket.prototype;
-})();
-
-/* 🔍 removeAllChannels() 呼び出しの動作監視フック */
-(function() {
-  var checkInterval = setInterval(function() {
-    var client = getSupabaseClient();
-    if (client) {
-      clearInterval(checkInterval);
-      var origRemoveAll = client.removeAllChannels.bind(client);
-      client.removeAllChannels = function() {
-        console.error("🟠 removeAllChannels() called!", new Date().toISOString());
-        console.trace();
-        return origRemoveAll.apply(this, arguments);
-      };
-    }
-  }, 100);
-})();
-
 /* Copyright (c) 2026 PageLayout. All rights reserved. */
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 
@@ -423,15 +390,11 @@ function fetchProjectAndCardsFromCloud() {
   }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
 }
 
-/* デバッグログ & タイマー接続呼び出し */
 function subscribeToCloudChanges() {
-  console.error("🔔 subscribeToCloudChanges called", new Date().toISOString());
-  console.trace();
   var client = getSupabaseClient(); if (!client) return;
   setTimeout(function() { doSubscribeToCloudChanges(); }, 2500);
 }
 
-/* 登録処理 & ガード機能 (await 対応) */
 async function doSubscribeToCloudChanges() {
   if (_isSubscribing) {
     console.warn("doSubscribeToCloudChanges: already subscribing, skip");
@@ -463,8 +426,8 @@ async function doSubscribeToCloudChanges() {
         }
       }); 
     }).subscribe(function(status, err) {
-      if (status === 'SUBSCRIBED') { console.error("[Realtime cards channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
-      else { console.error("[Realtime cards channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
+      if (status === 'SUBSCRIBED') { console.log("[Realtime cards channel] ✅ SUBSCRIBED"); }
+      else { console.warn("[Realtime cards channel] status:", status, "error:", err); }
       _isSubscribing = false;
     });
 
@@ -475,8 +438,8 @@ async function doSubscribeToCloudChanges() {
         saveAndRender();
       });
     }).subscribe(function(status, err) {
-      if (status === 'SUBSCRIBED') { console.error("[Realtime projects channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
-      else { console.error("[Realtime projects channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
+      if (status === 'SUBSCRIBED') { console.log("[Realtime projects channel] ✅ SUBSCRIBED"); }
+      else { console.warn("[Realtime projects channel] status:", status, "error:", err); }
       _isSubscribing = false;
     });
 }
