@@ -385,6 +385,13 @@ function fetchProjectAndCardsFromCloud() {
 /* Supabase Realtime：他端末での変更をリアルタイム自動同期 */
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
+  // ▼▼▼ 検証用: ページ読み込み直後は他の重いスクリプト(pdf.js等)の影響で
+  // WebSocket接続が不安定になる可能性があるため、少し遅らせて接続してみる
+  setTimeout(function() { doSubscribeToCloudChanges(); }, 2500);
+}
+
+function doSubscribeToCloudChanges() {
+  var client = getSupabaseClient(); if (!client) return;
   client.removeAllChannels();
   
   client.channel('realtime_cards_' + projectState.id)
