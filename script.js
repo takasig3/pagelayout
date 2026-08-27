@@ -431,8 +431,8 @@ function subscribeToCloudChanges() {
   setTimeout(function() { doSubscribeToCloudChanges(); }, 2500);
 }
 
-/* 登録処理 & ガード機能 */
-function doSubscribeToCloudChanges() {
+/* 登録処理 & ガード機能 (await 対応) */
+async function doSubscribeToCloudChanges() {
   if (_isSubscribing) {
     console.warn("doSubscribeToCloudChanges: already subscribing, skip");
     return;
@@ -444,7 +444,7 @@ function doSubscribeToCloudChanges() {
     return; 
   }
   
-  client.removeAllChannels();
+  await client.removeAllChannels();
   
   client.channel('realtime_cards_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
