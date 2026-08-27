@@ -360,9 +360,11 @@ function fetchProjectAndCardsFromCloud() {
           var parsedFiles = c.files || [];
           var parsedLinks = c.links || [];
           var parsedChats = c.chats || [];
+          var parsedExtraStatuses = c.extra_statuses || existing.extraStatuses || [];
           if (typeof c.files === 'string') try { parsedFiles = JSON.parse(c.files); } catch(e){}
           if (typeof c.links === 'string') try { parsedLinks = JSON.parse(c.links); } catch(e){}
           if (typeof c.chats === 'string') try { parsedChats = JSON.parse(c.chats); } catch(e){}
+          if (typeof c.extra_statuses === 'string') try { parsedExtraStatuses = JSON.parse(c.extra_statuses); } catch(e){}
 
           return {
             id: c.id, title: c.title || existing.title || "無題", page: c.page || existing.page || "枠外", 
@@ -371,7 +373,8 @@ function fetchProjectAndCardsFromCloud() {
             memo: c.memo || existing.memo || "", thumbnail: c.thumbnail_url || existing.thumbnail || "",
             files: Array.isArray(parsedFiles) ? parsedFiles : [],
             links: Array.isArray(parsedLinks) ? parsedLinks : [],
-            chats: Array.isArray(parsedChats) ? parsedChats : []
+            chats: Array.isArray(parsedChats) ? parsedChats : [],
+            extraStatuses: Array.isArray(parsedExtraStatuses) ? parsedExtraStatuses : []
           };
         });
       }
@@ -386,6 +389,7 @@ function subscribeToCloudChanges() {
   
   client.channel('realtime_cards_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
+      console.log("[Realtime] cards変更を受信しました。再取得します。");
       fetchProjectAndCardsFromCloud().then(function() { 
         saveAndRender(); 
         if (currentEditingCard) {
@@ -399,14 +403,22 @@ function subscribeToCloudChanges() {
           }
         }
       }); 
-    }).subscribe();
+    }).subscribe(function(status, err) {
+      // ▼▼▼ 追加: 接続状況を可視化(常にエラーフィルタでも見えるようconsole.error)
+      if (status === 'SUBSCRIBED') { console.error("[Realtime cards channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
+      else { console.error("[Realtime cards channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
+    });
 
   client.channel('realtime_projects_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
+      console.log("[Realtime] projects変更を受信しました。再取得します。");
       fetchProjectAndCardsFromCloud().then(function() {
         saveAndRender();
       });
-    }).subscribe();
+    }).subscribe(function(status, err) {
+      if (status === 'SUBSCRIBED') { console.error("[Realtime projects channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
+      else { console.error("[Realtime projects channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
+    });
 }
 
 /* Supabase 送信処理：400 Bad Request 回避のため配列・オブジェクト要素を厳格に正規化 */
@@ -447,7 +459,8 @@ function syncAllCardsToCloudWithDetails() {
         thumbnail_url: c.thumbnail || "",
         files: Array.isArray(c.files) ? c.files : [],
         links: Array.isArray(c.links) ? c.links : [],
-        chats: Array.isArray(c.chats) ? c.chats : []
+        chats: Array.isArray(c.chats) ? c.chats : [],
+        extra_statuses: Array.isArray(c.extraStatuses) ? c.extraStatuses : []
       }; 
     });
 
@@ -584,6 +597,42 @@ function populateStatusOptions(selVal) {
   });
   
   s.parentNode.appendChild(palette);
+}
+
+// ▼▼▼ 追加: 1枚のカードに複数のステータスを付けられるようにするチェックリスト。
+// index.htmlは変更せず、既存のステータス選択欄(#editStatus)の直後にJSで挿入する。
+function renderExtraStatusChecklist(card) {
+  var editSt = document.getElementById("editStatus");
+  if (!editSt || !editSt.parentElement) return;
+  var container = document.getElementById("extraStatusContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "extraStatusContainer";
+    container.style.cssText = "display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;";
+    editSt.parentElement.insertBefore(container, editSt.nextSibling);
+  }
+  var list = getStatusList();
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  var extra = Array.isArray(card.extraStatuses) ? card.extraStatuses : [];
+  container.innerHTML = "";
+  list.forEach(function(stObj) {
+    var name = typeof stObj === 'object' ? stObj.name : stObj;
+    if (name === card.status) return; // 主ステータスと重複させない
+    var checked = extra.indexOf(name) !== -1;
+    var label = document.createElement("label");
+    label.style.cssText = "display:inline-flex; align-items:center; gap:4px; font-size:12px; background:#f4f5f7; border-radius:12px; padding:3px 10px 3px 8px; cursor:pointer; user-select:none;";
+    label.innerHTML = '<input type="checkbox" style="margin:0;"' + (checked ? " checked" : "") + '> ' + (d[name] || name);
+    label.querySelector("input").addEventListener("change", function(e) {
+      if (!currentEditingCard) return;
+      var cur = Array.isArray(currentEditingCard.extraStatuses) ? currentEditingCard.extraStatuses.slice() : [];
+      if (e.target.checked) { if (cur.indexOf(name) === -1) cur.push(name); }
+      else { cur = cur.filter(function(n) { return n !== name; }); }
+      currentEditingCard.extraStatuses = cur;
+      triggerAutoSaveCard();
+      saveAndRender();
+    });
+    container.appendChild(label);
+  });
 }
 
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); redoStack = []; updateUndoRedoButtons(); }
@@ -1116,11 +1165,12 @@ function initEvents() {
            projectState.customStatuses = list; 
            syncProjectToCloud(); 
            populateStatusOptions(newName.trim());
-           if(currentEditingCard) { currentEditingCard.status = newName.trim(); triggerAutoSaveCard(); }
+           if(currentEditingCard) { currentEditingCard.status = newName.trim(); triggerAutoSaveCard(); renderExtraStatusChecklist(currentEditingCard); }
         } else { populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定"); }
       } else {
         triggerAutoSaveCard(); 
         populateStatusOptions(e.target.value); 
+        if (currentEditingCard) renderExtraStatusChecklist(currentEditingCard);
       }
     });
   }
@@ -1576,7 +1626,12 @@ function createCardElement(card) {
   var dispStatus = d[card.status] || card.status;
   
   var statusHtml = card.status ? ('<span class="card-badge card-badge-status" style="background-color:' + statusColor + '; color:#fff;">' + dispStatus + '</span>') : "";
-  el.innerHTML = imgHtml + '<div class="card-badges-row">' + statusHtml + '</div><div class="card-title">' + card.title + '</div>';
+  // ▼▼▼ 追加: 主ステータスに加えて複数のステータス(extraStatuses)もバッジ表示する
+  var extraStatusesHtml = (Array.isArray(card.extraStatuses) ? card.extraStatuses : []).map(function(s) {
+    var c = getStatusColor(s); var ds = d[s] || s;
+    return '<span class="card-badge card-badge-status" style="background-color:' + c + '; color:#fff;">' + ds + '</span>';
+  }).join("");
+  el.innerHTML = imgHtml + '<div class="card-badges-row">' + statusHtml + extraStatusesHtml + '</div><div class="card-title">' + card.title + '</div>';
   
   el.addEventListener("dragstart", function(e) { selectedCardIds.clear(); selectedCardIds.add(card.id); e.dataTransfer.setData("text/plain", JSON.stringify(Array.from(selectedCardIds))); });
   el.addEventListener("click", function() { openModal(card); });
@@ -1687,7 +1742,7 @@ function openModal(card) {
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser && currentUser) { chatUser.value = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0]; }
   
-  populateStatusOptions(card.status || "未設定"); renderChatThread();
+  populateStatusOptions(card.status || "未設定"); renderExtraStatusChecklist(card); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
   
   document.querySelectorAll("#editModal button").forEach(function(b) {
