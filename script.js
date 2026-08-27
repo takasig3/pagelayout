@@ -153,8 +153,17 @@ document.addEventListener("DOMContentLoaded", function() {
         currentUser = session.user; hideLoginModal();
         if (!_cloudInitStarted) {
           _cloudInitStarted = true;
-          fetchUserSubscription();
-          fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+          // ▼▼▼ すべてのREST通信（サブスク・プロジェクト・カード）の完了を順番通り待ってからリアルタイム同期を開始 ▼▼▼
+          fetchUserSubscription().then(function() {
+            return fetchProjectAndCardsFromCloud();
+          }).then(function() {
+            subscribeToCloudChanges();
+            saveAndRender();
+            checkUrlAndOpenCard();
+          }).catch(function(err) {
+            console.error("[Cloud Init Error]", err);
+            saveAndRender();
+          });
         }
       } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
         _cloudInitStarted = false;
@@ -167,8 +176,17 @@ document.addEventListener("DOMContentLoaded", function() {
         currentUser = res.data.session.user; hideLoginModal();
         if (!_cloudInitStarted) {
           _cloudInitStarted = true;
-          fetchUserSubscription();
-          fetchProjectAndCardsFromCloud().then(function() { subscribeToCloudChanges(); saveAndRender(); checkUrlAndOpenCard(); });
+          // ▼▼▼ 初期セッション確認時も同様に順番通りに処理を実行 ▼▼▼
+          fetchUserSubscription().then(function() {
+            return fetchProjectAndCardsFromCloud();
+          }).then(function() {
+            subscribeToCloudChanges();
+            saveAndRender();
+            checkUrlAndOpenCard();
+          }).catch(function(err) {
+            console.error("[Cloud Init Error]", err);
+            saveAndRender();
+          });
         }
       } else if (!window.location.hash.includes('access_token')) {
         showLoginModal(); saveAndRender();
@@ -256,7 +274,6 @@ function initAuthEvents() {
   }
 }
 
-// ▼▼▼ 追加: subscriptionsテーブルと連動して会員プラン(free/premium)を反映する ▼▼▼
 function fetchUserSubscription() {
   var client = getSupabaseClient();
   if (!client || !currentUser) { currentUserPlan = 'free'; renderPageSelectOptions(); return Promise.resolve(); }
@@ -285,8 +302,6 @@ function applySubscriptionRow(row) {
   renderPlanBadge();
 }
 
-// ▼▼▼ 追加: 現在のプランとアップグレードボタンを表示する。
-// 既存のツールバー内(言語選択の隣)に通常の要素として挿入する(フローティングにしない)。
 var PRICING_PAGE_URL = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
 function renderPlanBadge() {
   var badge = document.getElementById("planBadgeWidget");
@@ -296,7 +311,7 @@ function renderPlanBadge() {
     badge.style.cssText = "display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e0; border-radius:20px; padding:5px 6px 5px 14px; font-size:12px; font-family:inherit; margin-left:8px;";
     var anchor = document.getElementById("langSelect");
     if (anchor && anchor.parentElement) { anchor.parentElement.appendChild(badge); }
-    else { document.body.appendChild(badge); } // 挿入先が見つからない場合の保険
+    else { document.body.appendChild(badge); }
   }
   var planInfo = { free: ["フリー", "#718096"], standard: ["スタンダード", "#0079bf"], premium: ["プレミアム", "#8e44ad"] };
   var info = planInfo[currentUserPlan] || planInfo.free;
@@ -311,12 +326,6 @@ function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
 
-  // ▼▼▼ 修正: 以前は「クラウド上の最新更新1件だけ」を取得して現在のプロジェクトに
-  // 上書きしていたため、ローカルのプロジェクト切り替え一覧(allProjectsStore.projects)と
-  // 実体がズレて、同じ名前のプロジェクトが重複して見えたり他のプロジェクトが
-  // 見えなくなる不具合の原因になっていた。
-  // 全プロジェクトを取得して一覧ごと同期する。クラウドにまだ無い(未同期の)
-  // ローカル限定のプロジェクトは消さずに残す。
   return client.from('projects').select('*').order('updated_at', { ascending: false }).then(function(pRes) {
     if (pRes.data && pRes.data.length > 0) {
       var preferredId = allProjectsStore.currentProjectId;
@@ -382,11 +391,8 @@ function fetchProjectAndCardsFromCloud() {
   }).catch(function(err){ console.warn("Cloud Fetch Warn:", err); });
 }
 
-/* Supabase Realtime：他端末での変更をリアルタイム自動同期 */
 function subscribeToCloudChanges() {
   var client = getSupabaseClient(); if (!client) return;
-  // ▼▼▼ 検証用: ページ読み込み直後は他の重いスクリプト(pdf.js等)の影響で
-  // WebSocket接続が不安定になる可能性があるため、少し遅らせて接続してみる
   setTimeout(function() { doSubscribeToCloudChanges(); }, 2500);
 }
 
@@ -411,7 +417,6 @@ function doSubscribeToCloudChanges() {
         }
       }); 
     }).subscribe(function(status, err) {
-      // ▼▼▼ 追加: 接続状況を可視化(常にエラーフィルタでも見えるようconsole.error)
       if (status === 'SUBSCRIBED') { console.error("[Realtime cards channel] ✅ SUBSCRIBED(接続成功)", new Date().toLocaleTimeString()); }
       else { console.error("[Realtime cards channel] status:", status, "error:", err, new Date().toLocaleTimeString()); }
     });
@@ -428,7 +433,6 @@ function doSubscribeToCloudChanges() {
     });
 }
 
-/* Supabase 送信処理：400 Bad Request 回避のため配列・オブジェクト要素を厳格に正規化 */
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
@@ -513,7 +517,7 @@ function uploadCompressedImageToSupabase(file, cardId) {
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 800, 0.65, function(base64) {
       if (!base64) { resolve(""); return; }
-      if (!client) { resolve(base64); return; } // Supabase未接続時はローカルbase64にフォールバック
+      if (!client) { resolve(base64); return; }
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
         var ownerId = currentUser ? currentUser.id : "anon";
         var path = ownerId + "/" + (projectState.id || "proj") + "/" + cardId + "_" + Date.now() + ".jpg";
@@ -606,8 +610,6 @@ function populateStatusOptions(selVal) {
   s.parentNode.appendChild(palette);
 }
 
-// ▼▼▼ 追加: 1枚のカードに複数のステータスを付けられるようにするチェックリスト。
-// index.htmlは変更せず、既存のステータス選択欄(#editStatus)の直後にJSで挿入する。
 function renderExtraStatusChecklist(card) {
   var editSt = document.getElementById("editStatus");
   if (!editSt || !editSt.parentElement) return;
@@ -624,7 +626,7 @@ function renderExtraStatusChecklist(card) {
   container.innerHTML = "";
   list.forEach(function(stObj) {
     var name = typeof stObj === 'object' ? stObj.name : stObj;
-    if (name === card.status) return; // 主ステータスと重複させない
+    if (name === card.status) return;
     var checked = extra.indexOf(name) !== -1;
     var label = document.createElement("label");
     label.style.cssText = "display:inline-flex; align-items:center; gap:4px; font-size:12px; background:#f4f5f7; border-radius:12px; padding:3px 10px 3px 8px; cursor:pointer; user-select:none;";
@@ -686,10 +688,6 @@ function exportToJpg() {
       scale: 2,
       useCORS: true,
       onclone: function(clonedDoc) {
-        // ▼▼▼ 修正: html2canvasはCSSの object-fit / aspect-ratio を
-        // 正しく再現できないことがあり、サムネイルが横幅いっぱいに歪んで
-        // 書き出されていた。画像の実寸から比率を保った幅・高さを
-        // 直接計算して指定することで、画面表示と同じ見た目で書き出す。
         var imgs = clonedDoc.querySelectorAll('.card-thumb-img');
         imgs.forEach(function(img) {
           var boxWidth = (img.parentElement && img.parentElement.clientWidth) || img.clientWidth || 100;
@@ -1505,7 +1503,6 @@ function renderPageSelectOptions() {
   var currentVal = projectState.totalPages || 20;
   ps.innerHTML = "";
   var d = i18nDict[currentLang] || i18nDict.ja;
-  // ▼▼▼ 修正: free(〜20P) / standard(〜48P) / premium(無制限) の3段階プランに対応
   var planLevel = (currentUserPlan === 'premium') ? 2 : (currentUserPlan === 'standard' ? 1 : 0);
 
   [16, 20].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
@@ -1633,7 +1630,6 @@ function createCardElement(card) {
   var dispStatus = d[card.status] || card.status;
   
   var statusHtml = card.status ? ('<span class="card-badge card-badge-status" style="background-color:' + statusColor + '; color:#fff;">' + dispStatus + '</span>') : "";
-  // ▼▼▼ 追加: 主ステータスに加えて複数のステータス(extraStatuses)もバッジ表示する
   var extraStatusesHtml = (Array.isArray(card.extraStatuses) ? card.extraStatuses : []).map(function(s) {
     var c = getStatusColor(s); var ds = d[s] || s;
     return '<span class="card-badge card-badge-status" style="background-color:' + c + '; color:#fff;">' + ds + '</span>';
@@ -1762,8 +1758,6 @@ function showLargeImageModal(imageUrl) {
   if (!viewer) {
     viewer = document.createElement("div"); viewer.id = "imageViewerModal"; viewer.className = "modal-overlay";
     viewer.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; display:flex; align-items:center; justify-content:center; cursor:zoom-out;";
-    // ▼▼▼ 修正: 「×」ボタンを画像の外側(上)ではなく、画面の角に固定表示することで、
-    // 画像が画面いっぱいに広がる機種でもボタンが画面外に出ず必ず押せるようにした。
     viewer.innerHTML = '<div style="position:relative; max-width:90%; max-height:90%;"><img id="largeImageElement" style="max-width:100%; max-height:85vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.5);"></div><span class="close-btn" style="position:fixed; top:16px; right:20px; color:#fff; font-size:36px; line-height:1; cursor:pointer; background:rgba(0,0,0,0.4); border-radius:50%; width:44px; height:44px; display:flex; align-items:center; justify-content:center; z-index:10001;">&times;</span>';
     document.body.appendChild(viewer);
   }
