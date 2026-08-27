@@ -15,6 +15,22 @@
   window.WebSocket.prototype = OrigWebSocket.prototype;
 })();
 
+/* 🔍 removeAllChannels() 呼び出しの動作監視フック */
+(function() {
+  var checkInterval = setInterval(function() {
+    var client = getSupabaseClient();
+    if (client) {
+      clearInterval(checkInterval);
+      var origRemoveAll = client.removeAllChannels.bind(client);
+      client.removeAllChannels = function() {
+        console.error("🟠 removeAllChannels() called!", new Date().toISOString());
+        console.trace();
+        return origRemoveAll.apply(this, arguments);
+      };
+    }
+  }, 100);
+})();
+
 /* Copyright (c) 2026 PageLayout. All rights reserved. */
 if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 
