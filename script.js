@@ -289,7 +289,7 @@ function applySubscriptionRow(row) {
   } else {
     console.log("[Subscription] no matching row found for current user (user_id)");
   }
-  if (row && row.status === 'active' && row.plan_type && row.plan_type !== 'free') {
+  if (row && (row.status === 'active' || row.status === 'trialing') && row.plan_type && row.plan_type !== 'free') {
     currentUserPlan = row.plan_type;
   } else {
     currentUserPlan = 'free';
@@ -304,16 +304,16 @@ function renderPlanBadge() {
   if (!badge) {
     badge = document.createElement("span");
     badge.id = "planBadgeWidget";
-    badge.style.cssText = "display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid #cbd5e0; border-radius:20px; padding:5px 6px 5px 14px; font-size:12px; font-family:inherit; margin-left:8px;";
     var anchor = document.getElementById("langSelect");
     if (anchor && anchor.parentElement) { anchor.parentElement.appendChild(badge); }
     else { document.body.appendChild(badge); }
   }
+  badge.style.cssText = "display:flex; flex-direction:column; align-items:flex-end; gap:4px; background:#fff; border:1px solid #cbd5e0; border-radius:10px; padding:6px 10px; font-size:12px; font-family:inherit; margin-left:8px; flex-shrink:0;";
   var planInfo = { free: ["フリー", "#718096"], standard: ["スタンダード", "#0079bf"], premium: ["プレミアム", "#8e44ad"] };
   var info = planInfo[currentUserPlan] || planInfo.free;
   var upgradeHtml =
     '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:14px; padding:6px 14px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">プラン変更</button>';
-  badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml;
+  badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold; white-space:nowrap;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml;
   var upgradeBtn = document.getElementById("planUpgradeBtn");
   if (upgradeBtn) upgradeBtn.onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
 }
@@ -509,6 +509,30 @@ function deleteCardFromCloud(id) { var client = getSupabaseClient(); if (client)
 
 function processFileToFastThumbnail(file, maxPx, quality, cb) {
   if (!file) return cb("");
+  var isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (isPdf) {
+    if (!window.pdfjsLib) { cb(""); return; }
+    var pdfReader = new FileReader();
+    pdfReader.onload = function(e) {
+      var typedArray = new Uint8Array(e.target.result);
+      pdfjsLib.getDocument({ data: typedArray }).promise.then(function(pdf) {
+        return pdf.getPage(1);
+      }).then(function(page) {
+        var baseViewport = page.getViewport({ scale: 1 });
+        var scale = Math.min(maxPx / baseViewport.width, maxPx / baseViewport.height);
+        var viewport = page.getViewport({ scale: scale });
+        var cv = document.createElement("canvas");
+        cv.width = viewport.width; cv.height = viewport.height;
+        var ctx = cv.getContext("2d");
+        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function() {
+          cb(cv.toDataURL("image/jpeg", quality));
+        });
+      }).catch(function(err) { console.error("[PDF Thumbnail Error]", err); cb(""); });
+    };
+    pdfReader.onerror = function() { cb(""); };
+    pdfReader.readAsArrayBuffer(file);
+    return;
+  }
   var reader = new FileReader();
   reader.onload = function(e) {
     var img = new Image();
@@ -670,7 +694,7 @@ function renderExtraStatusChecklist(card) {
   extra.forEach(function(name) {
     var color = getStatusColor(name);
     var chip = document.createElement("span");
-    chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; background:" + color + "; color:#fff; border-radius:12px; padding:3px 6px 3px 10px; font-size:11px; font-weight:bold;";
+    chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; background:" + color + "; color:#fff; border-radius:5px; padding:3px 6px 3px 10px; font-size:11px; font-weight:bold;";
     chip.innerHTML = (d[name] || name) + ' <span style="cursor:pointer; opacity:0.85;">&times;</span>';
     chip.querySelector("span").addEventListener("click", function(e) {
       e.stopPropagation();
@@ -684,7 +708,7 @@ function renderExtraStatusChecklist(card) {
   var addBtn = document.createElement("button");
   addBtn.type = "button";
   addBtn.innerText = "+ ラベル追加 ▾";
-  addBtn.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; border-radius:12px; padding:4px 10px; font-size:11px; font-weight:bold; color:#4a5568; cursor:pointer;";
+  addBtn.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; border-radius:5px; padding:4px 10px; font-size:11px; font-weight:bold; color:#4a5568; cursor:pointer;";
   container.appendChild(addBtn);
   var popover = document.createElement("div");
   popover.id = "extraStatusPopover";
@@ -745,6 +769,98 @@ function renderExtraStatusChecklist(card) {
       if (pop && cont && !cont.contains(e.target)) { pop.style.display = "none"; }
     });
   }
+}
+
+function showStatusEditorModal(existingName) {
+  var isEdit = !!existingName;
+  var existingObj = isEdit ? getStatusList().find(function(s) { return (typeof s === 'object' ? s.name : s) === existingName; }) : null;
+  var initialColor = (existingObj && typeof existingObj === 'object' && existingObj.color) ? existingObj.color : "#0079bf";
+  var initialName = isEdit ? existingName : "";
+  var overlay = document.createElement("div");
+  overlay.className = "modal-backdrop active";
+  overlay.id = "statusEditorModal";
+  var palette = ["#61bd4f","#4bce97","#00c2e0","#0079bf","#026aa7","#f2d600","#ff9f1a","#eb5a46","#c9372c","#c377e0","#8b46ff","#344563","#94c2e8","#79e2f2","#ffea80","#ffc98a","#ff9898","#e6a0e0","#a4d65e","#7a869a"];
+  var selectedColor = initialColor;
+  overlay.innerHTML =
+    '<div class="modal-content modal-small" style="width:360px;">' +
+      '<div class="modal-header">' +
+        '<h3>🏷️ ' + (isEdit ? "ラベルを編集" : "ラベルを作成") + '</h3>' +
+        '<button class="modal-close" id="statusEditorCloseBtn">&times;</button>' +
+      '</div>' +
+      '<div class="modal-body-padding">' +
+        '<div class="status-preview-bar" id="statusPreviewBar" style="background:' + selectedColor + ';"></div>' +
+        '<div class="form-group">' +
+          '<label>タイトル</label>' +
+          '<input type="text" id="statusNameInput" value="' + initialName.replace(/"/g,"&quot;") + '" placeholder="ステータス名を入力">' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label>色を選択</label>' +
+          '<div id="statusColorGrid" class="status-color-grid"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-footer">' +
+        (isEdit ? '<button class="danger-text" id="statusDeleteBtn">🗑 削除</button>' : '<span></span>') +
+        '<button class="btn-primary" id="statusSaveBtn">' + (isEdit ? "保存" : "作成") + '</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+  var grid = overlay.querySelector("#statusColorGrid");
+  palette.forEach(function(c) {
+    var sw = document.createElement("div");
+    sw.className = "status-color-swatch";
+    sw.style.backgroundColor = c;
+    if (c === selectedColor) sw.classList.add("selected");
+    sw.onclick = function() {
+      selectedColor = c;
+      grid.querySelectorAll(".status-color-swatch").forEach(function(s) { s.classList.remove("selected"); });
+      sw.classList.add("selected");
+      overlay.querySelector("#statusPreviewBar").style.background = c;
+    };
+    grid.appendChild(sw);
+  });
+  function closeAndReset() {
+    overlay.remove();
+    populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定");
+    if (currentEditingCard) renderExtraStatusChecklist(currentEditingCard);
+  }
+  overlay.querySelector("#statusEditorCloseBtn").onclick = closeAndReset;
+  overlay.addEventListener("click", function(e) { if (e.target === overlay) closeAndReset(); });
+  var deleteBtn = overlay.querySelector("#statusDeleteBtn");
+  if (deleteBtn) {
+    deleteBtn.onclick = function() {
+      if (!confirm("このステータスを削除しますか？")) return;
+      var list = getStatusList().filter(function(x) { return (typeof x === 'object' ? x.name : x) !== existingName; });
+      projectState.customStatuses = list;
+      syncProjectToCloud();
+      overlay.remove();
+      populateStatusOptions(currentEditingCard ? (currentEditingCard.status || "未設定") : "未設定");
+      if (currentEditingCard) renderExtraStatusChecklist(currentEditingCard);
+      saveAndRender();
+    };
+  }
+  overlay.querySelector("#statusSaveBtn").onclick = function() {
+    var nameInput = overlay.querySelector("#statusNameInput");
+    var name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); return; }
+    var list = getStatusList().map(function(x) { return typeof x === 'string' ? { name: x, color: "#718096" } : Object.assign({}, x); });
+    if (isEdit) {
+      var target = list.find(function(x) { return x.name === existingName; });
+      if (target) { target.name = name; target.color = selectedColor; }
+      if (currentEditingCard && currentEditingCard.status === existingName) currentEditingCard.status = name;
+      if (currentEditingCard && Array.isArray(currentEditingCard.extraStatuses)) {
+        currentEditingCard.extraStatuses = currentEditingCard.extraStatuses.map(function(n) { return n === existingName ? name : n; });
+      }
+    } else {
+      list.push({ name: name, color: selectedColor });
+      if (currentEditingCard) currentEditingCard.status = name;
+    }
+    projectState.customStatuses = list;
+    syncProjectToCloud();
+    overlay.remove();
+    populateStatusOptions(currentEditingCard ? currentEditingCard.status : name);
+    if (currentEditingCard) { triggerAutoSaveCard(); renderExtraStatusChecklist(currentEditingCard); }
+    saveAndRender();
+  };
 }
 
 function pushUndo() { undoStack.push(JSON.stringify(projectState)); redoStack = []; updateUndoRedoButtons(); }
@@ -1647,7 +1763,10 @@ function renderGrid() {
   if (titleEl) {
     titleEl.innerText = projectState.title || "新冊子企画";
     titleEl.style.cursor = "pointer";
+    titleEl.style.display = "none";
   }
+  var editIconEl = document.querySelector(".edit-project-title");
+  if (editIconEl && editIconEl !== titleEl) { editIconEl.innerText = "✎"; }
 
   var logoEl = document.querySelector(".app-logo, .logo");
   if (logoEl) { logoEl.innerHTML = "<b style='font-size:18px;'>PageLayout</b>"; }
@@ -2148,7 +2267,7 @@ function renderExtraStatusChecklist(card) {
   extra.forEach(function(name) {
     var color = getStatusColor(name);
     var chip = document.createElement("span");
-    chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; background:" + color + "; color:#fff; border-radius:12px; padding:3px 6px 3px 10px; font-size:11px; font-weight:bold;";
+    chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; background:" + color + "; color:#fff; border-radius:5px; padding:3px 6px 3px 10px; font-size:11px; font-weight:bold;";
     chip.innerHTML = (d[name] || name) + ' <span style="cursor:pointer; opacity:0.85;">&times;</span>';
     chip.querySelector("span").addEventListener("click", function(e) {
       e.stopPropagation();
@@ -2162,7 +2281,7 @@ function renderExtraStatusChecklist(card) {
   var addBtn = document.createElement("button");
   addBtn.type = "button";
   addBtn.innerText = "+ ラベル追加 ▾";
-  addBtn.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; border-radius:12px; padding:4px 10px; font-size:11px; font-weight:bold; color:#4a5568; cursor:pointer;";
+  addBtn.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; border-radius:5px; padding:4px 10px; font-size:11px; font-weight:bold; color:#4a5568; cursor:pointer;";
   container.appendChild(addBtn);
   var popover = document.createElement("div");
   popover.id = "extraStatusPopover";
@@ -2233,7 +2352,7 @@ function showStatusEditorModal(existingName) {
   var overlay = document.createElement("div");
   overlay.className = "modal-backdrop active";
   overlay.id = "statusEditorModal";
-  var palette = ["#61bd4f","#f2d600","#ff9f1a","#eb5a46","#c377e0","#0079bf","#00c2e0","#51e898","#ff78cb","#344563"];
+  var palette = ["#61bd4f","#4bce97","#00c2e0","#0079bf","#026aa7","#f2d600","#ff9f1a","#eb5a46","#c9372c","#c377e0","#8b46ff","#344563","#94c2e8","#79e2f2","#ffea80","#ffc98a","#ff9898","#e6a0e0","#a4d65e","#7a869a"];
   var selectedColor = initialColor;
   overlay.innerHTML =
     '<div class="modal-content modal-small" style="width:360px;">' +

@@ -21,8 +21,7 @@ body {
   border-radius: 10px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.08);
   border: 1px solid rgba(255, 255, 255, 0.5);
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   position: relative;
   z-index: 500;
 }
@@ -285,12 +284,12 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 /* ラベル(ステータス)チップの行スタイル */
 .status-chip-row { display:inline-flex; align-items:center; gap:4px; }
 
-/* カラーパレットは常に1行 */
-.status-color-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+/* カラーパレット自動折り返し修正 */
+.status-color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 6px; }
 
 /* ラベル作成モーダル */
 .status-preview-bar { height: 56px; border-radius: 6px; margin-bottom: 4px; transition: background 0.15s; }
-.status-color-swatch { width: 100%; aspect-ratio: 16 / 10; border-radius: 4px; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s; }
+.status-color-swatch { width: 100%; min-width: 0; aspect-ratio: 1 / 1; border-radius: 6px; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s; }
 .status-color-swatch:hover { transform: scale(1.06); }
 .status-color-swatch.selected { border-color: #172b4d; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #172b4d; }
 
@@ -311,7 +310,10 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
   justify-content: center;
 }
 
-/* ④ 段差解消の追加対策 */
-.daiwari-grid { align-items: stretch; }
-.pair-container { height: 100%; }
-.pair-body { align-items: stretch; }
+/* 段差解消 */
+.card-badges-row { min-height: 18px; align-items: center; }
+.page-box { height: 100%; justify-content: flex-start; }
+.pair-container { height: auto !important; min-height: 185px; }
+
+/* カード面バッジの角丸調整 */
+.card-badge.card-badge-status { border-radius: 5px !important; }
