@@ -281,9 +281,14 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 .btn-secondary { background: #e2e8f0; color: #2d3748; border: 1px solid #cbd5e0; padding: 9px 22px; border-radius: 4px; font-weight: bold; cursor: pointer; }
 .danger-text { color: #ff4757; background: none; border: none; cursor: pointer; }
 
+/* ① ラベル(ステータス)チップの行スタイル */
+.status-chip-row { display:inline-flex; align-items:center; gap:4px; }
+
+/* ② カラーパレットは常に1行 */
+.status-color-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
 /* ラベル作成モーダル */
 .status-preview-bar { height: 56px; border-radius: 6px; margin-bottom: 4px; transition: background 0.15s; }
-.status-color-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .status-color-swatch { width: 100%; aspect-ratio: 16 / 10; border-radius: 4px; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s; }
 .status-color-swatch:hover { transform: scale(1.06); }
 .status-color-swatch.selected { border-color: #172b4d; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #172b4d; }
@@ -304,3 +309,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
   align-items: center;
   justify-content: center;
 }
+
+/* ④ 見開きカードを含むペアは高さを自動で余分に確保 */
+.pair-container.has-spread { min-height: auto; }
+.pair-container.has-spread .pair-body { min-height: 260px; }
