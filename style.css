@@ -21,7 +21,8 @@ body {
   border-radius: 10px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.08);
   border: 1px solid rgba(255, 255, 255, 0.5);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   position: relative;
   z-index: 500;
 }
@@ -309,3 +310,8 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
   align-items: center;
   justify-content: center;
 }
+
+/* ④ 段差解消の追加対策 */
+.daiwari-grid { align-items: stretch; }
+.pair-container { height: 100%; }
+.pair-body { align-items: stretch; }

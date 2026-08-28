@@ -32,7 +32,9 @@ var i18nDict = {
     undo: "戻る", redo: "進む", binding: "綴じ方向:",
     leftBinding: "左開き (カタログ・パンフ・提案資料)", 
     rightBinding: "右開き (縦書き・書籍・報告書)",
-    totalPages: "総ページ数:", invite: "メンバー招待", bgChange: "背景変更",
+    bindingRightShort: "右開き", bindingLeftShort: "左開き",
+    totalPages: "総ページ数:", collaboratorsShort: "共同編集メンバー",
+    invite: "メンバー招待", bgChange: "背景変更",
     addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更",
     collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場",
@@ -66,7 +68,9 @@ var i18nDict = {
     undo: "Undo", redo: "Redo", binding: "Binding:",
     leftBinding: "Left-to-Right (Catalogs, Pamphlets)", 
     rightBinding: "Right-to-Left (Vertical, Books, Reports)",
-    totalPages: "Total Pages:", invite: "Invite Members", bgChange: "Change BG",
+    bindingRightShort: "Right-to-Left", bindingLeftShort: "Left-to-Right",
+    totalPages: "Total Pages:", collaboratorsShort: "Collaborators",
+    invite: "Invite Members", bgChange: "Change BG",
     addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
     exportJson: "Save (JSON)", importJson: "Load (JSON)", sortModalBtn: "Sort Pages",
     collaborators: "Collaborators", wakugai: "Unplaced Cards",
@@ -99,9 +103,8 @@ var i18nDict = {
 
 var currentLang = "ja";
 
-/* B2B / 出版実務向け初期ステータスの定義（初期選択は「未設定」） */
+/* B2B / 出版実務向け初期ステータスの定義 */
 var defaultCustomStatuses = [
-  { name: "未設定", color: "#a0aec0" },
   { name: "ラフ", color: "#f1c40f" },
   { name: "初校", color: "#3498db" },
   { name: "再校", color: "#9b59b6" },
@@ -295,7 +298,7 @@ function applySubscriptionRow(row) {
   renderPlanBadge();
 }
 
-var PRICING_PAGE_URL = "https://buy.stripe.com/bJe14pfs7dngbrrfg91Fe00";
+var PRICING_PAGE_URL = "https://p-layout.com";
 function renderPlanBadge() {
   var badge = document.getElementById("planBadgeWidget");
   if (!badge) {
@@ -563,6 +566,17 @@ function getStatusColor(statusName) {
   return "#718096";
 }
 
+function hideLegacyStatusSelect() {
+  var s = document.getElementById("editStatus");
+  if (!s) return;
+  var group = s.closest(".form-group") || s.parentElement;
+  if (group) group.style.display = "none";
+  var wrapper = document.getElementById("editStatusWrapper");
+  if (wrapper) wrapper.style.display = "none";
+  var palette = document.getElementById("miniColorPalette");
+  if (palette) palette.style.display = "none";
+}
+
 function populateStatusOptions(selVal) {
   var s = document.getElementById("editStatus"); if (!s) return;
   s.innerHTML = "";
@@ -651,10 +665,9 @@ function renderExtraStatusChecklist(card) {
   var list = getStatusList();
   var d = i18nDict[currentLang] || i18nDict.ja;
   var extra = Array.isArray(card.extraStatuses) ? card.extraStatuses : [];
+  var wasOpen = document.getElementById("extraStatusPopover") ? document.getElementById("extraStatusPopover").style.display === "block" : false;
   container.innerHTML = "";
-  /* 選択済みラベルはコンパクトなチップで表示(×で解除可) */
   extra.forEach(function(name) {
-    if (name === card.status) return;
     var color = getStatusColor(name);
     var chip = document.createElement("span");
     chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; background:" + color + "; color:#fff; border-radius:12px; padding:3px 6px 3px 10px; font-size:11px; font-weight:bold;";
@@ -664,10 +677,10 @@ function renderExtraStatusChecklist(card) {
       if (!currentEditingCard) return;
       currentEditingCard.extraStatuses = (currentEditingCard.extraStatuses || []).filter(function(n) { return n !== name; });
       triggerAutoSaveCard(); saveAndRender();
+      renderExtraStatusChecklist(currentEditingCard);
     });
     container.appendChild(chip);
   });
-  /* ドロップダウン開閉トリガー */
   var addBtn = document.createElement("button");
   addBtn.type = "button";
   addBtn.innerText = "+ ラベル追加 ▾";
@@ -675,10 +688,9 @@ function renderExtraStatusChecklist(card) {
   container.appendChild(addBtn);
   var popover = document.createElement("div");
   popover.id = "extraStatusPopover";
-  popover.style.cssText = "display:none; position:absolute; top:100%; left:0; margin-top:4px; background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 6px 16px rgba(0,0,0,0.18); padding:8px; z-index:2000; min-width:220px; max-height:240px; overflow-y:auto;";
+  popover.style.cssText = "display:" + (wasOpen ? "block" : "none") + "; position:absolute; top:100%; left:0; margin-top:4px; background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 6px 16px rgba(0,0,0,0.18); padding:8px; z-index:2000; min-width:220px; max-height:260px; overflow-y:auto;";
   list.forEach(function(stObj) {
     var name = typeof stObj === 'object' ? stObj.name : stObj;
-    if (name === card.status) return;
     var color = getStatusColor(name);
     var checked = extra.indexOf(name) !== -1;
     var row = document.createElement("div");
@@ -693,6 +705,9 @@ function renderExtraStatusChecklist(card) {
       else { cur = cur.filter(function(n) { return n !== name; }); }
       currentEditingCard.extraStatuses = cur;
       triggerAutoSaveCard(); saveAndRender();
+      renderExtraStatusChecklist(currentEditingCard);
+      var pop = document.getElementById("extraStatusPopover");
+      if (pop) pop.style.display = "block";
     });
     var editBtn = document.createElement("button");
     editBtn.type = "button";
@@ -707,6 +722,16 @@ function renderExtraStatusChecklist(card) {
     row.appendChild(editBtn);
     popover.appendChild(row);
   });
+  var createNewBtn = document.createElement("button");
+  createNewBtn.type = "button";
+  createNewBtn.innerText = "+ 新規ラベルを作成";
+  createNewBtn.style.cssText = "width:100%; margin-top:6px; padding:6px; background:#f4f5f7; border:1px dashed #cbd5e0; border-radius:6px; font-size:12px; font-weight:bold; color:#4a5568; cursor:pointer;";
+  createNewBtn.addEventListener("click", function(e) {
+    e.preventDefault(); e.stopPropagation();
+    popover.style.display = "none";
+    showStatusEditorModal(null);
+  });
+  popover.appendChild(createNewBtn);
   container.appendChild(popover);
   addBtn.addEventListener("click", function(e) {
     e.stopPropagation();
@@ -1602,16 +1627,14 @@ function renderExportHeader() {
   var metaEl = document.getElementById("exportHeaderMeta");
   var membersEl = document.getElementById("exportHeaderMembers");
   if (!titleEl || !metaEl || !membersEl) return;
-
+  var d = i18nDict[currentLang] || i18nDict.ja;
   var pTitle = projectState.title || "新冊子企画";
   var totalP = projectState.totalPages || 20;
-  var bindingText = projectState.binding === "right" ? "右開き" : "左開き";
-
+  var bindingText = projectState.binding === "right" ? d.bindingRightShort : d.bindingLeftShort;
   titleEl.innerText = "📖 " + pTitle;
-  metaEl.innerText = "総ページ数: " + totalP + " P | 綴じ方向: " + bindingText;
-
-  var collabs = projectState.collaborators || [{ name: "あなた (作成者)", email: "owner@co.com" }];
-  membersEl.innerHTML = "<b>共同編集メンバー:</b> " + collabs.map(function(m) { return m.name || m.email; }).join(", ");
+  metaEl.innerText = d.totalPages + " " + totalP + " P | " + d.binding + " " + bindingText;
+  var collabs = projectState.collaborators || [{ name: d.youOwner, email: "owner@co.com" }];
+  membersEl.innerHTML = "<b>" + d.collaboratorsShort + ":</b> " + collabs.map(function(m) { return m.name || m.email; }).join(", ");
 }
 
 function renderGrid() {
@@ -1708,16 +1731,12 @@ function createCardElement(card) {
   }
 
   var imgHtml = card.thumbnail ? ('<img src="' + card.thumbnail + '" class="card-thumb-img" alt="サムネイル">') : "";
-  var statusColor = getStatusColor(card.status);
   var d = i18nDict[currentLang] || i18nDict.ja;
-  var dispStatus = d[card.status] || card.status;
-  
-  var statusHtml = card.status ? ('<span class="card-badge card-badge-status" style="background-color:' + statusColor + '; color:#fff;">' + dispStatus + '</span>') : "";
   var extraStatusesHtml = (Array.isArray(card.extraStatuses) ? card.extraStatuses : []).map(function(s) {
     var c = getStatusColor(s); var ds = d[s] || s;
     return '<span class="card-badge card-badge-status" style="background-color:' + c + '; color:#fff;">' + ds + '</span>';
   }).join("");
-  el.innerHTML = imgHtml + '<div class="card-badges-row">' + statusHtml + extraStatusesHtml + '</div><div class="card-title">' + card.title + '</div>';
+  el.innerHTML = imgHtml + '<div class="card-badges-row">' + extraStatusesHtml + '</div><div class="card-title">' + card.title + '</div>';
   
   el.addEventListener("dragstart", function(e) { selectedCardIds.clear(); selectedCardIds.add(card.id); e.dataTransfer.setData("text/plain", JSON.stringify(Array.from(selectedCardIds))); });
   el.addEventListener("click", function() { openModal(card); });
@@ -1828,7 +1847,7 @@ function openModal(card) {
   var chatUser = document.getElementById("chatUserInput");
   if (chatUser && currentUser) { chatUser.value = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0]; }
   
-  populateStatusOptions(card.status || "未設定"); renderExtraStatusChecklist(card); renderChatThread();
+  hideLegacyStatusSelect(); renderExtraStatusChecklist(card); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
   
   document.querySelectorAll("#editModal button").forEach(function(b) {
@@ -2023,6 +2042,187 @@ function invokeSendEmailFunction(payload) {
     console.error("Edge Function Call Exception:", err);
     return { success: false, error: err.message || err };
   });
+}
+
+function hideLegacyStatusSelect() {
+  var s = document.getElementById("editStatus");
+  if (!s) return;
+  var group = s.closest(".form-group") || s.parentElement;
+  if (group) group.style.display = "none";
+  var wrapper = document.getElementById("editStatusWrapper");
+  if (wrapper) wrapper.style.display = "none";
+  var palette = document.getElementById("miniColorPalette");
+  if (palette) palette.style.display = "none";
+}
+
+function populateStatusOptions(selVal) {
+  var s = document.getElementById("editStatus"); if (!s) return;
+  s.innerHTML = "";
+  var list = getStatusList();
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  list.forEach(function(stObj) {
+    var name = typeof stObj === 'object' ? stObj.name : stObj;
+    var o = document.createElement("option"); o.value = name; o.innerText = d[name] || name;
+    if (name === selVal) o.selected = true; s.appendChild(o);
+  });
+  var addOpt = document.createElement("option");
+  addOpt.value = "__add_new_status__";
+  addOpt.innerText = "+ 新規ステータス追加...";
+  s.appendChild(addOpt);
+  var currentColor = getStatusColor(selVal);
+  s.style.backgroundColor = (selVal === "未設定") ? "#fff" : currentColor;
+  s.style.color = (selVal === "未設定") ? "#2d3748" : "#fff";
+  s.style.fontWeight = "bold";
+  s.style.flex = "1";
+  /* 右側にペンマークを配置するため select をラップする */
+  var wrapper = document.getElementById("editStatusWrapper");
+  if (!wrapper) {
+    wrapper = document.createElement("div");
+    wrapper.id = "editStatusWrapper";
+    wrapper.style.cssText = "display:flex; align-items:center; gap:6px;";
+    s.parentNode.insertBefore(wrapper, s);
+    wrapper.appendChild(s);
+  }
+  var editPencil = document.getElementById("editStatusPencilBtn");
+  if (!editPencil) {
+    editPencil = document.createElement("button");
+    editPencil.type = "button";
+    editPencil.id = "editStatusPencilBtn";
+    editPencil.innerText = "✎";
+    editPencil.title = "色・名前を編集";
+    editPencil.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; border-radius:4px; cursor:pointer; font-size:12px; padding:6px 8px; flex-shrink:0;";
+    wrapper.appendChild(editPencil);
+  }
+  editPencil.style.display = (selVal === "未設定") ? "none" : "inline-block";
+  editPencil.onclick = function(e) { e.preventDefault(); showStatusEditorModal(selVal); };
+  /* クイックカラーパレット：1列(横一列)に収める */
+  var existingPalette = document.getElementById("miniColorPalette");
+  if (existingPalette) existingPalette.remove();
+  var palette = document.createElement("div");
+  palette.id = "miniColorPalette";
+  palette.style.cssText = "display:flex; flex-wrap:nowrap; gap:4px; margin-top:8px; overflow-x:auto;";
+  var colors = ["#2ecc71", "#f1c40f", "#f39c12", "#ff6b81", "#a29bfe", "#54a0ff", "#48dbfb", "#8dc63f", "#e056fd", "#7f8c8d"];
+  colors.forEach(function(c) {
+    var dot = document.createElement("div");
+    dot.style.cssText = "flex-shrink:0; width:22px; height:20px; border-radius:4px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:white; font-size:11px; font-weight:bold; background-color:" + c + "; transition:transform 0.1s;";
+    if (c === currentColor && selVal !== "未設定") {
+      dot.innerHTML = "✓";
+      dot.style.boxShadow = "0 0 0 2px #fff, 0 0 0 2px " + c;
+    }
+    dot.onclick = function(e) {
+      e.stopPropagation();
+      if (selVal === "未設定") return;
+      var stList = getStatusList().map(function(x) { return typeof x === 'string' ? {name: x, color: "#718096"} : Object.assign({}, x); });
+      var st = stList.find(function(x) { return x.name === selVal; });
+      if (st) { st.color = c; }
+      else { stList.push({ name: selVal, color: c }); }
+      projectState.customStatuses = stList;
+      syncProjectToCloud();
+      populateStatusOptions(selVal);
+      saveAndRender();
+      triggerAutoSaveCard();
+    };
+    dot.onmouseover = function() { dot.style.transform = "scale(1.1)"; };
+    dot.onmouseout = function() { dot.style.transform = "scale(1)"; };
+    palette.appendChild(dot);
+  });
+  wrapper.parentNode.appendChild(palette);
+}
+
+function renderExtraStatusChecklist(card) {
+  var editSt = document.getElementById("editStatus");
+  if (!editSt || !editSt.parentElement) return;
+  var wrapper = document.getElementById("editStatusWrapper") || editSt.parentElement;
+  var container = document.getElementById("extraStatusContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "extraStatusContainer";
+    container.style.cssText = "position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px;";
+    wrapper.parentElement.insertBefore(container, wrapper.nextSibling);
+  }
+  var list = getStatusList();
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  var extra = Array.isArray(card.extraStatuses) ? card.extraStatuses : [];
+  var wasOpen = document.getElementById("extraStatusPopover") ? document.getElementById("extraStatusPopover").style.display === "block" : false;
+  container.innerHTML = "";
+  extra.forEach(function(name) {
+    var color = getStatusColor(name);
+    var chip = document.createElement("span");
+    chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; background:" + color + "; color:#fff; border-radius:12px; padding:3px 6px 3px 10px; font-size:11px; font-weight:bold;";
+    chip.innerHTML = (d[name] || name) + ' <span style="cursor:pointer; opacity:0.85;">&times;</span>';
+    chip.querySelector("span").addEventListener("click", function(e) {
+      e.stopPropagation();
+      if (!currentEditingCard) return;
+      currentEditingCard.extraStatuses = (currentEditingCard.extraStatuses || []).filter(function(n) { return n !== name; });
+      triggerAutoSaveCard(); saveAndRender();
+      renderExtraStatusChecklist(currentEditingCard);
+    });
+    container.appendChild(chip);
+  });
+  var addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.innerText = "+ ラベル追加 ▾";
+  addBtn.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; border-radius:12px; padding:4px 10px; font-size:11px; font-weight:bold; color:#4a5568; cursor:pointer;";
+  container.appendChild(addBtn);
+  var popover = document.createElement("div");
+  popover.id = "extraStatusPopover";
+  popover.style.cssText = "display:" + (wasOpen ? "block" : "none") + "; position:absolute; top:100%; left:0; margin-top:4px; background:#fff; border:1px solid #cbd5e0; border-radius:8px; box-shadow:0 6px 16px rgba(0,0,0,0.18); padding:8px; z-index:2000; min-width:220px; max-height:260px; overflow-y:auto;";
+  list.forEach(function(stObj) {
+    var name = typeof stObj === 'object' ? stObj.name : stObj;
+    var color = getStatusColor(name);
+    var checked = extra.indexOf(name) !== -1;
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex; align-items:center; gap:6px; padding:4px 2px;";
+    var label = document.createElement("label");
+    label.style.cssText = "flex:1; display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px;";
+    label.innerHTML = '<input type="checkbox" style="margin:0;"' + (checked ? " checked" : "") + '><span style="flex:1; background:' + color + '; color:#fff; border-radius:4px; padding:3px 8px; font-weight:bold;">' + (d[name] || name) + '</span>';
+    label.querySelector("input").addEventListener("change", function(e) {
+      if (!currentEditingCard) return;
+      var cur = Array.isArray(currentEditingCard.extraStatuses) ? currentEditingCard.extraStatuses.slice() : [];
+      if (e.target.checked) { if (cur.indexOf(name) === -1) cur.push(name); }
+      else { cur = cur.filter(function(n) { return n !== name; }); }
+      currentEditingCard.extraStatuses = cur;
+      triggerAutoSaveCard(); saveAndRender();
+      renderExtraStatusChecklist(currentEditingCard);
+      var pop = document.getElementById("extraStatusPopover");
+      if (pop) pop.style.display = "block";
+    });
+    var editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.innerText = "✎";
+    editBtn.title = "色を変更";
+    editBtn.style.cssText = "background:#f4f5f7; border:1px solid #cbd5e0; color:#4a5568; cursor:pointer; font-size:11px; border-radius:50%; width:20px; height:20px; line-height:1; padding:0; flex-shrink:0;";
+    editBtn.addEventListener("click", function(e) {
+      e.preventDefault(); e.stopPropagation();
+      showStatusEditorModal(name);
+    });
+    row.appendChild(label);
+    row.appendChild(editBtn);
+    popover.appendChild(row);
+  });
+  var createNewBtn = document.createElement("button");
+  createNewBtn.type = "button";
+  createNewBtn.innerText = "+ 新規ラベルを作成";
+  createNewBtn.style.cssText = "width:100%; margin-top:6px; padding:6px; background:#f4f5f7; border:1px dashed #cbd5e0; border-radius:6px; font-size:12px; font-weight:bold; color:#4a5568; cursor:pointer;";
+  createNewBtn.addEventListener("click", function(e) {
+    e.preventDefault(); e.stopPropagation();
+    popover.style.display = "none";
+    showStatusEditorModal(null);
+  });
+  popover.appendChild(createNewBtn);
+  container.appendChild(popover);
+  addBtn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    popover.style.display = (popover.style.display === "none") ? "block" : "none";
+  });
+  if (!window._extraStatusPopoverListenerAdded) {
+    window._extraStatusPopoverListenerAdded = true;
+    document.addEventListener("click", function(e) {
+      var pop = document.getElementById("extraStatusPopover");
+      var cont = document.getElementById("extraStatusContainer");
+      if (pop && cont && !cont.contains(e.target)) { pop.style.display = "none"; }
+    });
+  }
 }
 
 function showStatusEditorModal(existingName) {
