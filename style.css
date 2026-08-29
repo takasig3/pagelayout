@@ -100,6 +100,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
   flex-direction: column;
   position: relative;
   overflow: visible !important;
+  height: auto;
   min-height: 185px;
 }
 .pair-header { background: rgba(244, 245, 247, 0.75); border-bottom: 1px solid #dfe1e6; text-align: center; font-weight: bold; font-size: 12px; color: #0079bf; padding: 4px 0; }
@@ -313,7 +314,7 @@ h1 { font-size: 18px; margin: 0; color: #0079bf; font-weight: 700; }
 /* 段差解消 */
 .card-badges-row { min-height: 18px; align-items: center; }
 .page-box { height: 100%; justify-content: flex-start; }
-.pair-container { height: auto !important; min-height: 185px; }
+.pair-container { height: auto; min-height: 185px; }
 
 /* カード面バッジの角丸調整 */
 .card-badge.card-badge-status { border-radius: 5px !important; }

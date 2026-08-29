@@ -515,7 +515,12 @@ function processFileToFastThumbnail(file, maxPx, quality, cb) {
     var pdfReader = new FileReader();
     pdfReader.onload = function(e) {
       var typedArray = new Uint8Array(e.target.result);
-      pdfjsLib.getDocument({ data: typedArray }).promise.then(function(pdf) {
+      pdfjsLib.getDocument({
+        data: typedArray,
+        cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/'
+      }).promise.then(function(pdf) {
         return pdf.getPage(1);
       }).then(function(page) {
         var baseViewport = page.getViewport({ scale: 1 });
@@ -1282,13 +1287,9 @@ function initEvents() {
     if (e.target.value === "__custom__") {
       var val = parseInt(prompt("総ページ数を入力してください (例: 120)", projectState.totalPages), 10);
       if (isNaN(val) || val <= 0) { e.target.value = projectState.totalPages; return; }
-      var planLevel = (currentUserPlan === 'premium') ? 2 : (currentUserPlan === 'standard' ? 1 : 0);
+      var planLevel = (currentUserPlan === 'premium') ? 2 : 1;
       if (val > 48 && planLevel < 2) {
         alert("48ページを超えるご利用にはプレミアムプラン(¥990/Month)へのアップグレードが必要です。");
-        e.target.value = projectState.totalPages; return;
-      }
-      if (val > 20 && planLevel < 1) {
-        alert("20ページを超えるご利用にはスタンダードプラン(¥490/Month)以上へのアップグレードが必要です。");
         e.target.value = projectState.totalPages; return;
       }
       pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender();
@@ -1714,16 +1715,8 @@ function renderPageSelectOptions() {
   var currentVal = projectState.totalPages || 20;
   ps.innerHTML = "";
   var d = i18nDict[currentLang] || i18nDict.ja;
-  var planLevel = (currentUserPlan === 'premium') ? 2 : (currentUserPlan === 'standard' ? 1 : 0);
-
-  [16, 20].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
-  [24, 28, 32, 36, 40, 48].forEach(function(p) {
-    var opt = document.createElement("option"); opt.value = p;
-    opt.innerText = p + " P " + (d.planStandard || "(スタンダード)") + (planLevel < 1 ? " 🔒" : "");
-    if (p === currentVal) opt.selected = true;
-    if (planLevel < 1 && p !== currentVal) opt.disabled = true;
-    ps.appendChild(opt);
-  });
+  var planLevel = (currentUserPlan === 'premium') ? 2 : 1;
+  [16, 20, 24, 28, 32, 36, 40, 48].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
   [52, 60, 64, 100].forEach(function(p) {
     var opt = document.createElement("option"); opt.value = p;
     opt.innerText = p + " P " + (d.planPremium || "(プレミアム)") + (planLevel < 2 ? " 🔒" : "");
@@ -1804,6 +1797,7 @@ function renderGrid() {
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
   adjustSpreadPairHeights();
+  equalizeRowHeights();
 
   if (wg) { 
     setupDropZone(wg, "枠外"); 
@@ -1834,6 +1828,24 @@ function adjustSpreadPairHeights() {
     body.style.minHeight = "";
     var needed = spread.offsetTop + spread.offsetHeight + 8;
     body.style.minHeight = Math.max(needed, 165) + "px";
+  });
+}
+
+function equalizeRowHeights() {
+  var containers = Array.prototype.slice.call(document.querySelectorAll(".daiwari-grid .pair-container"));
+  if (!containers.length) return;
+  containers.forEach(function(c) { c.style.height = "auto"; });
+  var rows = {};
+  containers.forEach(function(c) {
+    var top = c.offsetTop;
+    if (!rows[top]) rows[top] = [];
+    rows[top].push(c);
+  });
+  Object.keys(rows).forEach(function(top) {
+    var group = rows[top];
+    var maxH = 0;
+    group.forEach(function(c) { if (c.offsetHeight > maxH) maxH = c.offsetHeight; });
+    group.forEach(function(c) { c.style.height = maxH + "px"; });
   });
 }
 
