@@ -505,7 +505,12 @@ function syncAllCardsToCloudWithDetails() {
 
 function syncProjectToCloud() { syncAllCardsToCloudWithDetails(); }
 function syncCardToCloud(c) { syncAllCardsToCloudWithDetails(); }
-function deleteCardFromCloud(id) { var client = getSupabaseClient(); if (client) client.from('cards').delete().eq('id', id).catch(function(){}); }
+function deleteCardFromCloud(id) {
+  var client = getSupabaseClient(); if (!client) return;
+  client.from('cards').delete().eq('id', id).then(function(res) {
+    if (res && res.error) console.error("[Delete Card Error]", res.error);
+  });
+}
 
 function processFileToFastThumbnail(file, maxPx, quality, cb) {
   if (!file) return cb("");
@@ -1797,7 +1802,7 @@ function renderGrid() {
 
   pairsData.forEach(function(p) { createPairContainer(grid, p.labelL, p.labelR, p.pageL, p.pageR, p.title); });
   adjustSpreadPairHeights();
-  equalizeRowHeights();
+  equalizeRowHeightsWhenReady();
 
   if (wg) { 
     setupDropZone(wg, "枠外"); 
@@ -1847,6 +1852,20 @@ function equalizeRowHeights() {
     group.forEach(function(c) { if (c.offsetHeight > maxH) maxH = c.offsetHeight; });
     group.forEach(function(c) { c.style.height = maxH + "px"; });
   });
+}
+
+function equalizeRowHeightsWhenReady() {
+  equalizeRowHeights();
+  var imgs = document.querySelectorAll(".daiwari-grid img");
+  var pending = 0;
+  imgs.forEach(function(img) {
+    if (!img.complete) {
+      pending++;
+      img.addEventListener("load", function() { pending--; if (pending === 0) equalizeRowHeights(); });
+      img.addEventListener("error", function() { pending--; if (pending === 0) equalizeRowHeights(); });
+    }
+  });
+  setTimeout(equalizeRowHeights, 300);
 }
 
 function createPageBox(pageNum, labelText, hasSpread) {
@@ -1993,6 +2012,9 @@ function showLargeImageModal(imageUrl) {
     viewer.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; display:flex; align-items:center; justify-content:center; cursor:zoom-out;";
     viewer.innerHTML = '<div style="position:relative; max-width:90%; max-height:90%;"><img id="largeImageElement" style="max-width:100%; max-height:85vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.5);"></div><span class="close-btn" style="position:fixed; top:16px; right:20px; color:#fff; font-size:36px; line-height:1; cursor:pointer; background:rgba(0,0,0,0.4); border-radius:50%; width:44px; height:44px; display:flex; align-items:center; justify-content:center; z-index:10001;">&times;</span>';
     document.body.appendChild(viewer);
+    viewer.addEventListener("click", function(e) {
+      if (e.target.id !== "largeImageElement") { viewer.style.display = "none"; viewer.classList.remove("active"); }
+    });
   }
   document.getElementById("largeImageElement").src = imageUrl;
   viewer.style.display = "flex"; viewer.classList.add("active");
