@@ -298,6 +298,28 @@ function applySubscriptionRow(row) {
   renderPlanBadge();
 }
 
+function openBillingPortal() {
+  var client = getSupabaseClient();
+  if (!client) return;
+  client.auth.getSession().then(function(res) {
+    var session = res.data && res.data.session;
+    if (!session) { alert("ログインが必要です。"); return; }
+    fetch("https://ljkdezzgexmcjkfqydvh.supabase.co/functions/v1/create-portal-session", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      }
+    }).then(function(res) { return res.json(); }).then(function(data) {
+      if (data.url) { window.location.href = data.url; }
+      else { alert(data.error || "契約管理画面を開けませんでした。"); }
+    }).catch(function(err) {
+      console.error("[Billing Portal Error]", err);
+      alert("契約管理画面を開けませんでした。時間をおいて再度お試しください。");
+    });
+  });
+}
+
 var PRICING_PAGE_URL = "https://p-layout.com";
 function renderPlanBadge() {
   var badge = document.getElementById("planBadgeWidget");
@@ -313,9 +335,19 @@ function renderPlanBadge() {
   var info = planInfo[currentUserPlan] || planInfo.free;
   var upgradeHtml =
     '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:14px; padding:6px 14px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">プラン変更</button>';
-  badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold; white-space:nowrap;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml;
+
+  /* upgradeHtml の定義の後に追加 */
+  var portalHtml = (currentUserPlan !== 'free')
+    ? '<button id="billingPortalBtn" style="background:none; border:none; color:#0079bf; font-size:11px; text-decoration:underline; cursor:pointer; padding:2px 0;">契約管理・解約</button>'
+    : "";
+
+  badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold; white-space:nowrap;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml + portalHtml;
+
   var upgradeBtn = document.getElementById("planUpgradeBtn");
   if (upgradeBtn) upgradeBtn.onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
+
+  var portalBtn = document.getElementById("billingPortalBtn");
+  if (portalBtn) { portalBtn.onclick = openBillingPortal; }
 }
 
 function relocateLangAndPlanToHeader() {
