@@ -144,6 +144,29 @@ document.addEventListener("DOMContentLoaded", function() {
   renderPlanBadge();
   relocateLangAndPlanToHeader();
 
+  var sidebarEl = document.getElementById("appSidebar");
+  var collapseBtn = document.getElementById("sidebarCollapseBtn");
+  if (sidebarEl && collapseBtn) {
+    collapseBtn.addEventListener("click", function() {
+      sidebarEl.classList.toggle("collapsed");
+      collapseBtn.textContent = sidebarEl.classList.contains("collapsed") ? "›" : "‹";
+    });
+  }
+  var sidebarInviteLink = document.getElementById("sidebarInviteLink");
+  if (sidebarInviteLink) {
+    sidebarInviteLink.addEventListener("click", function() {
+      var im = document.getElementById("inviteModal");
+      if (im) { im.classList.add("active"); im.style.display = "flex"; }
+    });
+  }
+  var topbarBgBtn = document.getElementById("topbarBgBtn");
+  if (topbarBgBtn) {
+    topbarBgBtn.addEventListener("click", function() {
+      var bgM = document.getElementById("bgModal");
+      if (bgM) { bgM.classList.add("active"); bgM.style.display = "flex"; }
+    });
+  }
+
   var client = getSupabaseClient();
   if (client) {
     client.auth.onAuthStateChange(function(event, session) {
@@ -212,11 +235,12 @@ function initModalBackdropEvents() {
       if(e.target.id === "editModal") currentEditingCard = null;
     }
     if (e.target.closest(".close-btn") || e.target.closest(".modal-close") || e.target.innerText === "×" || e.target.innerText === "✖") {
-      var modal = e.target.closest(".modal-backdrop, .modal-overlay, [id*='Modal']");
+      var closeSource = e.target.closest(".close-btn, .modal-close") || e.target;
+      var modal = closeSource.parentElement ? closeSource.parentElement.closest(".modal-backdrop, .modal-overlay") : null;
       if (modal) { modal.classList.remove("active"); modal.style.display = "none"; if(modal.id === "editModal") currentEditingCard = null; }
     }
     if (e.target.innerText && e.target.innerText.includes("キャンセル")) {
-      var m = e.target.closest(".modal-backdrop, .modal-overlay, [id*='Modal']");
+      var m = e.target.parentElement ? e.target.parentElement.closest(".modal-backdrop, .modal-overlay") : null;
       if (m) { m.classList.remove("active"); m.style.display = "none"; }
     }
   });
@@ -324,28 +348,23 @@ var PRICING_PAGE_URL = "https://p-layout.com";
 function renderPlanBadge() {
   var badge = document.getElementById("planBadgeWidget");
   if (!badge) {
-    badge = document.createElement("span");
+    badge = document.createElement("div");
     badge.id = "planBadgeWidget";
-    var anchor = document.getElementById("langSelect");
-    if (anchor && anchor.parentElement) { anchor.parentElement.appendChild(badge); }
+    var anchor = document.getElementById("langSelectPlanAnchor") || document.getElementById("langSelect");
+    if (anchor) { (anchor.appendChild ? anchor : anchor.parentElement).appendChild(badge); }
     else { document.body.appendChild(badge); }
   }
-  badge.style.cssText = "display:flex; flex-direction:column; align-items:flex-end; gap:4px; background:#fff; border:1px solid #cbd5e0; border-radius:10px; padding:6px 10px; font-size:12px; font-family:inherit; margin-left:8px; flex-shrink:0;";
-  var planInfo = { free: ["フリー", "#718096"], standard: ["スタンダード", "#0079bf"], premium: ["プレミアム", "#8e44ad"] };
+  badge.style.cssText = "display:flex; flex-direction:column; align-items:stretch; gap:6px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:4px; padding:10px 12px; font-size:12px; font-family:inherit;";
+  var planInfo = { free: ["スタンダード", "#8fd3fb"], standard: ["スタンダード", "#8fd3fb"], premium: ["プレミアム", "#8fd3fb"] };
   var info = planInfo[currentUserPlan] || planInfo.free;
   var upgradeHtml =
-    '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:14px; padding:6px 14px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">プラン変更</button>';
-
-  /* upgradeHtml の定義の後に追加 */
+    '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:4px; padding:7px 10px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">プラン変更</button>';
   var portalHtml = (currentUserPlan !== 'free')
-    ? '<button id="billingPortalBtn" style="background:none; border:none; color:#0079bf; font-size:11px; text-decoration:underline; cursor:pointer; padding:2px 0;">契約管理・解約</button>'
+    ? '<button id="billingPortalBtn" style="background:none; border:none; color:#5eb8f5; font-size:11px; text-decoration:underline; cursor:pointer; padding:2px 0;">契約管理・解約</button>'
     : "";
-
   badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold; white-space:nowrap;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml + portalHtml;
-
   var upgradeBtn = document.getElementById("planUpgradeBtn");
   if (upgradeBtn) upgradeBtn.onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
-
   var portalBtn = document.getElementById("billingPortalBtn");
   if (portalBtn) { portalBtn.onclick = openBillingPortal; }
 }
@@ -1753,7 +1772,8 @@ function renderPageSelectOptions() {
   ps.innerHTML = "";
   var d = i18nDict[currentLang] || i18nDict.ja;
   var planLevel = (currentUserPlan === 'premium') ? 2 : 1;
-  [16, 20, 24, 28, 32, 36, 40, 48].forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
+  var allBaseVals = [2, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48];
+  allBaseVals.forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
   [52, 60, 64, 100].forEach(function(p) {
     var opt = document.createElement("option"); opt.value = p;
     opt.innerText = p + " P " + (d.planPremium || "(プレミアム)") + (planLevel < 2 ? " 🔒" : "");
@@ -1762,7 +1782,7 @@ function renderPageSelectOptions() {
     ps.appendChild(opt);
   });
   
-  if (![16,20,24,28,32,36,40,48,52,60,64,100].includes(currentVal)) { var opt = document.createElement("option"); opt.value = currentVal; opt.innerText = currentVal + " P"; opt.selected = true; ps.appendChild(opt); }
+  if (!allBaseVals.concat([52,60,64,100]).includes(currentVal)) { var opt = document.createElement("option"); opt.value = currentVal; opt.innerText = currentVal + " P"; opt.selected = true; ps.appendChild(opt); }
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
@@ -1777,7 +1797,7 @@ function renderExportHeader() {
   var pTitle = projectState.title || "新冊子企画";
   var totalP = projectState.totalPages || 20;
   var bindingText = projectState.binding === "right" ? d.bindingRightShort : d.bindingLeftShort;
-  titleEl.innerText = "📖 " + pTitle;
+  titleEl.innerText = pTitle;
   metaEl.innerText = d.totalPages + " " + totalP + " P | " + d.binding + " " + bindingText;
   var collabs = projectState.collaborators || [{ name: d.youOwner, email: "owner@co.com" }];
   membersEl.innerHTML = "<b>" + d.collaboratorsShort + ":</b> " + collabs.map(function(m) { return m.name || m.email; }).join(", ");
@@ -1869,6 +1889,7 @@ function adjustSpreadPairHeights() {
 }
 
 function equalizeRowHeights() {
+  adjustSpreadPairHeights();
   var containers = Array.prototype.slice.call(document.querySelectorAll(".daiwari-grid .pair-container"));
   if (!containers.length) return;
   containers.forEach(function(c) { c.style.height = "auto"; });
@@ -1897,7 +1918,11 @@ function equalizeRowHeightsWhenReady() {
       img.addEventListener("error", function() { pending--; if (pending === 0) equalizeRowHeights(); });
     }
   });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function() { equalizeRowHeights(); });
+  }
   setTimeout(equalizeRowHeights, 300);
+  setTimeout(equalizeRowHeights, 800);
 }
 
 function createPageBox(pageNum, labelText, hasSpread) {
