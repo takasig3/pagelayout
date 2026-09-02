@@ -1350,6 +1350,15 @@ function sendInviteEmail(email, message) {
   });
 }
 
+function getCollaboratorDisplayName(member) {
+  var isOwnerSlot = member.email === "owner@co.com";
+  var viewerIsOwner = !projectState.ownerId || (currentUser && currentUser.id === projectState.ownerId);
+  var isSelf = isOwnerSlot ? viewerIsOwner : !!(currentUser && currentUser.email && member.email && currentUser.email.toLowerCase() === member.email.toLowerCase());
+  if (isSelf) { return isOwnerSlot ? "あなた (作成者)" : "あなた (" + (member.name || member.email) + ")"; }
+  if (isOwnerSlot) { return "オーナー"; }
+  return member.name || member.email;
+}
+
 function renderCollaborators() {
   var memberListContainer = document.getElementById("memberList");
   if (!memberListContainer) return;
@@ -1365,9 +1374,11 @@ function renderCollaborators() {
     var tag = document.createElement("div");
     tag.className = "member-tag";
     tag.style.cssText = "background:#e6f7ff; color:#0079bf; font-weight:bold; font-size:12px; padding:4px 10px; border-radius:12px; border:1px solid #bae7ff; display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin-right:6px; margin-bottom:6px;";
-    
+
+    var displayLabel = getCollaboratorDisplayName(member);
+
     var nameSpan = document.createElement("span");
-    nameSpan.innerText = "👤 " + (member.name || member.email);
+    nameSpan.innerText = "👤 " + displayLabel;
     nameSpan.title = "クリックして名前を変更";
     nameSpan.onclick = function() {
       var newName = prompt("メンバーの名前を変更:", member.name || member.email);
@@ -2046,7 +2057,7 @@ function renderExportHeader() {
   titleEl.innerText = pTitle;
   metaEl.innerText = d.totalPages + " " + totalP + " P | " + d.binding + " " + bindingText;
   var collabs = projectState.collaborators || [{ name: d.youOwner, email: "owner@co.com" }];
-  membersEl.innerHTML = "<b>" + d.collaboratorsShort + ":</b> " + collabs.map(function(m) { return m.name || m.email; }).join(", ");
+  membersEl.innerHTML = "<b>" + d.collaboratorsShort + ":</b> " + collabs.map(function(m) { return getCollaboratorDisplayName(m); }).join(", ");
 }
 
 function renderGrid() {
