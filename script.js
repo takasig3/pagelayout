@@ -141,6 +141,7 @@ var currentEditingCard = null;
 var tempThumbnailBase64 = ""; var tempFilesList = []; var tempLinksList = []; var tempChatsList = [];
 var selectedCardIds = new Set(); 
 var tempSortItemsList = []; var draggedSortIndex = null; var sortBulkSelectedIds = {};
+var hasZeroCloudProjects = false;
 
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
@@ -439,6 +440,7 @@ function fetchProjectAndCardsFromCloud() {
   if (!client || !currentUser) return Promise.resolve();
 
   return client.from('projects').select('*').order('updated_at', { ascending: false }).then(function(pRes) {
+    hasZeroCloudProjects = !(pRes.data && pRes.data.length > 0);
     if (pRes.data && pRes.data.length > 0) {
       var preferredId = allProjectsStore.currentProjectId;
       var cloudIds = pRes.data.map(function(p) { return p.id; });
@@ -1987,6 +1989,7 @@ function loadFromLocalStorage() {
 }
 function clearLocalProjectStore() {
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) { }
+  hasZeroCloudProjects = false;
   allProjectsStore = {
     currentProjectId: "proj_default",
     projects: [{
@@ -2070,7 +2073,36 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); updateNoAccessGate(); }
+
+function updateNoAccessGate() {
+  var gate = document.getElementById("noAccessGate");
+  var shouldBlock = !!currentUser && hasZeroCloudProjects && currentUserPlan === 'free';
+  if (shouldBlock) {
+    if (!gate) {
+      gate = document.createElement("div");
+      gate.id = "noAccessGate";
+      gate.style.cssText = "position:fixed; inset:0; background:rgba(20,20,24,.96); z-index:9500; display:flex; align-items:center; justify-content:center; padding:24px;";
+      gate.innerHTML =
+        '<div style="max-width:420px; text-align:center; color:#fff;">' +
+          '<div style="font-size:40px; margin-bottom:16px;">📭</div>' +
+          '<h2 style="font-size:18px; margin-bottom:12px;">利用できるプロジェクトがありません</h2>' +
+          '<p style="font-size:13px; color:#c9c7c0; line-height:1.7; margin-bottom:20px;">まだ共同編集メンバーとして招待されているプロジェクトがなく、ご自身のプランのご契約もありません。<br>プロジェクトのオーナーに招待を依頼するか、ご自身でプランをご契約のうえ新しいプロジェクトを作成してください。</p>' +
+          '<button id="noAccessPricingBtn" style="background:#0079bf; color:#fff; border:none; border-radius:6px; padding:10px 20px; font-size:13px; font-weight:bold; cursor:pointer; margin-right:8px;">料金プランを見る</button>' +
+          '<button id="noAccessLogoutBtn" style="background:none; border:1px solid rgba(255,255,255,.3); color:#cfcdc4; border-radius:6px; padding:10px 20px; font-size:13px; cursor:pointer;">ログアウト</button>' +
+        '</div>';
+      document.body.appendChild(gate);
+      gate.querySelector("#noAccessPricingBtn").onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
+      gate.querySelector("#noAccessLogoutBtn").onclick = function() {
+        var client = getSupabaseClient();
+        if (client) { client.auth.signOut(); } else { clearLocalProjectStore(); showLoginModal(); }
+      };
+    }
+    gate.style.display = "flex";
+  } else if (gate) {
+    gate.style.display = "none";
+  }
+}
 
 function renderExportHeader() {
   var titleEl = document.getElementById("exportHeaderTitle");
