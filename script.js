@@ -467,7 +467,7 @@ function fetchProjectAndCardsFromCloud() {
           cards: existing.cards || []
         };
       });
-      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && lp.id !== "proj_default"; });
+      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && !lp.existsInCloud && lp.id !== "proj_default"; });
       allProjectsStore.projects = cloudProjects.concat(localOnlyProjects);
 
       var stillExists = allProjectsStore.projects.find(function(p) { return p.id === preferredId; });
