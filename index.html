@@ -226,7 +226,6 @@
             <label data-i18n="chat">💬 チャット・コメントスレッド</label>
             <div class="chat-thread-box" id="chatThreadBox"></div>
             <div class="chat-input-row" style="position: relative;">
-              <input type="text" id="chatUserInput" placeholder="お名前" style="width: 80px;">
               <div style="flex: 1; position: relative;">
                 <input type="text" id="chatMsgInput" placeholder="コメントを入力... ( @ユーザー名 で通知)" style="width: 100%; box-sizing: border-box;">
                 <div id="mentionSuggestBox" class="mention-suggest-popover"></div>
@@ -337,7 +336,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="loginModal">
+  <div class="modal-backdrop active" id="loginModal" style="display:flex;">
     <div class="modal-content modal-small" style="width: 420px; padding: 0; text-align: center;">
       <div class="modal-header">
         <h3>PageLayout にログイン</h3>

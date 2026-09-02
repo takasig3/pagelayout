@@ -260,6 +260,11 @@ function initModalBackdropEvents() {
 
 function showLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.add("active"); lm.style.display = "flex"; } }
 function hideLoginModal() { var lm = document.getElementById("loginModal"); if (lm) { lm.classList.remove("active"); lm.style.display = "none"; } }
+function getCurrentUserDisplayName() {
+  if (!currentUser) return "担当者";
+  if (currentUser.user_metadata && currentUser.user_metadata.full_name) return currentUser.user_metadata.full_name;
+  return currentUser.email ? currentUser.email.split('@')[0] : "担当者";
+}
 
 function initAuthEvents() {
   var googleBtn = document.getElementById("googleLoginBtn");
@@ -376,7 +381,12 @@ function renderPlanBadge() {
     : "";
   badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold; white-space:nowrap;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml + portalHtml;
   var upgradeBtn = document.getElementById("planUpgradeBtn");
-  if (upgradeBtn) upgradeBtn.onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
+  if (upgradeBtn) {
+    upgradeBtn.onclick = function() {
+      if (currentUserPlan !== 'free') { openBillingPortal(); }
+      else { window.open(PRICING_PAGE_URL, '_blank'); }
+    };
+  }
   var portalBtn = document.getElementById("billingPortalBtn");
   if (portalBtn) { portalBtn.onclick = openBillingPortal; }
 }
@@ -420,6 +430,7 @@ function fetchProjectAndCardsFromCloud() {
           bgImage: p.bg_image || existing.bgImage || "",
           bgColor: p.bg_color || existing.bgColor || "",
           collaborators: collabsResult, customStatuses: statusesResult,
+          ownerId: p.user_id || existing.ownerId || null,
           cards: existing.cards || []
         };
       });
@@ -518,13 +529,14 @@ async function doSubscribeToCloudChanges() {
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
+  var ownerUId = projectState.ownerId || uId;
 
   var collabsData = Array.isArray(projectState.collaborators) ? projectState.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
   var statusesData = Array.isArray(projectState.customStatuses) && projectState.customStatuses.length > 3 ? projectState.customStatuses : defaultCustomStatuses;
 
   var projectPayload = JSON.parse(JSON.stringify({ 
     id: projectState.id, 
-    user_id: uId, 
+    user_id: ownerUId, 
     title: projectState.title, 
     total_pages: projectState.totalPages, 
     binding: projectState.binding, 
@@ -1427,10 +1439,15 @@ function initEvents() {
   if (ps) {
     ps.addEventListener("change", function(e) {
       if (e.target.value === "__add_new_project__") {
+        if (!userOwnsAnyProject()) {
+          alert("このアカウントは招待されたプロジェクトの共同編集のみご利用いただけます。新しいプロジェクトを作成するには、ご自身でアカウント登録・プランのご契約が必要です。");
+          ps.value = allProjectsStore.currentProjectId;
+          return;
+        }
         var d = i18nDict[currentLang] || i18nDict.ja;
         var pTitle = prompt(d.newProjectPrompt || "新プロジェクト名を入力してください:", d.newProjectDefault || "新冊子企画");
         if (pTitle && pTitle.trim() !== "") {
-          var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
+          var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", ownerId: currentUser ? currentUser.id : null, collaborators: [{ email: (currentUser && currentUser.email) || "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
           allProjectsStore.projects.push(newProj); allProjectsStore.currentProjectId = newProj.id; projectState = newProj; syncProjectToCloud(); saveAndRender();
         } else { ps.value = allProjectsStore.currentProjectId; }
       } else {
@@ -1597,7 +1614,7 @@ function initEvents() {
   if (sendBtn) {
     sendBtn.addEventListener("click", function() {
       if (!currentEditingCard) return;
-      var u = document.getElementById("chatUserInput").value.trim() || "担当者";
+      var u = getCurrentUserDisplayName();
       var m = document.getElementById("chatMsgInput").value.trim();
       if (!m) return;
       var d = new Date(); var timeStr = (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, '0');
@@ -1950,6 +1967,10 @@ function translateModal() {
   if (sendBtn) sendBtn.innerText = d.send;
 }
 
+function userOwnsAnyProject() {
+  return allProjectsStore.projects.some(function(p) { return !p.ownerId || (currentUser && p.ownerId === currentUser.id); });
+}
+
 function renderProjectDropdown() {
   var ps = document.getElementById("projectSelect"); if (!ps) return; ps.innerHTML = "";
   var dict = i18nDict[currentLang] || i18nDict.ja;
@@ -1957,7 +1978,9 @@ function renderProjectDropdown() {
     var opt = document.createElement("option"); opt.value = p.id; opt.innerText = p.title || "無題のプロジェクト";
     if (p.id === allProjectsStore.currentProjectId) opt.selected = true; ps.appendChild(opt);
   });
-  var addOpt = document.createElement("option"); addOpt.value = "__add_new_project__"; addOpt.innerText = dict.addNewProj || "+ 新規プロジェクト作成..."; ps.appendChild(addOpt);
+  if (userOwnsAnyProject()) {
+    var addOpt = document.createElement("option"); addOpt.value = "__add_new_project__"; addOpt.innerText = dict.addNewProj || "+ 新規プロジェクト作成..."; ps.appendChild(addOpt);
+  }
 }
 
 function renderPageSelectOptions() {
@@ -2247,9 +2270,7 @@ function openModal(card) {
   }
 
   setupLinkAddLogic(card); setupModalImageDropZone(card); setupModalPageNavigation(card);
-  var chatUser = document.getElementById("chatUserInput");
-  if (chatUser && currentUser) { chatUser.value = (currentUser.user_metadata && currentUser.user_metadata.full_name) ? currentUser.user_metadata.full_name : currentUser.email.split('@')[0]; }
-  
+
   hideLegacyStatusSelect(); renderExtraStatusChecklist(card); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
   
@@ -2262,15 +2283,131 @@ function showLargeImageModal(imageUrl) {
   var viewer = document.getElementById("imageViewerModal");
   if (!viewer) {
     viewer = document.createElement("div"); viewer.id = "imageViewerModal"; viewer.className = "modal-overlay";
-    viewer.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; display:flex; align-items:center; justify-content:center; cursor:zoom-out;";
-    viewer.innerHTML = '<div style="position:relative; max-width:90%; max-height:90%;"><img id="largeImageElement" style="max-width:100%; max-height:85vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.5);"></div><span class="close-btn" style="position:fixed; top:16px; right:20px; color:#fff; font-size:36px; line-height:1; cursor:pointer; background:rgba(0,0,0,0.4); border-radius:50%; width:44px; height:44px; display:flex; align-items:center; justify-content:center; z-index:10001;">&times;</span>';
+    viewer.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; display:flex; align-items:center; justify-content:center; overflow:hidden;";
+    viewer.innerHTML =
+      '<div id="largeImageViewport" style="position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:none;">' +
+        '<img id="largeImageElement" style="max-width:90%; max-height:85vh; object-fit:contain; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.5); user-select:none; -webkit-user-drag:none; will-change:transform; transform-origin:center center;">' +
+      '</div>' +
+      '<div id="imgZoomControls" style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:10001;">' +
+        '<button id="imgZoomOutBtn" style="width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:20px;font-weight:bold;cursor:pointer;">－</button>' +
+        '<button id="imgZoomResetBtn" style="padding:0 16px;height:40px;border-radius:20px;border:none;background:rgba(255,255,255,.9);font-size:12px;font-weight:bold;cursor:pointer;">100%</button>' +
+        '<button id="imgZoomInBtn" style="width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:20px;font-weight:bold;cursor:pointer;">＋</button>' +
+      '</div>' +
+      '<span class="close-btn" style="position:fixed; top:16px; right:20px; color:#fff; font-size:36px; line-height:1; cursor:pointer; background:rgba(0,0,0,0.4); border-radius:50%; width:44px; height:44px; display:flex; align-items:center; justify-content:center; z-index:10001;">&times;</span>';
     document.body.appendChild(viewer);
+    setupImageViewerZoom(viewer);
     viewer.addEventListener("click", function(e) {
-      if (e.target.id !== "largeImageElement") { viewer.style.display = "none"; viewer.classList.remove("active"); }
+      if (e.target.id === "largeImageViewport" || e.target.id === "imageViewerModal") {
+        viewer.style.display = "none"; viewer.classList.remove("active");
+      }
     });
   }
-  document.getElementById("largeImageElement").src = imageUrl;
+  var imgEl = document.getElementById("largeImageElement");
+  imgEl.src = imageUrl;
+  resetImageViewerZoom();
   viewer.style.display = "flex"; viewer.classList.add("active");
+}
+
+function setupImageViewerZoom(viewer) {
+  var img = viewer.querySelector("#largeImageElement");
+  var viewport = viewer.querySelector("#largeImageViewport");
+  var state = { scale: 1, x: 0, y: 0 };
+  viewer._zoomState = state;
+
+  function applyTransform() {
+    img.style.transform = "translate(" + state.x + "px," + state.y + "px) scale(" + state.scale + ")";
+    img.style.cursor = state.scale > 1 ? "grab" : "zoom-in";
+    var resetBtn = document.getElementById("imgZoomResetBtn");
+    if (resetBtn) resetBtn.innerText = Math.round(state.scale * 100) + "%";
+  }
+  viewer._applyImageTransform = applyTransform;
+
+  function clampScale(s) { return Math.min(6, Math.max(1, s)); }
+
+  function zoomBy(factor, centerX, centerY) {
+    var rect = viewport.getBoundingClientRect();
+    var cx = (centerX != null ? centerX : rect.left + rect.width / 2) - (rect.left + rect.width / 2);
+    var cy = (centerY != null ? centerY : rect.top + rect.height / 2) - (rect.top + rect.height / 2);
+    var newScale = clampScale(state.scale * factor);
+    var ratio = newScale / state.scale;
+    state.x = cx - (cx - state.x) * ratio;
+    state.y = cy - (cy - state.y) * ratio;
+    state.scale = newScale;
+    if (state.scale === 1) { state.x = 0; state.y = 0; }
+    applyTransform();
+  }
+  viewer._zoomBy = zoomBy;
+
+  viewport.addEventListener("wheel", function(e) {
+    e.preventDefault();
+    var factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoomBy(factor, e.clientX, e.clientY);
+  }, { passive: false });
+
+  img.addEventListener("dblclick", function(e) {
+    e.stopPropagation();
+    if (state.scale > 1) { state.scale = 1; state.x = 0; state.y = 0; applyTransform(); }
+    else { zoomBy(2.4, e.clientX, e.clientY); }
+  });
+
+  var isDragging = false, dragStartX = 0, dragStartY = 0, originX = 0, originY = 0;
+  img.addEventListener("mousedown", function(e) {
+    if (state.scale <= 1) return;
+    e.preventDefault(); isDragging = true; img.style.cursor = "grabbing";
+    dragStartX = e.clientX; dragStartY = e.clientY; originX = state.x; originY = state.y;
+  });
+  window.addEventListener("mousemove", function(e) {
+    if (!isDragging) return;
+    state.x = originX + (e.clientX - dragStartX);
+    state.y = originY + (e.clientY - dragStartY);
+    applyTransform();
+  });
+  window.addEventListener("mouseup", function() { isDragging = false; applyTransform(); });
+
+  var touchState = { mode: null, startDist: 0, startScale: 1, startX: 0, startY: 0, originX: 0, originY: 0 };
+  function touchDist(t0, t1) { return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY); }
+  viewport.addEventListener("touchstart", function(e) {
+    if (e.touches.length === 2) {
+      touchState.mode = "pinch";
+      touchState.startDist = touchDist(e.touches[0], e.touches[1]);
+      touchState.startScale = state.scale;
+    } else if (e.touches.length === 1 && state.scale > 1) {
+      touchState.mode = "pan";
+      touchState.startX = e.touches[0].clientX; touchState.startY = e.touches[0].clientY;
+      touchState.originX = state.x; touchState.originY = state.y;
+    }
+  }, { passive: true });
+  viewport.addEventListener("touchmove", function(e) {
+    if (touchState.mode === "pinch" && e.touches.length === 2) {
+      e.preventDefault();
+      var dist = touchDist(e.touches[0], e.touches[1]);
+      var midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      var midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      var targetScale = clampScale(touchState.startScale * (dist / touchState.startDist));
+      var relativeFactor = targetScale / state.scale;
+      zoomBy(relativeFactor, midX, midY);
+    } else if (touchState.mode === "pan" && e.touches.length === 1) {
+      e.preventDefault();
+      state.x = touchState.originX + (e.touches[0].clientX - touchState.startX);
+      state.y = touchState.originY + (e.touches[0].clientY - touchState.startY);
+      applyTransform();
+    }
+  }, { passive: false });
+  viewport.addEventListener("touchend", function() { touchState.mode = null; });
+
+  var zoomInBtn = viewer.querySelector("#imgZoomInBtn");
+  var zoomOutBtn = viewer.querySelector("#imgZoomOutBtn");
+  var zoomResetBtn = viewer.querySelector("#imgZoomResetBtn");
+  if (zoomInBtn) zoomInBtn.onclick = function(e) { e.stopPropagation(); zoomBy(1.4); };
+  if (zoomOutBtn) zoomOutBtn.onclick = function(e) { e.stopPropagation(); zoomBy(1 / 1.4); };
+  if (zoomResetBtn) zoomResetBtn.onclick = function(e) { e.stopPropagation(); state.scale = 1; state.x = 0; state.y = 0; applyTransform(); };
+}
+
+function resetImageViewerZoom() {
+  var viewer = document.getElementById("imageViewerModal");
+  if (!viewer || !viewer._zoomState) return;
+  viewer._zoomState.scale = 1; viewer._zoomState.x = 0; viewer._zoomState.y = 0;
+  if (viewer._applyImageTransform) viewer._applyImageTransform();
 }
 
 function renderMemoImagePreviews() {
