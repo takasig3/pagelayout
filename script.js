@@ -68,7 +68,8 @@ var i18nDict = {
     stackOpt: "🥞 重ねる (同じページに縦積み)",
     bulkNoChange: "変更しない", bulkApply: "適用", bulkSelectedCount: "件選択中",
     bulkSelectAll: "すべて選択", bulkPaperPlaceholder: "用紙指定（例: 上質90kg）",
-    bulkColorLabel: "印刷カラー", bulkPaperLabel: "用紙指定"
+    bulkColorLabel: "印刷カラー", bulkPaperLabel: "用紙指定",
+    logout: "ログアウト"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:",
@@ -109,7 +110,8 @@ var i18nDict = {
     stackOpt: "Stack together",
     bulkNoChange: "No change", bulkApply: "Apply", bulkSelectedCount: "selected",
     bulkSelectAll: "Select All", bulkPaperPlaceholder: "Paper type (e.g. 90kg matte)",
-    bulkColorLabel: "Print Color", bulkPaperLabel: "Paper Type"
+    bulkColorLabel: "Print Color", bulkPaperLabel: "Paper Type",
+    logout: "Log out"
   }
 };
 
@@ -169,6 +171,14 @@ document.addEventListener("DOMContentLoaded", function() {
     sidebarInviteLink.addEventListener("click", function() {
       var im = document.getElementById("inviteModal");
       if (im) { im.classList.add("active"); im.style.display = "flex"; }
+    });
+  }
+  var logoutLink = document.getElementById("logoutLink");
+  if (logoutLink) {
+    logoutLink.addEventListener("click", function() {
+      if (!confirm("ログアウトしますか？")) return;
+      var client = getSupabaseClient();
+      if (client) { client.auth.signOut(); } else { clearLocalProjectStore(); currentUser = null; showLoginModal(); saveAndRender(); }
     });
   }
   var topbarBgBtn = document.getElementById("topbarBgBtn");
@@ -385,6 +395,23 @@ function renderPlanBadge() {
     ? '<button id="billingPortalBtn" style="background:none; border:none; color:#5eb8f5; font-size:11px; text-decoration:underline; cursor:pointer; padding:2px 0;">契約管理・解約</button>'
     : "";
   badge.innerHTML = '<span style="color:' + info[1] + '; font-weight:bold; white-space:nowrap;">現在: ' + info[0] + 'プラン</span>' + upgradeHtml + portalHtml;
+
+  var logoutBtn = document.getElementById("logoutBtn");
+  if (!logoutBtn) {
+    logoutBtn = document.createElement("button");
+    logoutBtn.id = "logoutBtn";
+    logoutBtn.innerText = "ログアウト";
+    logoutBtn.style.cssText = "margin-top:6px; background:none; border:1px solid rgba(255,255,255,.15); color:#cfcdc4; font-size:11px; padding:6px 10px; border-radius:4px; cursor:pointer; width:100%;";
+    logoutBtn.onmouseover = function() { logoutBtn.style.borderColor = "rgba(255,107,107,.5)"; logoutBtn.style.color = "#ff8a8a"; };
+    logoutBtn.onmouseout = function() { logoutBtn.style.borderColor = "rgba(255,255,255,.15)"; logoutBtn.style.color = "#cfcdc4"; };
+    logoutBtn.onclick = function() {
+      if (!confirm("ログアウトしますか？")) return;
+      var client = getSupabaseClient();
+      if (client) { client.auth.signOut(); } else { clearLocalProjectStore(); showLoginModal(); saveAndRender(); }
+    };
+    if (badge.parentElement) badge.parentElement.insertBefore(logoutBtn, badge.nextSibling);
+  }
+
   var upgradeBtn = document.getElementById("planUpgradeBtn");
   if (upgradeBtn) {
     upgradeBtn.onclick = function() {
@@ -440,7 +467,7 @@ function fetchProjectAndCardsFromCloud() {
           cards: existing.cards || []
         };
       });
-      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1; });
+      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && lp.id !== "proj_default"; });
       allProjectsStore.projects = cloudProjects.concat(localOnlyProjects);
 
       var stillExists = allProjectsStore.projects.find(function(p) { return p.id === preferredId; });
