@@ -436,6 +436,7 @@ function fetchProjectAndCardsFromCloud() {
           bgColor: p.bg_color || existing.bgColor || "",
           collaborators: collabsResult, customStatuses: statusesResult,
           ownerId: p.user_id || existing.ownerId || null,
+          existsInCloud: true,
           cards: existing.cards || []
         };
       });
@@ -551,8 +552,13 @@ function syncAllCardsToCloudWithDetails() {
     custom_statuses: statusesData
   }));
 
-  return client.from('projects').upsert(projectPayload).then(function(pRes) {
+  var projectWriteOp = projectState.existsInCloud
+    ? client.from('projects').update(projectPayload).eq('id', projectState.id)
+    : client.from('projects').upsert(projectPayload);
+
+  return projectWriteOp.then(function(pRes) {
     if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
+    else projectState.existsInCloud = true;
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
 
     var authorizedEmails = collabsData
