@@ -585,7 +585,7 @@ function syncAllCardsToCloudWithDetails() {
 
   return projectWriteOp.then(function(pRes) {
     if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
-    else projectState.existsInCloud = true;
+    else { projectState.existsInCloud = true; projectState.ownerId = ownerUId; }
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
 
     var authorizedEmails = collabsData
@@ -2035,7 +2035,7 @@ function translateModal() {
 }
 
 function userOwnsAnyProject() {
-  return allProjectsStore.projects.some(function(p) { return !p.ownerId || (currentUser && p.ownerId === currentUser.id); });
+  return allProjectsStore.projects.some(function(p) { return p.existsInCloud && currentUser && p.ownerId === currentUser.id; });
 }
 
 function renderProjectDropdown() {
