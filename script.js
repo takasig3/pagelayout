@@ -35,7 +35,7 @@ var i18nDict = {
     bindingRightShort: "右開き", bindingLeftShort: "左開き",
     totalPages: "総ページ数:", collaboratorsShort: "共同編集メンバー",
     invite: "メンバー招待", bgChange: "背景変更",
-    addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportJpg: "JPG出力",
+    addCard: "+ 新規カード追加", exportPdf: "PDF出力", exportInstructionPdf: "台割指示書PDF",
     exportJson: "保存(JSON)", importJson: "復元(JSON)", sortModalBtn: "📋 順序変更",
     collaborators: "👥 共同編集メンバー", wakugai: "📦 枠外・未配置カード置き場",
     chushi: "🛑 中止コース / 未使用", editModalTitle: "カードの詳細編集",
@@ -44,6 +44,9 @@ var i18nDict = {
     category: "カテゴリ / エリア", status: "ステータス (進行状況)",
     layoutStyle: "配置スタイル (重ね/見開き)", styleNormal: "通常 (1P 全幅)",
     styleSpread: "見開き (2Pにまたがる)", styleStack: "重ねる (縦積み)",
+    cardPrintColor: "印刷カラー", colorAuto: "（自動：表紙4c/本文1c）",
+    colorFull: "4c（フルカラー）", colorMono: "1c（モノクロ）", colorNone: "0c（印刷なし）",
+    cardPaperType: "用紙指定", cardFileName: "入稿ファイル名",
     assignee: "担当者", links: "🔗 関連Webリンク・データフォルダ", addLink: "+ 追加",
     memo: "詳細メモ・指示事項", memoPlaceholder: "注意事項や文字校正などのメモ...",
     chat: "💬 チャット・コメントスレッド", send: "送信", deleteCard: "カード削除",
@@ -62,7 +65,10 @@ var i18nDict = {
     conflictTitle: "🔀 移動先の配置方法を選択",
     conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
     shiftOpt: "➡️ 以降の各ページを後ろにずらす", swapOpt: "🔄 カードの位置を入れ替える",
-    stackOpt: "🥞 重ねる (同じページに縦積み)"
+    stackOpt: "🥞 重ねる (同じページに縦積み)",
+    bulkNoChange: "変更しない", bulkApply: "適用", bulkSelectedCount: "件選択中",
+    bulkSelectAll: "すべて選択", bulkPaperPlaceholder: "用紙指定（例: 上質90kg）",
+    bulkColorLabel: "印刷カラー", bulkPaperLabel: "用紙指定"
   },
   en: {
     undo: "Undo", redo: "Redo", binding: "Binding:",
@@ -71,7 +77,7 @@ var i18nDict = {
     bindingRightShort: "Right-to-Left", bindingLeftShort: "Left-to-Right",
     totalPages: "Total Pages:", collaboratorsShort: "Collaborators",
     invite: "Invite Members", bgChange: "Change BG",
-    addCard: "+ Add Card", exportPdf: "Export PDF", exportJpg: "Export JPG",
+    addCard: "+ Add Card", exportPdf: "Export PDF", exportInstructionPdf: "Print Instructions PDF",
     exportJson: "Save (JSON)", importJson: "Load (JSON)", sortModalBtn: "Sort Pages",
     collaborators: "Collaborators", wakugai: "Unplaced Cards",
     chushi: "Unused Cards", editModalTitle: "Card Details",
@@ -80,6 +86,9 @@ var i18nDict = {
     category: "Category", status: "Status",
     layoutStyle: "Layout Style", styleNormal: "Normal (1P)",
     styleSpread: "Spread (2P)", styleStack: "Stack",
+    cardPrintColor: "Print Color", colorAuto: "(Auto: 4c cover / 1c body)",
+    colorFull: "4c (Full Color)", colorMono: "1c (Monochrome)", colorNone: "0c (No Print)",
+    cardPaperType: "Paper Type", cardFileName: "Submission File Name",
     assignee: "Assignee", links: "Links", addLink: "+ Add",
     memo: "Memo / Instructions", memoPlaceholder: "Notes, corrections...",
     chat: "Chat / Comments", send: "Send", deleteCard: "Delete Card",
@@ -97,7 +106,10 @@ var i18nDict = {
     conflictTitle: "Conflict Resolution",
     conflictMsg: "There is already a card on this page.",
     shiftOpt: "Shift remaining pages", swapOpt: "Swap card locations",
-    stackOpt: "Stack together"
+    stackOpt: "Stack together",
+    bulkNoChange: "No change", bulkApply: "Apply", bulkSelectedCount: "selected",
+    bulkSelectAll: "Select All", bulkPaperPlaceholder: "Paper type (e.g. 90kg matte)",
+    bulkColorLabel: "Print Color", bulkPaperLabel: "Paper Type"
   }
 };
 
@@ -126,7 +138,7 @@ var undoStack = []; var redoStack = [];
 var currentEditingCard = null;
 var tempThumbnailBase64 = ""; var tempFilesList = []; var tempLinksList = []; var tempChatsList = [];
 var selectedCardIds = new Set(); 
-var tempSortItemsList = []; var draggedSortIndex = null;
+var tempSortItemsList = []; var draggedSortIndex = null; var sortBulkSelectedIds = {};
 
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
@@ -961,37 +973,137 @@ function updateUndoRedoButtons() {
 }
 
 function exportToPdf() { window.print(); }
-function exportToJpg() {
-  var grid = document.getElementById("exportArea") || document.body;
-  if (window.html2canvas) {
-    html2canvas(grid, {
-      scale: 2,
-      useCORS: true,
-      onclone: function(clonedDoc) {
-        var imgs = clonedDoc.querySelectorAll('.card-thumb-img');
-        imgs.forEach(function(img) {
-          var boxWidth = (img.parentElement && img.parentElement.clientWidth) || img.clientWidth || 100;
-          var maxH = 85;
-          var natW = img.naturalWidth || 4;
-          var natH = img.naturalHeight || 3;
-          var ratio = natW / natH;
-          var w = boxWidth, h = w / ratio;
-          if (h > maxH) { h = maxH; w = h * ratio; }
-          img.style.setProperty('width', w + 'px', 'important');
-          img.style.setProperty('height', h + 'px', 'important');
-          img.style.setProperty('aspect-ratio', 'auto', 'important');
-          img.style.setProperty('object-fit', 'contain', 'important');
-          img.style.setProperty('display', 'block', 'important');
-          img.style.setProperty('margin', '0 auto 4px auto', 'important');
+
+function escapeHtmlText(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function exportToInstructionPdf() {
+  var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDFCtor || !window.html2canvas) { window.print(); return; }
+
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  var isRight = projectState.binding === "right";
+  var honbun = Math.max(0, (projectState.totalPages || 0) - 2);
+  var bindingLabel = isRight ? "右綴じ（縦書き）" : "左綴じ（横書き）";
+  var todayStr = (function() {
+    var t = new Date();
+    return t.getFullYear() + "/" + (t.getMonth() + 1) + "/" + t.getDate();
+  })();
+
+  function findCards(pageVal) {
+    return (projectState.cards || []).filter(function(c) { return String(c.page) === String(pageVal); });
+  }
+  function colorLabel(v) {
+    if (v === "4c") return d.colorFull;
+    if (v === "1c") return d.colorMono;
+    if (v === "0c") return d.colorNone;
+    return v || "";
+  }
+
+  var pageSlots = ["H1"];
+  for (var i = 1; i <= honbun; i++) pageSlots.push(String(i));
+  pageSlots.push("H4");
+
+  var rows = [];
+  var seq = 0;
+  pageSlots.forEach(function(pv) {
+    seq++;
+    var cards = findCards(pv);
+    var nombreLabel = (pv === "H1") ? "表1" : (pv === "H4") ? "表4" : ("P." + pv);
+    if (cards.length === 0) {
+      rows.push({ seq: seq, nombre: nombreLabel, content: d.emptyPageTitle || "（空白ページ）", color: "", paper: "", file: "", memo: "" });
+    } else {
+      cards.forEach(function(c, idx) {
+        var defaultColor = (pv === "H1" || pv === "H4") ? "4c" : "1c";
+        var defaultPaper = (pv === "H1" || pv === "H4") ? "表紙用紙" : "本文用紙";
+        rows.push({
+          seq: idx === 0 ? seq : "",
+          nombre: idx === 0 ? nombreLabel : "",
+          content: c.title || "",
+          color: colorLabel(c.printColor || defaultColor),
+          paper: c.paperType || defaultPaper,
+          file: c.fileName || c.title || "",
+          memo: (c.memo || "").split("\n")[0].slice(0, 30)
         });
-      }
-    }).then(function(canvas) {
-      var link = document.createElement('a');
-      link.download = (projectState.title || 'PageLayout') + '.jpg';
-      link.href = canvas.toDataURL('image/jpeg', 0.95);
-      link.click();
-    });
-  } else { window.print(); }
+      });
+    }
+  });
+
+  var thStyle = "border:1px solid #8a95a6; padding:6px 4px; text-align:center; font-weight:700; background:#e3ebee;";
+  var tdCenter = "border:1px solid #ccc; padding:5px 4px; text-align:center; vertical-align:top;";
+  var tdLeft = "border:1px solid #ccc; padding:5px 4px; text-align:left; vertical-align:top; word-break:break-word;";
+
+  var tableRowsHtml = rows.map(function(r) {
+    return '<tr>' +
+      '<td style="' + tdCenter + '">' + escapeHtmlText(r.seq) + '</td>' +
+      '<td style="' + tdCenter + '">' + escapeHtmlText(r.nombre) + '</td>' +
+      '<td style="' + tdLeft + '">' + escapeHtmlText(r.content) + '</td>' +
+      '<td style="' + tdCenter + '">' + escapeHtmlText(r.color) + '</td>' +
+      '<td style="' + tdCenter + '">' + escapeHtmlText(r.paper) + '</td>' +
+      '<td style="' + tdLeft + '">' + escapeHtmlText(r.file) + '</td>' +
+      '<td style="' + tdLeft + '">' + escapeHtmlText(r.memo) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  var container = document.createElement('div');
+  container.style.cssText = "position:fixed; left:-9999px; top:0; width:794px; background:#fff; padding:32px; font-family:'Noto Sans JP', sans-serif; color:#1c1d21; box-sizing:border-box;";
+  container.innerHTML =
+    '<div style="font-size:20px; font-weight:700; margin-bottom:4px;">' + escapeHtmlText(projectState.title || '新冊子企画') + ' - 台割指示書</div>' +
+    '<div style="font-size:12px; color:#555; margin-bottom:16px;">綴じ方向: ' + bindingLabel + ' ／ 総ページ数: ' + (projectState.totalPages || 0) + 'P ／ 作成日: ' + todayStr + '</div>' +
+    '<table style="width:100%; border-collapse:collapse; font-size:11px;">' +
+      '<thead><tr>' +
+        '<th style="' + thStyle + ' width:6%;">通し</th>' +
+        '<th style="' + thStyle + ' width:8%;">ノンブル</th>' +
+        '<th style="' + thStyle + ' width:26%;">ページ内容</th>' +
+        '<th style="' + thStyle + ' width:13%;">印刷カラー</th>' +
+        '<th style="' + thStyle + ' width:16%;">用紙指定</th>' +
+        '<th style="' + thStyle + ' width:16%;">ファイル名</th>' +
+        '<th style="' + thStyle + ' width:15%;">備考</th>' +
+      '</tr></thead>' +
+      '<tbody>' + tableRowsHtml + '</tbody>' +
+    '</table>' +
+    '<div style="margin-top:20px; font-size:11px; color:#333; line-height:1.7;">' +
+      '<div style="font-weight:700; margin-bottom:6px;">印刷所提出前 チェックリスト</div>' +
+      '<div>・ページ数の計算: 無線綴じ(2の倍数) / 中綴じ(4の倍数)になっているか</div>' +
+      '<div>・カラー / モノクロ混在: 通しNo.とページ数が正確か</div>' +
+      '<div>・ファイル名の一致: 入稿データ名と台割内のファイル名が一致しているか</div>' +
+      '<div>・白ページ / ノンブル指定: 隠しノンブルや白紙指定が明記されているか</div>' +
+      '<div>・綴じ方向: 縦書き＝右綴じ(1P目が右)、横書き＝左綴じ(1P目が左)</div>' +
+    '</div>';
+  document.body.appendChild(container);
+
+  var waitFonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  waitFonts.then(function() {
+    return html2canvas(container, { scale: 2, backgroundColor: '#ffffff' });
+  }).then(function(canvas) {
+    container.remove();
+    var pdf = new jsPDFCtor({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    var pageWidthMm = 210, pageHeightMm = 297;
+    var canvasPageHeightPx = canvas.width * (pageHeightMm / pageWidthMm);
+    var totalPages = Math.max(1, Math.ceil(canvas.height / canvasPageHeightPx));
+
+    for (var p = 0; p < totalPages; p++) {
+      if (p > 0) pdf.addPage();
+      var sliceHeightPx = Math.min(canvasPageHeightPx, canvas.height - p * canvasPageHeightPx);
+      var sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = canvas.width;
+      sliceCanvas.height = sliceHeightPx;
+      var ctx = sliceCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+      ctx.drawImage(canvas, 0, p * canvasPageHeightPx, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
+      var imgData = sliceCanvas.toDataURL('image/jpeg', 0.95);
+      var renderHeightMm = sliceHeightPx * (pageWidthMm / canvas.width);
+      pdf.addImage(imgData, 'JPEG', 0, 0, pageWidthMm, renderHeightMm);
+    }
+    pdf.save((projectState.title || 'PageLayout') + '_台割指示書.pdf');
+  }).catch(function(err) {
+    console.error('[Instruction PDF Error]', err);
+    if (container.parentElement) container.remove();
+    alert('指示書PDFの生成に失敗しました。');
+  });
 }
 
 function toggleDropdownPopover(targetBtn, menuType) {
@@ -1014,7 +1126,7 @@ function toggleDropdownPopover(targetBtn, menuType) {
   if (menuType === "export") {
     items = [
       { label: "📄 " + d.exportPdf, action: exportToPdf },
-      { label: "🖼️ " + d.exportJpg, action: exportToJpg },
+      { label: "🖨️ " + d.exportInstructionPdf, action: exportToInstructionPdf },
       { label: "💾 " + d.exportJson, action: exportProjectJson },
       { label: "📂 " + d.importJson, action: importProjectJson }
     ];
@@ -1431,7 +1543,7 @@ function initEvents() {
     addCardBtn.addEventListener("click", function() {
       var d = i18nDict[currentLang] || i18nDict.ja;
       var t = prompt(d.addCardPrompt || "カード名を入力してください:", d.addCardDefault || "新規カード");
-      if (t) { pushUndo(); var nc = { id: "c_" + Date.now(), title: t, page: "枠外", category: "画像", status: "未設定", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] }; projectState.cards.push(nc); syncCardToCloud(nc); saveAndRender(); }
+      if (t) { pushUndo(); var nc = { id: "c_" + Date.now(), title: t, page: "枠外", category: "画像", status: "未設定", layoutType: "normal", assignee: "", printColor: "", paperType: "", fileName: "", memo: "", thumbnail: "", files: [], links: [], chats: [] }; projectState.cards.push(nc); syncCardToCloud(nc); saveAndRender(); }
     });
   }
 
@@ -1474,7 +1586,7 @@ function initEvents() {
     });
   }
 
-  ["editTitle", "editCategory", "editAssignee", "editMemo"].forEach(function(id) {
+  ["editTitle", "editCategory", "editAssignee", "editMemo", "editPrintColor", "editPaperType", "editFileName"].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) { el.addEventListener("input", triggerAutoSaveCard); el.addEventListener("change", triggerAutoSaveCard); }
   });
@@ -1549,17 +1661,69 @@ function createAndShowSortModal() {
   sm.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;";
   
   sm.innerHTML = 
-    '<div style="background:#fff;padding:24px;border-radius:8px;width:420px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 10px 25px rgba(0,0,0,0.2);">' +
+    '<div style="background:#fff;padding:24px;border-radius:8px;width:460px;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 10px 25px rgba(0,0,0,0.2);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
         '<h3 id="sortTitle" style="margin:0;font-size:16px;">' + d.sortModalTitle + '</h3>' +
         '<button class="close-btn" style="border:none;background:none;font-size:24px;cursor:pointer;color:#a0aec0;">&times;</button>' +
       '</div>' +
       '<p id="sortDesc" style="font-size:12px;color:#718096;margin-top:0;">' + d.sortModalDesc + '</p>' +
+      '<div id="sortBulkBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;padding:8px;background:#eef6fb;border:1px solid #bee3f8;border-radius:6px;font-size:12px;">' +
+        '<label style="display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;">' +
+          '<input type="checkbox" id="sortSelectAllChk" style="width:14px;height:14px;cursor:pointer;">' +
+          '<span id="sortSelectedCount" style="color:#4a5568;">0' + d.bulkSelectedCount + '</span>' +
+        '</label>' +
+        '<select id="sortBulkColorSelect" style="font-size:12px;padding:5px 6px;border:1px solid #cbd5e0;border-radius:4px;">' +
+          '<option value="__nochange__">' + d.bulkColorLabel + ': ' + d.bulkNoChange + '</option>' +
+          '<option value="">' + d.bulkColorLabel + ': ' + d.colorAuto + '</option>' +
+          '<option value="4c">' + d.colorFull + '</option>' +
+          '<option value="1c">' + d.colorMono + '</option>' +
+          '<option value="0c">' + d.colorNone + '</option>' +
+        '</select>' +
+        '<input type="text" id="sortBulkPaperInput" placeholder="' + d.bulkPaperPlaceholder + '" style="font-size:12px;padding:5px 6px;border:1px solid #cbd5e0;border-radius:4px;flex:1;min-width:120px;">' +
+        '<button id="sortBulkApplyBtn" style="padding:6px 14px;background:#3182ce;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:bold;cursor:pointer;" disabled>' + d.bulkApply + '</button>' +
+      '</div>' +
       '<div id="sortItemsContainer" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px;padding:8px;background:#f7fafc;display:flex;flex-direction:column;"></div>' +
       '<div style="margin-top:16px;text-align:right;">' +
         '<button id="saveSortBtn" style="padding:10px 20px;background:#3182ce;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">' + d.sortSaveBtn + '</button>' +
       '</div>' +
     '</div>';
+
+  sortBulkSelectedIds = {};
+  updateSortBulkBarState();
+
+  var selectAllChk = sm.querySelector("#sortSelectAllChk");
+  if (selectAllChk) {
+    selectAllChk.onchange = function() {
+      sortBulkSelectedIds = {};
+      if (selectAllChk.checked) {
+        tempSortItemsList.forEach(function(itemData) {
+          if (!itemData.isBlank && itemData.card) sortBulkSelectedIds[itemData.card.id] = true;
+        });
+      }
+      renderSortItemsWithArray(tempSortItemsList);
+    };
+  }
+
+  var bulkApplyBtn = sm.querySelector("#sortBulkApplyBtn");
+  if (bulkApplyBtn) {
+    bulkApplyBtn.onclick = function() {
+      var selectedIds = Object.keys(sortBulkSelectedIds).filter(function(id) { return sortBulkSelectedIds[id]; });
+      if (!selectedIds.length) return;
+      var colorVal = sm.querySelector("#sortBulkColorSelect").value;
+      var paperVal = sm.querySelector("#sortBulkPaperInput").value.trim();
+      pushUndo();
+      selectedIds.forEach(function(id) {
+        var targetCard = projectState.cards.find(function(c) { return c.id === id; });
+        if (!targetCard) return;
+        if (colorVal !== "__nochange__") targetCard.printColor = colorVal;
+        if (paperVal) targetCard.paperType = paperVal;
+        syncCardToCloud(targetCard);
+      });
+      syncProjectToCloud();
+      saveToLocalStorage();
+      renderSortItemsWithArray(tempSortItemsList);
+    };
+  }
 
   sm.querySelector(".close-btn").onclick = function() { sm.style.display = "none"; sm.classList.remove("active"); };
   sm.querySelector("#saveSortBtn").onclick = function() { saveSortedOrder(); sm.style.display = "none"; sm.classList.remove("active"); };
@@ -1600,16 +1764,30 @@ function renderSortItemsWithArray(arr) {
   arr.forEach(function(itemData, index) {
     var item = document.createElement("div");
     item.draggable = true;
-    item.style.cssText = "padding:10px;margin-bottom:6px;background:#fff;border:1px solid #cbd5e0;border-radius:6px;cursor:grab;display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px rgba(0,0,0,0.05);";
+    item.style.cssText = "padding:10px;margin-bottom:6px;background:#fff;border:1px solid #cbd5e0;border-radius:6px;cursor:grab;display:flex;align-items:center;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,0.05);";
     
     var pageLabel = itemData.pageVal === "H1" ? (d.frontCover + "(H1)") : (itemData.pageVal === "H4" ? (d.backCover + "(H4)") : (itemData.pageVal + "P"));
 
     if (!itemData.isBlank && itemData.card) {
+      var isChecked = !!sortBulkSelectedIds[itemData.card.id];
+      var chkHtml = '<input type="checkbox" class="sort-select-chk" data-id="' + itemData.card.id + '" ' + (isChecked ? 'checked' : '') + ' style="width:15px;height:15px;cursor:pointer;flex-shrink:0;">';
       var thumb = itemData.card.thumbnail ? ('<img src="' + itemData.card.thumbnail + '" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #e2e8f0;">') : '<div style="width:36px;height:36px;background:#edf2f7;border-radius:4px;border:1px solid #e2e8f0;"></div>';
-      item.innerHTML = '<div style="color:#a0aec0;font-size:18px;">☰</div>' + thumb + '<div style="flex:1;font-size:13px;font-weight:500;">' + (itemData.card.title || "無題") + ' <span style="color:#3182ce;font-weight:bold;margin-left:8px;">(' + pageLabel + ')</span></div>';
+      var colorTag = itemData.card.printColor ? itemData.card.printColor : "";
+      var paperTag = itemData.card.paperType ? itemData.card.paperType : "";
+      var metaTag = (colorTag || paperTag) ? ('<span style="color:#805ad5;font-size:11px;margin-left:8px;">' + [colorTag, paperTag].filter(Boolean).join(" / ") + '</span>') : "";
+      item.innerHTML = chkHtml + '<div style="color:#a0aec0;font-size:18px;">☰</div>' + thumb + '<div style="flex:1;font-size:13px;font-weight:500;">' + (itemData.card.title || "無題") + ' <span style="color:#3182ce;font-weight:bold;margin-left:8px;">(' + pageLabel + ')</span>' + metaTag + '</div>';
     } else {
       var emptyThumb = '<div style="width:36px;height:36px;background:#f7fafc;border:1px dashed #cbd5e0;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#a0aec0;font-size:10px;">白紙</div>';
-      item.innerHTML = '<div style="color:#a0aec0;font-size:18px;">☰</div>' + emptyThumb + '<div style="flex:1;font-size:13px;color:#a0aec0;">' + (d.emptyPageTitle || "(空白ページ)") + ' <span style="color:#718096;font-weight:bold;margin-left:8px;">(' + pageLabel + ')</span></div>';
+      item.innerHTML = '<div style="width:15px;flex-shrink:0;"></div><div style="color:#a0aec0;font-size:18px;">☰</div>' + emptyThumb + '<div style="flex:1;font-size:13px;color:#a0aec0;">' + (d.emptyPageTitle || "(空白ページ)") + ' <span style="color:#718096;font-weight:bold;margin-left:8px;">(' + pageLabel + ')</span></div>';
+    }
+
+    var chkInput = item.querySelector(".sort-select-chk");
+    if (chkInput) {
+      chkInput.onclick = function(e) { e.stopPropagation(); };
+      chkInput.onchange = function() {
+        sortBulkSelectedIds[chkInput.dataset.id] = chkInput.checked;
+        updateSortBulkBarState();
+      };
     }
 
     item.ondragstart = function(e) { draggedSortIndex = index; item.style.opacity = "0.4"; };
@@ -1626,6 +1804,22 @@ function renderSortItemsWithArray(arr) {
     item.ondragend = function() { item.style.opacity = "1"; };
     container.appendChild(item);
   });
+
+  updateSortBulkBarState();
+}
+
+function updateSortBulkBarState() {
+  var sm = document.getElementById("sortModal");
+  if (!sm) return;
+  var d = i18nDict[currentLang] || i18nDict.ja;
+  var countEl = sm.querySelector("#sortSelectedCount");
+  var applyBtn = sm.querySelector("#sortBulkApplyBtn");
+  var selectAllChk = sm.querySelector("#sortSelectAllChk");
+  var selectedCount = Object.keys(sortBulkSelectedIds).filter(function(id) { return sortBulkSelectedIds[id]; }).length;
+  var selectableCount = tempSortItemsList.filter(function(itemData) { return !itemData.isBlank && itemData.card; }).length;
+  if (countEl) countEl.innerText = selectedCount + d.bulkSelectedCount;
+  if (applyBtn) applyBtn.disabled = selectedCount === 0;
+  if (selectAllChk) selectAllChk.checked = selectableCount > 0 && selectedCount === selectableCount;
 }
 
 function saveSortedOrder() {
@@ -1870,10 +2064,9 @@ function renderGrid() {
 function createPairContainer(targetGrid, labelL, labelR, pageValL, pageValR, pairTitle) {
   var container = document.createElement("div"); container.className = "pair-container";
   container.style.direction = "ltr"; 
-  var header = document.createElement("div"); header.className = "pair-header"; header.innerText = pairTitle;
   var body = document.createElement("div"); body.className = "pair-body";
   body.appendChild(createPageBox(pageValL, labelL, false)); body.appendChild(createPageBox(pageValR, labelR, false));
-  container.appendChild(header); container.appendChild(body); targetGrid.appendChild(container);
+  container.appendChild(body); targetGrid.appendChild(container);
   if (body.querySelector(".layout-spread")) { container.classList.add("has-spread"); }
 }
 
@@ -1960,7 +2153,7 @@ function setupDropZone(element, pageNum) {
       var file = e.dataTransfer.files[0]; pushUndo();
       var isPdf = file.type === "application/pdf" || file.name.endsWith(".pdf");
       var newCardId = "c_" + Date.now();
-      var nc = { id: newCardId, title: file.name.replace(/\.[^/.]+$/, ""), page: pageNum, category: isPdf ? "PDF" : "画像", status: "未設定", layoutType: "normal", assignee: "", memo: "", thumbnail: "", files: [], links: [], chats: [] };
+      var nc = { id: newCardId, title: file.name.replace(/\.[^/.]+$/, ""), page: pageNum, category: isPdf ? "PDF" : "画像", status: "未設定", layoutType: "normal", assignee: "", printColor: "", paperType: "", fileName: file.name, memo: "", thumbnail: "", files: [], links: [], chats: [] };
       
       var existingCards = (projectState.cards || []).filter(function(c) { return String(c.page) === String(pageNum); });
       projectState.cards.push(nc); saveAndRender();
@@ -2002,6 +2195,9 @@ function openModal(card) {
   var aEl = document.getElementById("editAssignee"); if (aEl) aEl.value = card.assignee || ""; 
   var mEl = document.getElementById("editMemo"); if (mEl) mEl.value = card.memo || ""; 
   var lEl = document.getElementById("editLayoutType"); if (lEl) lEl.value = card.layoutType || "normal";
+  var pcEl = document.getElementById("editPrintColor"); if (pcEl) pcEl.value = card.printColor || "";
+  var ptEl = document.getElementById("editPaperType"); if (ptEl) ptEl.value = card.paperType || "";
+  var fnEl = document.getElementById("editFileName"); if (fnEl) fnEl.value = card.fileName || "";
   
   if (cEl && cEl.closest(".form-group, div")) cEl.closest(".form-group, div").style.display = "none";
   if (aEl && aEl.closest(".form-group, div")) aEl.closest(".form-group, div").style.display = "none";
@@ -2221,6 +2417,9 @@ function saveModalCardDataToMemory() {
   var tEl = document.getElementById("editTitle"); if (tEl) targetCard.title = tEl.value.trim() || "無題";
   var cEl = document.getElementById("editCategory"); if (cEl) targetCard.category = cEl.value.trim() || "未設定";
   var sEl = document.getElementById("editStatus"); if (sEl) targetCard.status = sEl.value || "未設定";
+  var pcEl = document.getElementById("editPrintColor"); if (pcEl) targetCard.printColor = pcEl.value || "";
+  var ptEl = document.getElementById("editPaperType"); if (ptEl) targetCard.paperType = ptEl.value.trim() || "";
+  var fnEl = document.getElementById("editFileName"); if (fnEl) targetCard.fileName = fnEl.value.trim() || "";
   var lEl = document.getElementById("editLayoutType"); if (lEl) targetCard.layoutType = lEl.value || "normal";
   var aEl = document.getElementById("editAssignee"); if (aEl) targetCard.assignee = aEl.value.trim() || "";
   var mEl = document.getElementById("editMemo"); if (mEl) targetCard.memo = mEl.value.trim();

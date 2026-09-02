@@ -42,11 +42,6 @@
             <h1 id="projectTitle">PageLayout</h1>
           </div>
 
-          <button id="openSortModalBtn" class="sidebar-sort-btn">
-            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="4" x2="18" y2="4"/><line x1="2" y1="8.7" x2="18" y2="8.7"/><line x1="2" y1="13.3" x2="18" y2="13.3"/><line x1="2" y1="18" x2="18" y2="18"/></svg>
-            <span data-i18n="sortModalBtn">順序変更</span>
-          </button>
-
           <div class="sidebar-prop">
             <label for="bindingSelect" data-i18n="binding">綴じ方向:</label>
             <select id="bindingSelect">
@@ -97,6 +92,10 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="openSortModalBtn" class="action-btn secondary">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="4" x2="18" y2="4"/><line x1="2" y1="8.7" x2="18" y2="8.7"/><line x1="2" y1="13.3" x2="18" y2="13.3"/><line x1="2" y1="18" x2="18" y2="18"/></svg>
+            <span data-i18n="sortModalBtn">順序変更</span>
+          </button>
           <div class="dropdown-menu-wrapper">
             <button id="menuExportBtn" class="dropdown-btn" data-i18n="menuExport">書き出し / 保存 ▾</button>
           </div>
@@ -184,6 +183,27 @@
               <label for="editAssignee" data-i18n="assignee">担当者</label>
               <input type="text" id="editAssignee" placeholder="例: 担当者名">
             </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="editPrintColor" data-i18n="cardPrintColor">印刷カラー</label>
+              <select id="editPrintColor">
+                <option value="" data-i18n="colorAuto">（自動：表紙4c/本文1c）</option>
+                <option value="4c" data-i18n="colorFull">4c（フルカラー）</option>
+                <option value="1c" data-i18n="colorMono">1c（モノクロ）</option>
+                <option value="0c" data-i18n="colorNone">0c（印刷なし）</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label for="editPaperType" data-i18n="cardPaperType">用紙指定</label>
+              <input type="text" id="editPaperType" placeholder="例: 上質90kg, コート110kg">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editFileName" data-i18n="cardFileName">入稿ファイル名</label>
+            <input type="text" id="editFileName" placeholder="例: p01.psd">
           </div>
 
           <div class="form-group">

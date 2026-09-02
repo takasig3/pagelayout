@@ -53,7 +53,6 @@ body {
 .sidebar.collapsed { width: 64px; flex-basis: 64px; }
 .sidebar.collapsed .brand-label,
 .sidebar.collapsed .proj-switch,
-.sidebar.collapsed .sidebar-sort-btn span,
 .sidebar.collapsed .sidebar-prop,
 .sidebar.collapsed .sidebar-section,
 .sidebar.collapsed .lang-select-sidebar,
@@ -116,23 +115,6 @@ body {
 .proj-select option { color: #1c1d21; }
 .edit-project-btn { background: none; border: none; cursor: pointer; font-size: 13px; opacity: .7; padding: 4px; border-radius: 4px; color: #cfcdc4; flex-shrink: 0; }
 .edit-project-btn:hover { opacity: 1; background: rgba(255,255,255,.1); }
-
-.sidebar-sort-btn {
-  width: 100%;
-  margin-top: 14px;
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,.05);
-  border: 1px solid rgba(255,255,255,.09);
-  border-radius: var(--radius-s);
-  color: #cfcdc4;
-  font-family: var(--sans);
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 8px 10px;
-  cursor: pointer;
-  transition: all .15s;
-}
-.sidebar-sort-btn:hover { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.4); color: #5eb8f5; }
 
 .sidebar-prop { margin-top: 10px; }
 .sidebar-prop label { display: block; font-size: 10.5px; color: #8b8676; margin-bottom: 3px; }
@@ -237,16 +219,7 @@ body {
   height: auto;
   min-height: 185px;
 }
-.pair-header {
-  text-align: center;
-  font-family: var(--serif);
-  font-size: 12.5px;
-  letter-spacing: .05em;
-  color: var(--indigo);
-  padding: 9px 0 8px;
-  border-bottom: 1px dashed var(--paper-line);
-  background: linear-gradient(var(--indigo-bg), transparent 130%);
-}
+
 
 .pair-body { display: flex; flex: 1; min-height: 165px; position: relative; width: 100%; box-sizing: border-box; padding: 12px 12px 14px; gap: 0; align-items: stretch; }
 .pair-body::before {
@@ -445,4 +418,11 @@ body {
   .main { margin-left: 64px; }
   .topbar { padding: 10px 16px; }
   .canvas { padding: 16px; }
+}
+
+@media (max-width: 1024px) {
+  .modal-content.modal-maximized { width: 96vw; }
+  .modal-body-split { flex-direction: column; }
+  .modal-left-col, .modal-right-col { flex: none; width: 100%; }
+  .thumb-preview-box { height: 300px; }
 }
