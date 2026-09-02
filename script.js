@@ -197,7 +197,12 @@ document.addEventListener("DOMContentLoaded", function() {
             saveAndRender();
           });
         }
-      } else if (event === 'SIGNED_OUT' || (!session && !window.location.hash.includes('access_token'))) {
+      } else if (event === 'SIGNED_OUT') {
+        _cloudInitStarted = false;
+        currentUserPlan = 'free';
+        clearLocalProjectStore();
+        showLoginModal(); saveAndRender();
+      } else if (!session && !window.location.hash.includes('access_token')) {
         _cloudInitStarted = false;
         currentUserPlan = 'free';
         showLoginModal(); saveAndRender();
@@ -550,10 +555,16 @@ function syncAllCardsToCloudWithDetails() {
     if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
 
+    var authorizedEmails = collabsData
+      .map(function(c) { return (c.email || "").toLowerCase().trim(); })
+      .filter(function(e) { return e && e !== "owner@co.com"; });
+
     var cardRecords = projectState.cards.map(function(c) { 
       return { 
         id: c.id, 
         project_id: projectState.id, 
+        owner_id: ownerUId,
+        authorized_emails: authorizedEmails,
         title: c.title || "無題", 
         page: String(c.page || "枠外"), 
         category: c.category || "未設定",
@@ -1929,6 +1940,18 @@ function loadFromLocalStorage() {
   if (saved) {
     try { allProjectsStore = JSON.parse(saved); projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0]; } catch (e) { }
   }
+}
+function clearLocalProjectStore() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) { }
+  allProjectsStore = {
+    currentProjectId: "proj_default",
+    projects: [{
+      id: "proj_default", title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
+      collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
+      customStatuses: defaultCustomStatuses, cards: []
+    }]
+  };
+  projectState = allProjectsStore.projects[0];
 }
 
 function applyLanguage(lang) {
