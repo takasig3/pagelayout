@@ -142,6 +142,7 @@ var tempThumbnailBase64 = ""; var tempFilesList = []; var tempLinksList = []; va
 var selectedCardIds = new Set(); 
 var tempSortItemsList = []; var draggedSortIndex = null; var sortBulkSelectedIds = {};
 var hasZeroCloudProjects = false;
+var lastLocalWriteAt = 0;
 
 document.addEventListener("DOMContentLoaded", function() {
   loadFromLocalStorage();
@@ -528,7 +529,9 @@ async function doSubscribeToCloudChanges() {
   
   client.channel('realtime_cards_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards', filter: 'project_id=eq.' + projectState.id }, function() { 
+      if (Date.now() - lastLocalWriteAt < 4000) { console.log("[Realtime] cards変更を受信（自分自身の変更のためスキップ）"); return; }
       console.log("[Realtime] cards変更を受信しました。再取得します。");
+      setTimeout(function() {
       fetchProjectAndCardsFromCloud().then(function() { 
         saveAndRender(); 
         if (currentEditingCard) {
@@ -542,6 +545,7 @@ async function doSubscribeToCloudChanges() {
           }
         }
       }); 
+      }, 700);
     }).subscribe(function(status, err) {
       if (status === 'SUBSCRIBED') { console.log("[Realtime cards channel] ✅ SUBSCRIBED"); }
       else { console.warn("[Realtime cards channel] status:", status, "error:", err); }
@@ -550,10 +554,13 @@ async function doSubscribeToCloudChanges() {
 
   client.channel('realtime_projects_' + projectState.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: 'id=eq.' + projectState.id }, function() {
+      if (Date.now() - lastLocalWriteAt < 4000) { console.log("[Realtime] projects変更を受信（自分自身の変更のためスキップ）"); return; }
       console.log("[Realtime] projects変更を受信しました。再取得します。");
+      setTimeout(function() {
       fetchProjectAndCardsFromCloud().then(function() {
         saveAndRender();
       });
+      }, 700);
     }).subscribe(function(status, err) {
       if (status === 'SUBSCRIBED') { console.log("[Realtime projects channel] ✅ SUBSCRIBED"); }
       else { console.warn("[Realtime projects channel] status:", status, "error:", err); }
@@ -563,6 +570,7 @@ async function doSubscribeToCloudChanges() {
 
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
+  lastLocalWriteAt = Date.now();
   var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
   var ownerUId = projectState.ownerId || uId;
 
@@ -689,7 +697,7 @@ function processFileToFastThumbnail(file, maxPx, quality, cb) {
 function uploadCompressedImageToSupabase(file, cardId) {
   var client = getSupabaseClient();
   return new Promise(function(resolve) {
-    processFileToFastThumbnail(file, 800, 0.65, function(base64) {
+    processFileToFastThumbnail(file, 2000, 0.85, function(base64) {
       if (!base64) { resolve(""); return; }
       if (!client) { resolve(base64); return; }
       fetch(base64).then(function(r) { return r.blob(); }).then(function(blob) {
