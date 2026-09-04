@@ -204,6 +204,7 @@ document.addEventListener("DOMContentLoaded", function() {
             subscribeToCloudChanges();
             saveAndRender();
             checkUrlAndOpenCard();
+            checkPendingCheckoutRedirect();
           }).catch(function(err) {
             console.error("[Cloud Init Error]", err);
             saveAndRender();
@@ -231,6 +232,7 @@ document.addEventListener("DOMContentLoaded", function() {
             subscribeToCloudChanges();
             saveAndRender();
             checkUrlAndOpenCard();
+            checkPendingCheckoutRedirect();
           }).catch(function(err) {
             console.error("[Cloud Init Error]", err);
             saveAndRender();
@@ -255,6 +257,22 @@ function checkUrlAndOpenCard() {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }
+}
+
+function checkPendingCheckoutRedirect() {
+  if (!currentUser) return;
+  var urlParams = new URLSearchParams(window.location.search);
+  var baseUrl = urlParams.get('pending_checkout');
+  if (!baseUrl) return;
+
+  var checkoutUrl = baseUrl
+    + "?client_reference_id=" + encodeURIComponent(currentUser.id)
+    + (currentUser.email ? ("&prefilled_email=" + encodeURIComponent(currentUser.email)) : "");
+  window.open(checkoutUrl, "_blank");
+
+  urlParams.delete('pending_checkout');
+  var newSearch = urlParams.toString();
+  window.history.replaceState({}, document.title, window.location.pathname + (newSearch ? "?" + newSearch : ""));
 }
 
 function initModalBackdropEvents() {
