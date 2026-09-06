@@ -2069,7 +2069,7 @@ function translateModal() {
 }
 
 function userOwnsAnyProject() {
-  return allProjectsStore.projects.some(function(p) { return p.existsInCloud && currentUser && p.ownerId === currentUser.id; });
+  return currentUserPlan !== 'free' && allProjectsStore.projects.some(function(p) { return p.existsInCloud && currentUser && p.ownerId === currentUser.id; });
 }
 
 function renderProjectDropdown() {
