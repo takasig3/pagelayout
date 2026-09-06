@@ -617,8 +617,8 @@ function syncAllCardsToCloudWithDetails() {
     : client.from('projects').upsert(projectPayload);
 
   return projectWriteOp.then(function(pRes) {
-    if (pRes.error) console.warn("Project Sync Error:", pRes.error.message);
-    else { projectState.existsInCloud = true; projectState.ownerId = ownerUId; }
+    if (pRes.error) { console.warn("Project Sync Error:", pRes.error.message); return { success: false, error: pRes.error }; }
+    projectState.existsInCloud = true; projectState.ownerId = ownerUId;
     if (!projectState.cards || projectState.cards.length === 0) return { success: true };
 
     var authorizedEmails = collabsData
@@ -655,8 +655,8 @@ function syncAllCardsToCloudWithDetails() {
   }).catch(function(err){ console.warn("Projects Sync Exception:", err); });
 }
 
-function syncProjectToCloud() { syncAllCardsToCloudWithDetails(); }
-function syncCardToCloud(c) { syncAllCardsToCloudWithDetails(); }
+function syncProjectToCloud() { return syncAllCardsToCloudWithDetails(); }
+function syncCardToCloud(c) { return syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) {
   var client = getSupabaseClient(); if (!client) return;
   client.from('cards').delete().eq('id', id).then(function(res) {
@@ -1536,7 +1536,19 @@ function initEvents() {
         var pTitle = prompt(d.newProjectPrompt || "新プロジェクト名を入力してください:", d.newProjectDefault || "新冊子企画");
         if (pTitle && pTitle.trim() !== "") {
           var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", ownerId: currentUser ? currentUser.id : null, collaborators: [{ email: (currentUser && currentUser.email) || "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
-          allProjectsStore.projects.push(newProj); allProjectsStore.currentProjectId = newProj.id; projectState = newProj; syncProjectToCloud(); saveAndRender();
+          var previousProjectId = allProjectsStore.currentProjectId;
+          allProjectsStore.projects.push(newProj); allProjectsStore.currentProjectId = newProj.id; projectState = newProj; saveAndRender();
+          syncProjectToCloud().then(function(res) {
+            if (!res || !res.success) {
+              alert("プロジェクトの作成に失敗しました。プランのご契約状況をご確認ください。");
+              allProjectsStore.projects = allProjectsStore.projects.filter(function(p) { return p.id !== newProj.id; });
+              var fallback = allProjectsStore.projects.find(function(p) { return p.id === previousProjectId; }) || allProjectsStore.projects[0];
+              allProjectsStore.currentProjectId = fallback ? fallback.id : null;
+              projectState = fallback || projectState;
+              ps.value = allProjectsStore.currentProjectId;
+              saveAndRender();
+            }
+          });
         } else { ps.value = allProjectsStore.currentProjectId; }
       } else {
         allProjectsStore.currentProjectId = e.target.value; projectState = allProjectsStore.projects.find(function(p) { return p.id === e.target.value; }) || allProjectsStore.projects[0];
