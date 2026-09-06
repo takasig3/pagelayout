@@ -484,6 +484,7 @@ function fetchProjectAndCardsFromCloud() {
           bgColor: p.bg_color || existing.bgColor || "",
           collaborators: collabsResult, customStatuses: statusesResult,
           ownerId: p.user_id || existing.ownerId || null,
+          ownerPlanActive: p.owner_plan_active !== false,
           existsInCloud: true,
           cards: existing.cards || []
         };
@@ -586,8 +587,13 @@ async function doSubscribeToCloudChanges() {
     });
 }
 
+function isProjectReadOnly() {
+  return projectState.ownerPlanActive === false;
+}
+
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client || !currentUser) return Promise.resolve({ success: false });
+  if (isProjectReadOnly()) { console.warn("[ReadOnly] オーナーの契約が無効のため、保存をスキップしました。"); return Promise.resolve({ success: false, readOnly: true }); }
   lastLocalWriteAt = Date.now();
   var ownerUId = projectState.ownerId || currentUser.id;
 
@@ -2098,7 +2104,39 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); updateNoAccessGate(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); updateNoAccessGate(); updateReadOnlyBanner(); }
+
+function updateReadOnlyBanner() {
+  var readOnly = isProjectReadOnly();
+  var banner = document.getElementById("readOnlyBanner");
+  if (readOnly) {
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "readOnlyBanner";
+      banner.style.cssText = "position:sticky; top:0; z-index:900; background:#fef3c7; color:#92400e; text-align:center; font-size:13px; font-weight:bold; padding:8px 16px;";
+      banner.innerText = "⚠️ このプロジェクトのオーナーの契約が現在有効ではないため、閲覧のみ可能です（編集はできません）";
+      var mainEl = document.querySelector(".main") || document.body;
+      mainEl.insertBefore(banner, mainEl.firstChild);
+    }
+  } else if (banner) {
+    banner.remove();
+  }
+
+  document.body.classList.toggle("read-only-mode", readOnly);
+
+  var addCardBtn = document.getElementById("addCardBtn");
+  if (addCardBtn) addCardBtn.disabled = readOnly;
+  var sortBtn = document.getElementById("openSortModalBtn");
+  if (sortBtn) sortBtn.disabled = readOnly;
+  var inviteLink = document.getElementById("sidebarInviteLink");
+  if (inviteLink) inviteLink.style.cssText = readOnly ? "opacity:.4; pointer-events:none;" : "";
+  var bindingSel = document.getElementById("bindingSelect");
+  if (bindingSel) bindingSel.disabled = readOnly;
+  var pageSel = document.getElementById("pageSelect");
+  if (pageSel) pageSel.disabled = readOnly;
+
+  document.querySelectorAll(".layout-card[draggable]").forEach(function(el) { el.draggable = !readOnly; });
+}
 
 function updateNoAccessGate() {
   var gate = document.getElementById("noAccessGate");
@@ -2397,7 +2435,14 @@ function openModal(card) {
 
   hideLegacyStatusSelect(); renderExtraStatusChecklist(card); renderChatThread();
   var editM = document.getElementById("editModal"); if (editM) editM.classList.add("active");
-  
+
+  if (isProjectReadOnly() && editM) {
+    editM.querySelectorAll("input, textarea, select, button").forEach(function(el) {
+      if (el.classList.contains("modal-close") || el.classList.contains("close-btn")) return;
+      el.disabled = true;
+    });
+  }
+
   document.querySelectorAll("#editModal button").forEach(function(b) {
     if (b.innerText && (b.innerText.includes("保存する") || b.innerText.includes("Save"))) { b.style.display = "none"; }
   });
