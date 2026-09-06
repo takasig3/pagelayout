@@ -277,7 +277,7 @@ function checkPendingCheckoutRedirect() {
 
 function initModalBackdropEvents() {
   document.addEventListener("click", function(e) {
-    if (e.target.classList.contains("modal-backdrop") || e.target.classList.contains("modal-overlay") || e.target.id === "inviteModal" || e.target.id === "sortModal" || e.target.id === "editModal" || e.target.id === "imageViewerModal" || e.target.id === "conflictModal" || e.target.id === "bgModal") {
+    if (e.target.id !== "loginModal" && (e.target.classList.contains("modal-backdrop") || e.target.classList.contains("modal-overlay") || e.target.id === "inviteModal" || e.target.id === "sortModal" || e.target.id === "editModal" || e.target.id === "imageViewerModal" || e.target.id === "conflictModal" || e.target.id === "bgModal")) {
       e.target.classList.remove("active"); e.target.style.display = "none";
       if(e.target.id === "editModal") currentEditingCard = null;
     }
@@ -587,10 +587,9 @@ async function doSubscribeToCloudChanges() {
 }
 
 function syncAllCardsToCloudWithDetails() {
-  var client = getSupabaseClient(); if (!client) return Promise.resolve({ success: false });
+  var client = getSupabaseClient(); if (!client || !currentUser) return Promise.resolve({ success: false });
   lastLocalWriteAt = Date.now();
-  var uId = currentUser ? currentUser.id : "43845eac-f74e-a47b-a56c-e2c6547a8b37";
-  var ownerUId = projectState.ownerId || uId;
+  var ownerUId = projectState.ownerId || currentUser.id;
 
   var collabsData = Array.isArray(projectState.collaborators) ? projectState.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
   var statusesData = Array.isArray(projectState.customStatuses) && projectState.customStatuses.length > 3 ? projectState.customStatuses : defaultCustomStatuses;
