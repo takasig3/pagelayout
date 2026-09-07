@@ -126,10 +126,15 @@ var defaultCustomStatuses = [
   { name: "校了", color: "#2ecc71" }
 ];
 
+function generateUniqueLocalId() {
+  return "proj_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+var _defaultLocalProjectId = generateUniqueLocalId();
 var allProjectsStore = {
-  currentProjectId: "proj_default",
+  currentProjectId: _defaultLocalProjectId,
   projects: [{
-    id: "proj_default", title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
+    id: _defaultLocalProjectId, title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
     collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
     customStatuses: defaultCustomStatuses, cards: []
   }]
@@ -490,7 +495,7 @@ function fetchProjectAndCardsFromCloud() {
           cards: existing.cards || []
         };
       });
-      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && !lp.existsInCloud && lp.id !== "proj_default"; });
+      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && !lp.existsInCloud; });
       allProjectsStore.projects = cloudProjects.concat(localOnlyProjects);
 
       var stillExists = allProjectsStore.projects.find(function(p) { return p.id === preferredId; });
@@ -2034,10 +2039,11 @@ function loadFromLocalStorage() {
 function clearLocalProjectStore() {
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) { }
   hasZeroCloudProjects = false;
+  var newDefaultId = generateUniqueLocalId();
   allProjectsStore = {
-    currentProjectId: "proj_default",
+    currentProjectId: newDefaultId,
     projects: [{
-      id: "proj_default", title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
+      id: newDefaultId, title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
       collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
       customStatuses: defaultCustomStatuses, cards: []
     }]
