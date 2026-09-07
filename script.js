@@ -2151,6 +2151,16 @@ function updateReadOnlyBanner() {
   document.querySelectorAll(".layout-card[draggable]").forEach(function(el) { el.draggable = !readOnly; });
 }
 
+function buildDirectCheckoutUrl(baseUrl) {
+  if (!currentUser) return baseUrl;
+  return baseUrl
+    + "?client_reference_id=" + encodeURIComponent(currentUser.id)
+    + (currentUser.email ? ("&prefilled_email=" + encodeURIComponent(currentUser.email)) : "");
+}
+
+var STRIPE_LINK_STANDARD_MONTHLY = "https://buy.stripe.com/cNibJ3cfVbf8dzz6JD1Fe02";
+var STRIPE_LINK_PREMIUM_MONTHLY = "https://buy.stripe.com/eVq7sN0xd82W1QR6JD1Fe05";
+
 function updateNoAccessGate() {
   var gate = document.getElementById("noAccessGate");
   var shouldBlock = !!currentUser && hasZeroCloudProjects && currentUserPlan === 'free';
@@ -2160,15 +2170,21 @@ function updateNoAccessGate() {
       gate.id = "noAccessGate";
       gate.style.cssText = "position:fixed; inset:0; background:rgba(20,20,24,.96); z-index:9500; display:flex; align-items:center; justify-content:center; padding:24px;";
       gate.innerHTML =
-        '<div style="max-width:420px; text-align:center; color:#fff;">' +
+        '<div style="max-width:440px; text-align:center; color:#fff;">' +
           '<div style="font-size:40px; margin-bottom:16px;">📭</div>' +
           '<h2 style="font-size:18px; margin-bottom:12px;">利用できるプロジェクトがありません</h2>' +
-          '<p style="font-size:13px; color:#c9c7c0; line-height:1.7; margin-bottom:20px;">まだ共同編集メンバーとして招待されているプロジェクトがなく、ご自身のプランのご契約もありません。<br>プロジェクトのオーナーに招待を依頼するか、ご自身でプランをご契約のうえ新しいプロジェクトを作成してください。</p>' +
-          '<button id="noAccessPricingBtn" style="background:#0079bf; color:#fff; border:none; border-radius:6px; padding:10px 20px; font-size:13px; font-weight:bold; cursor:pointer; margin-right:8px;">料金プランを見る</button>' +
+          '<p style="font-size:13px; color:#c9c7c0; line-height:1.7; margin-bottom:20px;">まだ共同編集メンバーとして招待されているプロジェクトがなく、ご自身のプランのご契約もありません。<br>プロジェクトのオーナーに招待を依頼するか、下記からプランをご契約のうえ新しいプロジェクトを作成してください。</p>' +
+          '<div style="display:flex; gap:10px; justify-content:center; margin-bottom:14px; flex-wrap:wrap;">' +
+            '<button id="noAccessStandardBtn" style="background:#0079bf; color:#fff; border:none; border-radius:6px; padding:10px 18px; font-size:13px; font-weight:bold; cursor:pointer;">スタンダード（14日間無料）</button>' +
+            '<button id="noAccessPremiumBtn" style="background:#f39c12; color:#fff; border:none; border-radius:6px; padding:10px 18px; font-size:13px; font-weight:bold; cursor:pointer;">プレミアムを取得</button>' +
+          '</div>' +
+          '<p style="font-size:12px; margin-bottom:18px;"><a id="noAccessPricingLink" href="#" style="color:#5eb8f5;">年払いプランや詳細はこちら</a></p>' +
           '<button id="noAccessLogoutBtn" style="background:none; border:1px solid rgba(255,255,255,.3); color:#cfcdc4; border-radius:6px; padding:10px 20px; font-size:13px; cursor:pointer;">ログアウト</button>' +
         '</div>';
       document.body.appendChild(gate);
-      gate.querySelector("#noAccessPricingBtn").onclick = function() { window.open(PRICING_PAGE_URL, '_blank'); };
+      gate.querySelector("#noAccessStandardBtn").onclick = function() { window.open(buildDirectCheckoutUrl(STRIPE_LINK_STANDARD_MONTHLY), '_blank'); };
+      gate.querySelector("#noAccessPremiumBtn").onclick = function() { window.open(buildDirectCheckoutUrl(STRIPE_LINK_PREMIUM_MONTHLY), '_blank'); };
+      gate.querySelector("#noAccessPricingLink").onclick = function(e) { e.preventDefault(); window.open(PRICING_PAGE_URL, '_blank'); };
       gate.querySelector("#noAccessLogoutBtn").onclick = function() {
         var client = getSupabaseClient();
         if (client) { client.auth.signOut(); } else { clearLocalProjectStore(); showLoginModal(); }
