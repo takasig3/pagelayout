@@ -268,11 +268,12 @@ function checkPendingCheckoutRedirect() {
   var checkoutUrl = baseUrl
     + "?client_reference_id=" + encodeURIComponent(currentUser.id)
     + (currentUser.email ? ("&prefilled_email=" + encodeURIComponent(currentUser.email)) : "");
-  window.open(checkoutUrl, "_blank");
 
   urlParams.delete('pending_checkout');
   var newSearch = urlParams.toString();
   window.history.replaceState({}, document.title, window.location.pathname + (newSearch ? "?" + newSearch : ""));
+
+  window.location.href = checkoutUrl;
 }
 
 function initModalBackdropEvents() {
