@@ -413,7 +413,7 @@ function renderPlanBadge() {
     else { document.body.appendChild(badge); }
   }
   badge.style.cssText = "display:flex; flex-direction:column; align-items:stretch; gap:6px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:4px; padding:10px 12px; font-size:12px; font-family:inherit;";
-  var planInfo = { free: ["スタンダード", "#8fd3fb"], standard: ["スタンダード", "#8fd3fb"], premium: ["プレミアム", "#8fd3fb"] };
+  var planInfo = { free: ["未契約", "#f87171"], standard: ["スタンダード", "#8fd3fb"], premium: ["プレミアム", "#8fd3fb"] };
   var info = planInfo[currentUserPlan] || planInfo.free;
   var upgradeHtml =
     '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:4px; padding:7px 10px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">プラン変更</button>';
