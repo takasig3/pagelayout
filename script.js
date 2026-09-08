@@ -60,7 +60,7 @@ var i18nDict = {
     addNewProj: "+ 新規プロジェクト作成...", planStandard: "(スタンダード)",
     planPremium: "(プレミアム)", addCustomPage: "+ カスタムページ数を指定...",
     addCardPrompt: "カード名を入力してください:", addCardDefault: "新規カード",
-    newProjectPrompt: "新プロジェクト名を入力してください:", newProjectDefault: "新冊子企画",
+    newProjectPrompt: "新プロジェクト名を入力してください:", newProjectDefault: "新規プロジェクト",
     renameProjectPrompt: "プロジェクト名を変更:", confirmDeleteCard: "このカードを削除しますか？",
     conflictTitle: "🔀 移動先の配置方法を選択",
     conflictMsg: "移動先には既にカードが配置されています。どのように配置しますか？",
@@ -134,7 +134,7 @@ var _defaultLocalProjectId = generateUniqueLocalId();
 var allProjectsStore = {
   currentProjectId: _defaultLocalProjectId,
   projects: [{
-    id: _defaultLocalProjectId, title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
+    id: _defaultLocalProjectId, title: "新規プロジェクト", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
     collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
     customStatuses: defaultCustomStatuses, cards: []
   }]
@@ -1145,7 +1145,7 @@ function exportToInstructionPdf() {
   var container = document.createElement('div');
   container.style.cssText = "position:fixed; left:-9999px; top:0; width:794px; background:#fff; padding:32px; font-family:'Noto Sans JP', sans-serif; color:#1c1d21; box-sizing:border-box;";
   container.innerHTML =
-    '<div style="font-size:20px; font-weight:700; margin-bottom:4px;">' + escapeHtmlText(projectState.title || '新冊子企画') + ' - 台割指示書</div>' +
+    '<div style="font-size:20px; font-weight:700; margin-bottom:4px;">' + escapeHtmlText(projectState.title || '新規プロジェクト') + ' - 台割指示書</div>' +
     '<div style="font-size:12px; color:#555; margin-bottom:16px;">綴じ方向: ' + bindingLabel + ' ／ 総ページ数: ' + (projectState.totalPages || 0) + 'P ／ 作成日: ' + todayStr + '</div>' +
     '<table style="width:100%; border-collapse:collapse; font-size:11px;">' +
       '<thead><tr>' +
@@ -1368,7 +1368,7 @@ function importProjectJson() {
 
 function renameCurrentProject() {
   var d = i18nDict[currentLang] || i18nDict.ja;
-  var newTitle = prompt(d.renameProjectPrompt || "プロジェクト名を変更:", projectState.title || "新冊子企画");
+  var newTitle = prompt(d.renameProjectPrompt || "プロジェクト名を変更:", projectState.title || "新規プロジェクト");
   if (newTitle && newTitle.trim()) {
     pushUndo();
     projectState.title = newTitle.trim();
@@ -1381,7 +1381,7 @@ function sendInviteEmail(email, message) {
   if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
 
   var projSelectEl = document.querySelector('#projectSelect option:checked');
-  var currentProjectName = (projSelectEl ? projSelectEl.text : null) || projectState.title || '新冊子企画';
+  var currentProjectName = (projSelectEl ? projSelectEl.text : null) || projectState.title || '新規プロジェクト';
 
   var im = document.getElementById("inviteModal");
   if (im) { im.style.display = "none"; im.classList.remove("active"); }
@@ -1539,7 +1539,7 @@ function initEvents() {
           return;
         }
         var d = i18nDict[currentLang] || i18nDict.ja;
-        var pTitle = prompt(d.newProjectPrompt || "新プロジェクト名を入力してください:", d.newProjectDefault || "新冊子企画");
+        var pTitle = prompt(d.newProjectPrompt || "新プロジェクト名を入力してください:", d.newProjectDefault || "新規プロジェクト");
         if (pTitle && pTitle.trim() !== "") {
           var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", ownerId: currentUser ? currentUser.id : null, collaborators: [{ email: (currentUser && currentUser.email) || "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
           var previousProjectId = allProjectsStore.currentProjectId;
@@ -1747,7 +1747,7 @@ function initEvents() {
       invokeSendEmailFunction({
         type: 'update',
         to_email: targetEmail,
-        project_name: projectState.title || "新冊子企画",
+        project_name: projectState.title || "新規プロジェクト",
         title: currentEditingCard.title || "無題",
         recipient: targetEmail,
         html: "<p><strong>" + u + "</strong> さんよりコメントが追加されました:</p><blockquote style=\"background:#f4f5f7;padding:8px 12px;border-left:4px solid #0066cc;\">" + m + "</blockquote><p style=\"margin-top:12px;\"><a href=\"" + cardUrl + "\" style=\"display:inline-block;padding:8px 16px;background:#0079bf;color:#fff;text-decoration:none;border-radius:4px;font-weight:bold;font-size:13px;\">📱 カードを開いて確認する</a></p>"
@@ -2043,7 +2043,7 @@ function clearLocalProjectStore() {
   allProjectsStore = {
     currentProjectId: newDefaultId,
     projects: [{
-      id: newDefaultId, title: "新冊子企画", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
+      id: newDefaultId, title: "新規プロジェクト", totalPages: 20, binding: "right", bgImage: "", bgColor: "",
       collaborators: [{ email: "owner@co.com", name: "あなた (作成者)" }],
       customStatuses: defaultCustomStatuses, cards: []
     }]
@@ -2123,7 +2123,24 @@ function renderPageSelectOptions() {
   var customOpt = document.createElement("option"); customOpt.value = "__custom__"; customOpt.innerText = d.addCustomPage || "+ カスタムページ数を指定..."; ps.appendChild(customOpt);
 }
 
-function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); updateNoAccessGate(); updateReadOnlyBanner(); }
+function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); updateNoAccessGate(); updateReadOnlyBanner(); updateUnsavableBanner(); }
+
+function updateUnsavableBanner() {
+  var shouldWarn = !!currentUser && currentUserPlan === 'free' && !projectState.existsInCloud && !isProjectReadOnly() && !hasZeroCloudProjects;
+  var banner = document.getElementById("unsavableBanner");
+  if (shouldWarn) {
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "unsavableBanner";
+      banner.style.cssText = "position:sticky; top:0; z-index:900; background:#fee2e2; color:#991b1b; text-align:center; font-size:13px; font-weight:bold; padding:8px 16px;";
+      banner.innerText = "⚠️ プランのご契約がないため、このプロジェクトへの変更は保存されません。編集を保存するには、プランのご契約が必要です。";
+      var mainEl2 = document.querySelector(".main") || document.body;
+      mainEl2.insertBefore(banner, mainEl2.firstChild);
+    }
+  } else if (banner) {
+    banner.remove();
+  }
+}
 
 function updateReadOnlyBanner() {
   var readOnly = isProjectReadOnly();
@@ -2208,7 +2225,7 @@ function renderExportHeader() {
   var membersEl = document.getElementById("exportHeaderMembers");
   if (!titleEl || !metaEl || !membersEl) return;
   var d = i18nDict[currentLang] || i18nDict.ja;
-  var pTitle = projectState.title || "新冊子企画";
+  var pTitle = projectState.title || "新規プロジェクト";
   var totalP = projectState.totalPages || 20;
   var bindingText = projectState.binding === "right" ? d.bindingRightShort : d.bindingLeftShort;
   titleEl.innerText = pTitle;
@@ -2225,7 +2242,7 @@ function renderGrid() {
   
   var titleEl = document.getElementById("projectTitle");
   if (titleEl) {
-    titleEl.innerText = projectState.title || "新冊子企画";
+    titleEl.innerText = projectState.title || "新規プロジェクト";
     titleEl.style.cursor = "pointer";
     titleEl.style.display = "none";
   }
