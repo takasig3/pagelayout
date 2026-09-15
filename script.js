@@ -1321,14 +1321,36 @@ function deleteCurrentProject() {
   if (confirm("プロジェクト「" + (projectState.title || "無題") + "」を本当に削除しますか？")) {
     pushUndo();
     var pId = projectState.id;
+    var deletedProject = projectState;
+    var previousProjects = allProjectsStore.projects.slice();
     allProjectsStore.projects = allProjectsStore.projects.filter(function(p) { return p.id !== pId; });
     allProjectsStore.currentProjectId = allProjectsStore.projects[0].id;
     projectState = allProjectsStore.projects[0];
-    
-    var client = getSupabaseClient();
-    if (client) client.from('projects').delete().eq('id', pId).catch(function(){});
-    
     saveAndRender();
+
+    var client = getSupabaseClient();
+    if (client) {
+      client.from('cards').delete().eq('project_id', pId).then(function() {
+        return client.from('projects').delete().eq('id', pId).select('id');
+      }).then(function(res) {
+        if (!res || res.error || !res.data || res.data.length === 0) {
+          if (res && res.error) console.error("Project Delete Error:", res.error.message);
+          else console.error("Project Delete Error: 0 rows deleted (likely blocked by RLS)");
+          alert("プロジェクトの削除に失敗しました。元の状態に戻します。");
+          allProjectsStore.projects = previousProjects;
+          allProjectsStore.currentProjectId = pId;
+          projectState = deletedProject;
+          saveAndRender();
+        }
+      }).catch(function(err) {
+        console.error("Project Delete Error:", err);
+        alert("プロジェクトの削除に失敗しました。元の状態に戻します。");
+        allProjectsStore.projects = previousProjects;
+        allProjectsStore.currentProjectId = pId;
+        projectState = deletedProject;
+        saveAndRender();
+      });
+    }
   }
 }
 
