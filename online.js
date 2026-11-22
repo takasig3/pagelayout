@@ -49,17 +49,17 @@ let activeCourse='e';
 function rankEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function showLobbyRanking(){
  const dest=$('wa-lobby-world-rank');const selected=activeCourse;
- const course=courses.find(x=>x[0]===selected);dest.textContent=course[1]+'の上位3名を読み込み中…';
+ const course=courses.find(x=>x[0]===selected);dest.textContent=course[1]+'の上位5名を読み込み中…';
  if(selected==='wh'){
-  if(window.WAWorldOnline?.render){window.WAWorldOnline.render('wa-lobby-world-rank',3);return}
+  if(window.WAWorldOnline?.render){window.WAWorldOnline.render('wa-lobby-world-rank',5);return}
   dest.textContent='世界史ランキングを読み込めません';return;
  }
  try{
   if(!client)throw Error('オンライン未接続');
-  const {data,error}=await client.rpc('wa_course_ranking',{p_subject:course[2],p_limit:3});if(error)throw error;
+  const {data,error}=await client.rpc('wa_course_ranking',{p_subject:course[2],p_limit:5});if(error)throw error;
   if(activeCourse!==selected)return;
   const rows=Array.isArray(data)?data:[];
-  dest.innerHTML=rows.length?'<ol class="wa-rank-list">'+rows.map((r,i)=>'<li><span>'+(i===0?'🥇':i===1?'🥈':'🥉')+'</span><span>'+rankEscape(r.nickname||'ななし')+'</span><strong>'+Number(r.score||0).toLocaleString()+' pt</strong></li>').join('')+'</ol>':'<p>まだ記録がありません。最初の挑戦者になろう！</p>';
+  dest.innerHTML=rows.length?'<ol class="wa-rank-list">'+rows.map((r,i)=>'<li><span>'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':String(i+1)+'位')+'</span><span>'+rankEscape(r.nickname||'ななし')+'</span><strong>'+Number(r.score||0).toLocaleString()+' pt</strong></li>').join('')+'</ol>':'<p>まだ記録がありません。最初の挑戦者になろう！</p>';
  }catch(e){if(activeCourse===selected)dest.innerHTML='<p>この科目のオンラインランキングは未設定です。</p><p class="wa-hint">付属のSQLをSupabaseに適用してください。</p>'}
 }
 const tabs=$('wa-rank-tabs');courses.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c[1];b.setAttribute('role','tab');b.onclick=()=>{activeCourse=c[0];[...tabs.children].forEach((x,i)=>x.setAttribute('aria-selected',String(courses[i][0]===activeCourse)));showLobbyRanking()};tabs.append(b)});tabs.firstElementChild.setAttribute('aria-selected','true');showLobbyRanking();
