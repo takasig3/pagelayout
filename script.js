@@ -176,6 +176,7 @@ document.addEventListener("DOMContentLoaded", function() {
   var sidebarInviteLink = document.getElementById("sidebarInviteLink");
   if (sidebarInviteLink) {
     sidebarInviteLink.addEventListener("click", function() {
+      if (PageLayoutSolo.isSolo(projectState)) return alert("共同編集は有料チームプランでご利用いただけます。");
       var im = document.getElementById("inviteModal");
       if (im) { im.classList.add("active"); im.style.display = "flex"; }
     });
@@ -218,6 +219,8 @@ document.addEventListener("DOMContentLoaded", function() {
       } else if (event === 'SIGNED_OUT') {
         _cloudInitStarted = false;
         currentUserPlan = 'free';
+        PageLayoutSolo.reset();
+        currentUser=null;
         clearLocalProjectStore();
         showLoginModal(); saveAndRender();
       } else if (!session && !window.location.hash.includes('access_token')) {
@@ -413,7 +416,7 @@ function renderPlanBadge() {
     else { document.body.appendChild(badge); }
   }
   badge.style.cssText = "display:flex; flex-direction:column; align-items:stretch; gap:6px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:4px; padding:10px 12px; font-size:12px; font-family:inherit;";
-  var planInfo = { free: ["未契約", "#f87171"], standard: ["スタンダード", "#8fd3fb"], premium: ["プレミアム", "#8fd3fb"] };
+  var planInfo = { free: ["個人無料（広告付き）", "#8fd3fb"], standard: ["スタンダード", "#8fd3fb"], premium: ["プレミアム", "#8fd3fb"] };
   var info = planInfo[currentUserPlan] || planInfo.free;
   var upgradeHtml =
     '<button id="planUpgradeBtn" style="background:#0079bf; color:#fff; border:none; border-radius:4px; padding:7px 10px; font-size:12px; font-weight:bold; cursor:pointer; white-space:nowrap;">プラン変更</button>';
@@ -464,12 +467,17 @@ function fetchProjectAndCardsFromCloud() {
   var client = getSupabaseClient();
   if (!client || !currentUser) return Promise.resolve();
 
-  return client.from('projects').select('*').order('updated_at', { ascending: false }).then(function(pRes) {
-    hasZeroCloudProjects = !(pRes.data && pRes.data.length > 0);
-    if (pRes.data && pRes.data.length > 0) {
+  return Promise.all([
+      client.from('projects').select('*').order('updated_at', { ascending: false }),
+      PageLayoutSolo.load(client, currentUser.id).catch(function(err) { console.warn('[Solo load]', err.message); return []; })
+    ]).then(function(both) {
+    var pRes = both[0], personal = PageLayoutSolo.projects();
+    if (pRes.error) throw pRes.error;
+    hasZeroCloudProjects = !((pRes.data && pRes.data.length) || personal.length);
+    if ((pRes.data && pRes.data.length > 0) || personal.length > 0) {
       var preferredId = allProjectsStore.currentProjectId;
-      var cloudIds = pRes.data.map(function(p) { return p.id; });
-      var cloudProjects = pRes.data.map(function(p) {
+      var cloudIds = (pRes.data || []).map(function(p) { return p.id; }).concat(personal.map(function(p){return p.id;}));
+      var cloudProjects = (pRes.data || []).map(function(p) {
         var existing = allProjectsStore.projects.find(function(lp) { return lp.id === p.id; }) || {};
         var collabsResult = Array.isArray(existing.collaborators) ? existing.collaborators : [{ name: "あなた (作成者)", email: "owner@co.com" }];
         if (p.collaborators) {
@@ -495,13 +503,15 @@ function fetchProjectAndCardsFromCloud() {
           cards: existing.cards || []
         };
       });
-      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && !lp.existsInCloud; });
-      allProjectsStore.projects = cloudProjects.concat(localOnlyProjects);
+      var localOnlyProjects = allProjectsStore.projects.filter(function(lp) { return cloudIds.indexOf(lp.id) === -1 && !lp.existsInCloud && (currentUserPlan!=='free' || (lp.cards && lp.cards.length)); });
+      if(currentUserPlan==='free'&&!PageLayoutSolo.canCreate())localOnlyProjects=localOnlyProjects.filter(function(p){return p.cards&&p.cards.length;});
+      allProjectsStore.projects = cloudProjects.concat(personal,localOnlyProjects);
 
-      var stillExists = allProjectsStore.projects.find(function(p) { return p.id === preferredId; });
+      var stillExists = allProjectsStore.projects.find(function(p) { return p.id === preferredId && (p.existsInCloud || (p.cards&&p.cards.length)); });
       allProjectsStore.currentProjectId = stillExists ? preferredId : allProjectsStore.projects[0].id;
       projectState = allProjectsStore.projects.find(function(p) { return p.id === allProjectsStore.currentProjectId; }) || allProjectsStore.projects[0];
     }
+    if (PageLayoutSolo.isSolo(projectState)) { PageLayoutSolo.prepare(projectState); return; }
     return client.from('cards').select('*').eq('project_id', projectState.id).then(function(cRes) {
       if (cRes.data) {
         var localCards = projectState.cards || [];
@@ -534,11 +544,13 @@ function fetchProjectAndCardsFromCloud() {
 }
 
 function subscribeToCloudChanges() {
+  if (PageLayoutSolo.isSolo(projectState)) return;
   var client = getSupabaseClient(); if (!client) return;
   setTimeout(function() { doSubscribeToCloudChanges(); }, 2500);
 }
 
 async function doSubscribeToCloudChanges() {
+  if (PageLayoutSolo.isSolo(projectState)) return;
   if (_isSubscribing) {
     console.warn("doSubscribeToCloudChanges: already subscribing, skip");
     return;
@@ -594,11 +606,12 @@ async function doSubscribeToCloudChanges() {
 }
 
 function isProjectReadOnly() {
-  return projectState.ownerPlanActive === false;
+  return projectState.ownerPlanActive === false || (PageLayoutSolo.isSolo(projectState) && !PageLayoutSolo.status());
 }
 
 function syncAllCardsToCloudWithDetails() {
   var client = getSupabaseClient(); if (!client || !currentUser) return Promise.resolve({ success: false });
+  if (PageLayoutSolo.isSolo(projectState)) return PageLayoutSolo.save(client,projectState);
   if (isProjectReadOnly()) { console.warn("[ReadOnly] オーナーの契約が無効のため、保存をスキップしました。"); return Promise.resolve({ success: false, readOnly: true }); }
   lastLocalWriteAt = Date.now();
   var ownerUId = projectState.ownerId || currentUser.id;
@@ -664,6 +677,7 @@ function syncAllCardsToCloudWithDetails() {
 function syncProjectToCloud() { return syncAllCardsToCloudWithDetails(); }
 function syncCardToCloud(c) { return syncAllCardsToCloudWithDetails(); }
 function deleteCardFromCloud(id) {
+  if (PageLayoutSolo.isSolo(projectState)) return;
   var client = getSupabaseClient(); if (!client) return;
   client.from('cards').delete().eq('id', id).then(function(res) {
     if (res && res.error) console.error("[Delete Card Error]", res.error);
@@ -724,6 +738,7 @@ function processFileToFastThumbnail(file, maxPx, quality, cb) {
 }
 
 function uploadCompressedImageToSupabase(file, cardId) {
+  if (PageLayoutSolo.isSolo(projectState)) return PageLayoutSolo.localImage(file);
   var client = getSupabaseClient();
   return new Promise(function(resolve) {
     processFileToFastThumbnail(file, 2000, 0.85, function(base64) {
@@ -1036,14 +1051,16 @@ function performUndo() {
   if (undoStack.length === 0) return;
   redoStack.push(JSON.stringify(projectState)); 
   projectState = JSON.parse(undoStack.pop());
+  if(PageLayoutSolo.isSolo(projectState)){var ix=allProjectsStore.projects.findIndex(function(p){return p.id===projectState.id;});if(ix>=0)allProjectsStore.projects[ix]=projectState;}
   updateUndoRedoButtons(); 
   syncProjectToCloud(); 
   saveAndRender();
 }
 function performRedo() {
   if (redoStack.length === 0) return;
-  undoStack.push(JSON.stringify(redoStack.pop()));
+  undoStack.push(JSON.stringify(projectState));
   projectState = JSON.parse(redoStack.pop());
+  if(PageLayoutSolo.isSolo(projectState)){var ix=allProjectsStore.projects.findIndex(function(p){return p.id===projectState.id;});if(ix>=0)allProjectsStore.projects[ix]=projectState;}
   updateUndoRedoButtons(); 
   syncProjectToCloud(); 
   saveAndRender();
@@ -1315,6 +1332,18 @@ function setupBgModalEvents() {
 }
 
 function deleteCurrentProject() {
+  if (PageLayoutSolo.isSolo(projectState)) {
+    var personal = projectState;
+    if (!confirm("個人プロジェクトを削除しますか？ 必要な場合は先にJSONで保存してください。")) return;
+    if (!personal.existsInCloud) { allProjectsStore.projects=allProjectsStore.projects.filter(function(p){return p.id!==personal.id;});if(!allProjectsStore.projects.length)clearLocalProjectStore();else{projectState=allProjectsStore.projects[0];allProjectsStore.currentProjectId=projectState.id;}saveAndRender();return; }
+    PageLayoutSolo.remove(getSupabaseClient(),personal).then(function(){
+      allProjectsStore.projects=allProjectsStore.projects.filter(function(p){return p.id!==personal.id;});
+      if(!allProjectsStore.projects.length) clearLocalProjectStore();
+      else {projectState=allProjectsStore.projects[0];allProjectsStore.currentProjectId=projectState.id;}
+      undoStack=[];redoStack=[];saveAndRender();subscribeToCloudChanges();
+    }).catch(function(err){alert("削除できませんでした: "+err.message);});
+    return;
+  }
   if (allProjectsStore.projects.length <= 1) {
     return alert("最後の1つのプロジェクトは削除できません。");
   }
@@ -1355,13 +1384,11 @@ function deleteCurrentProject() {
 }
 
 function exportProjectJson() {
-  var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(projectState, null, 2));
+  var dataStr = URL.createObjectURL(new Blob([JSON.stringify(projectState,null,2)],{type:'application/json'}));
   var downloadAnchor = document.createElement('a');
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", (projectState.title || "pagelayout") + ".json");
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
+  downloadAnchor.href=dataStr;downloadAnchor.download=(projectState.title || 'pagelayout')+'.json';
+  document.body.appendChild(downloadAnchor);downloadAnchor.click();downloadAnchor.remove();
+  setTimeout(function(){URL.revokeObjectURL(dataStr);},1000);
 }
 
 function importProjectJson() {
@@ -1374,6 +1401,21 @@ function importProjectJson() {
         try {
           var imported = JSON.parse(evt.target.result);
           if (imported && imported.id) {
+            if (PageLayoutSolo.isSolo(projectState) || (currentUserPlan==='free' && imported.soloFree)) {
+              if (!PageLayoutSolo.isSolo(projectState)) return alert("個人プロジェクトを選んでから復元してください。");
+              var prev=projectState;
+              var restored=PageLayoutSolo.normalize(imported,currentUser.id,prev.id,imported.totalPages);
+              PageLayoutSolo.validateImages(restored);
+              restored.existsInCloud=prev.existsInCloud===true;
+              if(!confirm("選択中の個人プロジェクトをこのバックアップで置き換えますか？"))return;
+              PageLayoutSolo.save(getSupabaseClient(),restored).then(function(r){
+                if(!r||!r.success)return alert("復元できませんでした。容量をご確認ください。");
+                var ix=allProjectsStore.projects.findIndex(function(x){return x.id===prev.id;});
+                allProjectsStore.projects[ix]=restored;projectState=restored;undoStack=[];redoStack=[];saveAndRender();
+                alert("バックアップを復元しました。");
+              });return;
+            }
+            if (imported.soloFree) return alert("個人プロジェクトで復元してください。");
             pushUndo();
             projectState = imported;
             syncProjectToCloud();
@@ -1400,6 +1442,7 @@ function renameCurrentProject() {
 }
 
 function sendInviteEmail(email, message) {
+  if (PageLayoutSolo.isSolo(projectState)) return alert('共同編集は有料チームプランでご利用いただけます。');
   if (!email || !email.includes("@")) return alert("有効なメールアドレスを入力してください。");
 
   var projSelectEl = document.querySelector('#projectSelect option:checked');
@@ -1494,7 +1537,7 @@ function renderCollaborators() {
     };
 
     tag.appendChild(nameSpan);
-    tag.appendChild(removeBtn);
+    if (!PageLayoutSolo.isSolo(projectState)) tag.appendChild(removeBtn);
     memberListContainer.appendChild(tag);
   });
 }
@@ -1556,19 +1599,20 @@ function initEvents() {
     ps.addEventListener("change", function(e) {
       if (e.target.value === "__add_new_project__") {
         if (!userOwnsAnyProject()) {
-          alert("このアカウントは招待されたプロジェクトの共同編集のみご利用いただけます。新しいプロジェクトを作成するには、ご自身でアカウント登録・プランのご契約が必要です。");
+          alert("個人無料は最大2案件です。案件を保存・削除するか、チームプランをご利用ください。");
           ps.value = allProjectsStore.currentProjectId;
           return;
         }
         var d = i18nDict[currentLang] || i18nDict.ja;
         var pTitle = prompt(d.newProjectPrompt || "新プロジェクト名を入力してください:", d.newProjectDefault || "新規プロジェクト");
         if (pTitle && pTitle.trim() !== "") {
-          var newProj = { id: "proj_" + Date.now(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", ownerId: currentUser ? currentUser.id : null, collaborators: [{ email: (currentUser && currentUser.email) || "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
+          var newProj = { id: generateUniqueLocalId(), title: pTitle.trim(), totalPages: 20, binding: "right", bgImage: "", bgColor: "", ownerId: currentUser ? currentUser.id : null, collaborators: [{ email: (currentUser && currentUser.email) || "owner@co.com", name: "あなた (作成者)" }], customStatuses: defaultCustomStatuses.slice(), cards: [] };
+          if(currentUserPlan==="free") PageLayoutSolo.prepare(newProj);
           var previousProjectId = allProjectsStore.currentProjectId;
           allProjectsStore.projects.push(newProj); allProjectsStore.currentProjectId = newProj.id; projectState = newProj; saveAndRender();
           syncProjectToCloud().then(function(res) {
             if (!res || !res.success) {
-              alert("プロジェクトの作成に失敗しました。プランのご契約状況をご確認ください。");
+              alert("プロジェクトの作成に失敗しました。無料枠・接続状況をご確認ください。");
               allProjectsStore.projects = allProjectsStore.projects.filter(function(p) { return p.id !== newProj.id; });
               var fallback = allProjectsStore.projects.find(function(p) { return p.id === previousProjectId; }) || allProjectsStore.projects[0];
               allProjectsStore.currentProjectId = fallback ? fallback.id : null;
@@ -1580,7 +1624,8 @@ function initEvents() {
         } else { ps.value = allProjectsStore.currentProjectId; }
       } else {
         allProjectsStore.currentProjectId = e.target.value; projectState = allProjectsStore.projects.find(function(p) { return p.id === e.target.value; }) || allProjectsStore.projects[0];
-        fetchProjectAndCardsFromCloud(); saveAndRender();
+        undoStack=[];redoStack=[];
+        if(PageLayoutSolo.isSolo(projectState)){PageLayoutSolo.prepare(projectState);saveAndRender();}else{fetchProjectAndCardsFromCloud().then(function(){saveAndRender();subscribeToCloudChanges();});saveAndRender();}
       }
     });
   }
@@ -1600,6 +1645,7 @@ function initEvents() {
     if (e.target.value === "__custom__") {
       var val = parseInt(prompt("総ページ数を入力してください (例: 120)", projectState.totalPages), 10);
       if (isNaN(val) || val <= 0) { e.target.value = projectState.totalPages; return; }
+      if (PageLayoutSolo.isSolo(projectState) && (val < 2 || val > 32)) { alert("個人無料は32ページまでです。");e.target.value=projectState.totalPages;return; }
       var planLevel = (currentUserPlan === 'premium') ? 2 : 1;
       if (val > 48 && planLevel < 2) {
         alert("48ページを超えるご利用にはプレミアムプラン(¥990/Month)へのアップグレードが必要です。");
@@ -1608,6 +1654,7 @@ function initEvents() {
       pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender();
     } else {
       var val = parseInt(e.target.value, 10);
+      if (PageLayoutSolo.isSolo(projectState) && (val < 2 || val > 32)) {e.target.value=projectState.totalPages;return;}
       if (!isNaN(val)) { pushUndo(); projectState.totalPages = val; syncProjectToCloud(); saveAndRender(); }
     }
   });
@@ -1751,6 +1798,7 @@ function initEvents() {
       document.getElementById("chatMsgInput").value = ""; 
       renderChatThread(); triggerAutoSaveCard();
 
+      if (PageLayoutSolo.isSolo(projectState)) return; // personal notes never send email
       var targetEmail = currentUser ? currentUser.email : undefined;
       var mentionMatch = m.match(/@([^\s ]+)/);
       if (mentionMatch && mentionMatch[1]) {
@@ -2040,7 +2088,7 @@ function executeConflictResolution(mode, draggedCardIds, targetPageNum) {
 
 function triggerAutoSaveCard() {
   if (!currentEditingCard) return;
-  saveModalCardDataToMemory(); syncCardToCloud(currentEditingCard); saveToLocalStorage(); renderGrid();
+  saveModalCardDataToMemory(); if(PageLayoutSolo.isSolo(projectState)){PageLayoutSolo.schedule(getSupabaseClient(),projectState);saveToLocalStorage();renderGrid();return;} syncCardToCloud(currentEditingCard); saveToLocalStorage(); renderGrid();
 
   var saveBtn = document.getElementById("saveCardBtn") || document.querySelector("button.save-btn");
   if (saveBtn) {
@@ -2051,7 +2099,13 @@ function triggerAutoSaveCard() {
   }
 }
 
-function saveToLocalStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allProjectsStore)); } catch (e) { } }
+function saveToLocalStorage() {
+  try {
+    // Private projects are persisted in their bounded cloud slot, not a shared browser cache.
+    var safe = {currentProjectId:allProjectsStore.currentProjectId,projects:allProjectsStore.projects.filter(function(p){return !p.soloFree;})};
+    if(safe.projects.length) localStorage.setItem(STORAGE_KEY,JSON.stringify(safe)); else localStorage.removeItem(STORAGE_KEY);
+  } catch(e){}
+}
 function loadFromLocalStorage() {
   var saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
@@ -2110,7 +2164,7 @@ function translateModal() {
 }
 
 function userOwnsAnyProject() {
-  return currentUserPlan !== 'free' && allProjectsStore.projects.some(function(p) { return p.existsInCloud && currentUser && p.ownerId === currentUser.id; });
+  return !!currentUser && (currentUserPlan !== 'free' || PageLayoutSolo.canCreate());
 }
 
 function renderProjectDropdown() {
@@ -2131,9 +2185,10 @@ function renderPageSelectOptions() {
   ps.innerHTML = "";
   var d = i18nDict[currentLang] || i18nDict.ja;
   var planLevel = (currentUserPlan === 'premium') ? 2 : 1;
-  var allBaseVals = [2, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48];
+  var solo=PageLayoutSolo.isSolo(projectState);
+  var allBaseVals = solo?[2,4,8,12,16,20,24,28,32]:[2, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48];
   allBaseVals.forEach(function(p) { var opt = document.createElement("option"); opt.value = p; opt.innerText = p + " P"; if (p === currentVal) opt.selected = true; ps.appendChild(opt); });
-  [52, 60, 64, 100].forEach(function(p) {
+  (solo?[]:[52, 60, 64, 100]).forEach(function(p) {
     var opt = document.createElement("option"); opt.value = p;
     opt.innerText = p + " P " + (d.planPremium || "(プレミアム)") + (planLevel < 2 ? " 🔒" : "");
     if (p === currentVal) opt.selected = true;
@@ -2148,7 +2203,7 @@ function renderPageSelectOptions() {
 function saveAndRender() { saveToLocalStorage(); renderGrid(); updateUndoRedoButtons(); updateNoAccessGate(); updateReadOnlyBanner(); updateUnsavableBanner(); }
 
 function updateUnsavableBanner() {
-  var shouldWarn = !!currentUser && currentUserPlan === 'free' && !projectState.existsInCloud && !isProjectReadOnly() && !hasZeroCloudProjects;
+  var shouldWarn = !!currentUser && currentUserPlan === 'free' && !PageLayoutSolo.status() && !projectState.existsInCloud && !isProjectReadOnly() && !hasZeroCloudProjects;
   var banner = document.getElementById("unsavableBanner");
   if (shouldWarn) {
     if (!banner) {
@@ -2187,7 +2242,9 @@ function updateReadOnlyBanner() {
   var sortBtn = document.getElementById("openSortModalBtn");
   if (sortBtn) sortBtn.disabled = readOnly;
   var inviteLink = document.getElementById("sidebarInviteLink");
-  if (inviteLink) inviteLink.style.cssText = readOnly ? "opacity:.4; pointer-events:none;" : "";
+  if (inviteLink) inviteLink.style.cssText = (readOnly||PageLayoutSolo.isSolo(projectState)) ? "opacity:.4; pointer-events:none;" : "";
+  var ad=document.getElementById("soloAdSlot");if(ad)ad.hidden=!(currentUser&&currentUserPlan==="free"&&PageLayoutSolo.isSolo(projectState)&&PageLayoutSolo.status());
+  var quota=document.getElementById("soloSaveStatus");if(quota)quota.hidden=!(currentUser&&PageLayoutSolo.isSolo(projectState));
   var bindingSel = document.getElementById("bindingSelect");
   if (bindingSel) bindingSel.disabled = readOnly;
   var pageSel = document.getElementById("pageSelect");
@@ -2208,7 +2265,7 @@ var STRIPE_LINK_PREMIUM_MONTHLY = "https://buy.stripe.com/eVq7sN0xd82W1QR6JD1Fe0
 
 function updateNoAccessGate() {
   var gate = document.getElementById("noAccessGate");
-  var shouldBlock = !!currentUser && hasZeroCloudProjects && currentUserPlan === 'free';
+  var shouldBlock = !!currentUser && hasZeroCloudProjects && currentUserPlan === 'free' && !PageLayoutSolo.status();
   if (shouldBlock) {
     if (!gate) {
       gate = document.createElement("div");
@@ -2810,7 +2867,7 @@ function closeModal() { var editM = document.getElementById("editModal"); if (ed
 function deleteModalCard() {
   if (!currentEditingCard) return;
   var d = i18nDict[currentLang] || i18nDict.ja;
-  if (confirm(d.confirmDeleteCard || "このカードを削除しますか？")) { deleteCardFromCloud(currentEditingCard.id); projectState.cards = projectState.cards.filter(function(c) { return c.id !== currentEditingCard.id; }); closeModal(); saveAndRender(); }
+  if (confirm(d.confirmDeleteCard || "このカードを削除しますか？")) { deleteCardFromCloud(currentEditingCard.id); projectState.cards = projectState.cards.filter(function(c) { return c.id !== currentEditingCard.id; }); if(PageLayoutSolo.isSolo(projectState))syncProjectToCloud(); closeModal(); saveAndRender(); }
 }
 
 function invokeSendEmailFunction(payload) {
